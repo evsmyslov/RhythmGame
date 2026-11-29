@@ -1,7 +1,7 @@
-import { StageEffects } from "./stage-effects.js?v=20";
-import { buildLaneSprites, drawLaneSprite } from "./lane-sprites.js?v=20";
+import { StageEffects } from "./stage-effects.js?v=21";
+import { buildLaneSprites, drawLaneSprite } from "./lane-sprites.js?v=21";
 
-import { trackPalette } from "./palette.js?v=20";
+import { trackPalette } from "./palette.js?v=21";
 
 const laneCount = 4;
 const tau = Math.PI * 2;
@@ -123,7 +123,7 @@ export class GameField {
     this.pressDepth = [0, 0, 0, 0];
     this.pressedLanes = 0;
     this.previousFrame = undefined;
-    this.nextPaint = 0;
+    this.frameBudget = 20;
     this.lastLighting = -Infinity;
     this.overBudgetMs = 0;
     this.effects.reset();
@@ -276,17 +276,11 @@ export class GameField {
     const { width, height, strike } = this;
     const { approach } = settings;
     const now = performance.now();
-    // Keep input and the media clock at display rate. Limit video-backed canvas
-    // compositing on 90/120 Hz phones to avoid sustained decoder/GPU contention.
-    if (musicPlaying && this.mobileVideo && this.effectsMode !== "full") {
-      if (now + .8 < this.nextPaint) return;
-      const period = 1000 / 60;
-      this.nextPaint += period * Math.max(1, Math.floor((now + .8 - this.nextPaint) / period) + 1);
-    }
     if (musicPlaying && this.effectsMode !== "full" && !this.economy && this.previousFrame !== undefined) {
       const elapsed = now - this.previousFrame;
+      if (elapsed >= 6 && elapsed < 10) this.frameBudget = 10;
       // Accumulate repeated late frames even when they are interleaved with smooth ones.
-      if (elapsed < 1000) this.overBudgetMs = Math.max(0, this.overBudgetMs + Math.min(40, elapsed - 20));
+      if (elapsed < 1000) this.overBudgetMs = Math.max(0, this.overBudgetMs + Math.min(40, elapsed - this.frameBudget));
       if (this.overBudgetMs >= 150) {
         if (this.lowEffects) {
           this.economy = true;

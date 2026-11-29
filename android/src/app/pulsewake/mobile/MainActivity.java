@@ -56,6 +56,18 @@ public final class MainActivity extends Activity {
 
     private void launchWebView(boolean softwareRendering) {
         web = new WebView(this);
+        android.view.Display display = getWindowManager().getDefaultDisplay();
+        android.view.Display.Mode current = display.getMode();
+        android.view.Display.Mode best = current;
+        for (android.view.Display.Mode mode : display.getSupportedModes()) {
+            if (mode.getPhysicalWidth() == current.getPhysicalWidth()
+                    && mode.getPhysicalHeight() == current.getPhysicalHeight()
+                    && Math.abs(mode.getRefreshRate() - 120f) < Math.abs(best.getRefreshRate() - 120f)) best = mode;
+        }
+        android.view.WindowManager.LayoutParams params = getWindow().getAttributes();
+        params.preferredDisplayModeId = best.getModeId();
+        getWindow().setAttributes(params);
+        if (Build.VERSION.SDK_INT >= 35) web.setRequestedFrameRate(Math.min(120f, best.getRefreshRate()));
         if (softwareRendering) web.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setBackgroundColor(BACKGROUND);

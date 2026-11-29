@@ -1,14 +1,14 @@
-const currentCache = "ritm-v20";
+const currentCache = "ritm-v21";
 const files = [
-  "./", "./index.html", "./styles.css?v=20", "./app.js?v=20", "./audio.js?v=20", "./sound.js?v=20", "./game.js?v=20",
-  "./played-tracks.js?v=20", "./chart-spacing.js?v=20", "./settings.js?v=20", "./provider-import.js?v=20", "./mp3-export.js?v=20", "./mp3-worker.js?v=20", "./vendor/lamejs/lame.min.js",
-  "./beat-start.js?v=20", "./assets/video-timing.json", "./assets/live-room.webp", "./assets/barlow-condensed-extrabold-italic.ttf",
-  "./i18n.js?v=20", "./library.js?v=20", "./catalog.js?v=20",
+  "./", "./index.html", "./styles.css?v=21", "./app.js?v=21", "./audio.js?v=21", "./sound.js?v=21", "./game.js?v=21",
+  "./played-tracks.js?v=21", "./chart-spacing.js?v=21", "./settings.js?v=21", "./provider-import.js?v=21", "./mp3-export.js?v=21", "./mp3-worker.js?v=21", "./vendor/lamejs/lame.min.js",
+  "./beat-start.js?v=21", "./assets/video-timing.json", "./assets/live-room.webp", "./assets/barlow-condensed-extrabold-italic.ttf",
+  "./i18n.js?v=21", "./library.js?v=21", "./catalog.js?v=21",
   ...["glass-ferry", "copper-wire", "night-market", "red-shift", "ion-storm"].flatMap(id => ["./assets/tracks/" + id + ".mp3", "./assets/covers/" + id + ".webp"]),
-  "./stream-player.js?v=20", "./stream-level.js?v=20", "./track-links.js?v=20", "./palette.js?v=20", "./records.js?v=20", "./timing.js?v=20", "./game-field.js?v=20", "./lane-sprites.js?v=20", "./stage-effects.js?v=20", "./chart-worker.js?v=20", "./manifest.webmanifest?v=20",
+  "./stream-player.js?v=21", "./stream-level.js?v=21", "./track-links.js?v=21", "./palette.js?v=21", "./records.js?v=21", "./timing.js?v=21", "./game-field.js?v=21", "./lane-sprites.js?v=21", "./stage-effects.js?v=21", "./chart-worker.js?v=21", "./manifest.webmanifest?v=21",
   "./assets/aurora-stage.webp", "./assets/dusk-lake.webp", "./assets/spectral-bloom-alpha.webp", "./assets/bloom-low.webp", "./assets/neon-pulse.mp3", "./assets/night-circuit.mp3",
   "./assets/manrope-latin.woff2", "./assets/manrope-cyrillic.woff2",
-  "./assets/icon-192.png?v=20", "./assets/icon-512.png?v=20", "./assets/icon-maskable.png?v=20"
+  "./assets/icon-192.png?v=21", "./assets/icon-512.png?v=21", "./assets/icon-maskable.png?v=21"
 ];
 const lobbyTrack = new URL("./assets/night-circuit.mp3", self.registration.scope).href;
 const local = new Set(files.map(path => new URL(path, self.registration.scope).href));

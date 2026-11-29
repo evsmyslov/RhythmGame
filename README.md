@@ -1,6 +1,6 @@
 # Pulsewake
 
-A four-lane rhythm game for Android and the web. The five built-in maps range from Glass Ferry at 76 BPM to Ion Storm at 196 BPM. Audio files and downloadable media use onset analysis. Buffered audio starts with a beat-aligned count-in. YouTube notes follow the embedded player clock. The game looks up the video ID in its bundled timing index, then checks for a linked recording with matching duration and beat data. Players can enter or tap a tempo for other clips. Timing data provenance is listed in `dist/assets/video-timing-source.txt`. Its video becomes a blurred backdrop during play. SoundCloud can import full recordings published in a creator’s feed. Spotify and Apple Music can offer previews, identified before play or MP3 export. Internet Archive recordings, direct media links and local files also support analysis and export when the audio is readable.
+A four-lane rhythm game for Android and the web. The five built-in maps range from Glass Ferry at 76 BPM to Ion Storm at 196 BPM. Audio files and downloadable media use onset analysis. Tracks start after four visible beats. Resuming uses two beats. Android requests a display mode near 120 Hz and notes render on each display callback. YouTube notes follow the embedded player clock. The game looks up the video ID in its bundled timing index, then checks for a linked recording with matching duration and beat data. Players can enter or tap a tempo for other clips. Timing data provenance is listed in `dist/assets/video-timing-source.txt`. Its video becomes a blurred backdrop during play. SoundCloud can import full recordings published in a creator’s feed. Spotify and Apple Music can offer previews, identified before play or MP3 export. Internet Archive recordings, direct media links and local files also support analysis and export when the audio is readable.
 
 Pause to resume, restart or change settings. Track, menu and hit volume, effects quality, calibration, vibration and language are saved on the device. The game includes English and Russian. Built-in maps work offline in the APK. The Records tab shows a public leaderboard for each built-in map. Players can submit their local best under a nickname.
 
@@ -14,10 +14,10 @@ Serve `dist/` with a static HTTP server. GitHub Pages serves the contents on `gh
 
 ## Android
 
-Version 1.4.1 updates the 1.1 through 1.4.0 releases in place, uses `app.pulsewake.mobile` and can be installed alongside 1.0.3 (`app.pulsewake.game`). Requires Android 10 or later. To build, install a JDK, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME`, `PULSEWAKE_KEYSTORE` (keystore containing the alias `pulsewake`) and `PULSEWAKE_STORE_PASS`, then run:
+Version 1.4.2 updates the 1.1 through 1.4.1 releases in place, uses `app.pulsewake.mobile` and can be installed alongside 1.0.3 (`app.pulsewake.game`). Requires Android 10 or later. To build, install a JDK, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME`, `PULSEWAKE_KEYSTORE` (keystore containing the alias `pulsewake`) and `PULSEWAKE_STORE_PASS`, then run:
 
 ```sh
-bash android/build.sh Pulsewake-1.4.1.apk
+bash android/build.sh Pulsewake-1.4.2.apk
 ```
 
 ## Scores

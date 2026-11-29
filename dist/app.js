@@ -1,16 +1,16 @@
-import { catalog } from "./catalog.js?v=20";
-import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=20";
-import { bindLibrary, loadMap } from "./library.js?v=20";
-import { initLanguage, t } from "./i18n.js?v=20";
-import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=20";
-import { parseTrackLink, streamingReference } from "./track-links.js?v=20";
-import { RhythmGame } from "./game.js?v=20";
-import { LobbyMusic } from "./sound.js?v=20";
-import { bindCalibration } from "./timing.js?v=20";
+import { catalog } from "./catalog.js?v=21";
+import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=21";
+import { bindLibrary, loadMap } from "./library.js?v=21";
+import { initLanguage, t } from "./i18n.js?v=21";
+import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=21";
+import { parseTrackLink, streamingReference } from "./track-links.js?v=21";
+import { RhythmGame } from "./game.js?v=21";
+import { LobbyMusic } from "./sound.js?v=21";
+import { bindCalibration } from "./timing.js?v=21";
 
-import { bindSettings } from "./settings.js?v=20";
-import { providerReference, resolveProvider } from "./provider-import.js?v=20";
-import { exportMp3 } from "./mp3-export.js?v=20";
+import { bindSettings } from "./settings.js?v=21";
+import { providerReference, resolveProvider } from "./provider-import.js?v=21";
+import { exportMp3 } from "./mp3-export.js?v=21";
 
 initLanguage();
 
@@ -517,7 +517,7 @@ window.pulsewakeBack = () => {
   const dialog = Array.from(document.querySelectorAll("dialog[open]")).pop();
   if (dialog) { dialog.close(); return true; }
   if (!gameScreen.hidden) {
-    if (["starting", "playing", "countdown"].includes(game.phase)) game.pause();
+    if (["starting", "playing"].includes(game.phase)) game.pause();
     else exitGame();
     return true;
   }

@@ -2,12 +2,6 @@
 let indexRequest;
 const validBpm = value => Number.isFinite(value) && value >= 40 && value <= 240;
 
-export function countIn(bpm, phase, offset, beats) {
-  const period = 60 / (validBpm(bpm) ? bpm : 120);
-  const next = phase + Math.ceil((offset - phase) / period - 1e-8) * period;
-  return { period, next, length: offset - next + beats * period };
-}
-
 async function remoteGrid(reference, duration, signal) {
   if (!duration) return null;
   const url = new URL("https://musicbrainz.org/ws/2/url");

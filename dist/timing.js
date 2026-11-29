@@ -1,4 +1,4 @@
-import { t } from "./i18n.js?v=20";
+import { t } from "./i18n.js?v=21";
 const preference = "ritm-timing-offset";
 const limit = 220;
 const beat = .56;
