@@ -1,4 +1,4 @@
-import { spaceGestures } from "./chart-spacing.js?v=18";
+import { spaceGestures } from "./chart-spacing.js?v=19";
 
 const difficultySettings = {
   1: { gap: .40, density: 1.55, minimum: .50, slideGap: 3.6, slideLegs: 1,
@@ -104,6 +104,7 @@ function makeChart(samples, sampleRate, difficulty) {
   let cursor = 0;
   let contextStart = 0;
   let contextEnd = 0;
+  let introGrid;
   for (let section = 0; section < duration; section += sectionLength) {
     const end = Math.min(duration, section + sectionLength);
     const candidates = [];
@@ -118,6 +119,7 @@ function makeChart(samples, sampleRate, difficulty) {
     while (contextEnd < peaks.length && peaks[contextEnd].time < end + 4) contextEnd++;
     const grid = estimateBeatGrid(peaks.slice(contextStart, contextEnd), frameTime);
     if (grid) {
+      if (!introGrid) introGrid = { bpm: 60 / grid.period, phase: ((grid.phase % grid.period) + grid.period) % grid.period };
       const divisions = difficulty <= 2 ? 2 : 4;
       for (let i = 0; i < candidates.length; i++) candidates[i] = alignBeat(candidates[i], grid, divisions);
     }
@@ -148,6 +150,7 @@ function makeChart(samples, sampleRate, difficulty) {
   const notes = patternNotes(accepted, settings, maxStrength);
   const high = Math.sqrt(trebleTotal);
   return {
+    introGrid,
     brightness: high / (high + Math.sqrt(bassTotal) || 1),
     notes: spaceGestures(addSlides(notes, difficulty, settings, bodyEnergy, peakBody, frameTime), difficulty),
     ...stageTiming(peaks, maxStrength, energy, frameTime, duration)

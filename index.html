@@ -8,11 +8,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="Pulsewake — мобильная ритм-игра с четырьмя дорожками и генерацией уровней под вашу музыку.">
   <title>Pulsewake — Твой ритм</title>
-  <link rel="manifest" href="manifest.webmanifest?v=18">
-  <link rel="icon" href="assets/icon-192.png?v=18">
-  <link rel="apple-touch-icon" href="assets/icon-192.png?v=18">
-  <link rel="stylesheet" href="styles.css?v=18">
-  <script type="module" src="app.js?v=18"></script>
+  <link rel="manifest" href="manifest.webmanifest?v=19">
+  <link rel="icon" href="assets/icon-192.png?v=19">
+  <link rel="apple-touch-icon" href="assets/icon-192.png?v=19">
+  <link rel="stylesheet" href="styles.css?v=19">
+  <script type="module" src="app.js?v=19"></script>
 </head>
 <body data-menu="title">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -105,7 +105,7 @@
       </div>
       <div class="streaming-source" id="streaming-source" hidden>
         <a id="streaming-link" target="_blank" rel="noopener noreferrer"><svg><use href="#i-link"/></svg><span></span></a>
-        <p id="streaming-hint">Трек откроется в плеере. Темп можно задать перед игрой.</p>
+        <p id="streaming-hint">Игра проверит, есть ли для клипа разметка битов. Темп можно поправить вручную.</p>
       </div>
       <p class="field-error" id="source-error" role="alert" hidden></p>
 
@@ -153,16 +153,17 @@
       <div class="stage-bloom" aria-hidden="true"></div>
       <div class="stage-shade" aria-hidden="true"></div>
       <div class="game-toolbar">
-        <button class="quiet-button" id="back-button" aria-label="К песням" title="К песням" type="button"><svg><use href="#i-close"/></svg></button>
         <div class="scorebar">
           <div><span>Счёт</span><strong id="score">0</strong></div>
           <div><span>Точность</span><strong id="accuracy">—</strong></div>
         </div>
         <div class="health-hud" id="health-meter" role="meter" aria-label="Здоровье" data-en-aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-          <span class="health-name"><span aria-hidden="true">♥</span> <span data-en="Health">Здоровье</span></span>
+          <span class="health-orb" aria-hidden="true"></span>
+          <span class="health-name" aria-hidden="true">HP</span>
           <span class="health-rail"><span id="health-fill"></span></span>
         </div>
         <div class="game-actions">
+          <button class="quiet-button" id="back-button" aria-label="К песням" title="К песням" type="button"><svg><use href="#i-close"/></svg></button>
           <button class="quiet-button" id="fullscreen-button" aria-label="Во весь экран" title="Во весь экран" type="button" hidden><svg><use href="#i-fullscreen"/></svg></button>
           <button class="quiet-button" id="pause-button" aria-label="Пауза" title="Пауза" type="button" disabled><svg><use href="#i-pause"/></svg></button>
         </div>
@@ -173,7 +174,7 @@
         <div id="player-host"></div>
         <div id="tempo-controls">
           <label for="stream-tempo">Темп, BPM</label>
-          <input id="stream-tempo" type="number" min="40" max="240" step="0.1" required value="120" inputmode="decimal">
+          <input id="stream-tempo" type="number" min="40" max="240" step="any" required value="120" inputmode="decimal">
           <button class="quiet-button" id="tap-tempo" type="button">В такт</button>
           <p id="tempo-hint" role="status"></p>
         </div>
@@ -222,6 +223,10 @@
             <p class="record-line" id="result-record" hidden></p>
             <button class="primary-button" id="replay-button" type="button"><svg><use href="#i-replay"/></svg>Сыграть снова</button>
             <button class="text-button" id="result-board" type="button" hidden data-en="Map leaderboard">Рейтинг карты</button>
+            <div id="defeat-actions" hidden>
+              <button class="secondary-button" id="defeat-level-button" type="button" data-en="Change difficulty">Изменить сложность</button>
+              <button class="text-button" id="defeat-home" type="button" data-en="Main menu">В главное меню</button>
+            </div>
             <button class="text-button" id="result-back" type="button">Выбрать песню</button>
           </div>
         </div>
@@ -229,6 +234,13 @@
     </div>
   </main>
 
+  <dialog class="info-dialog defeat-level" id="defeat-level" aria-labelledby="defeat-level-title">
+    <div class="dialog-heading"><h2 id="defeat-level-title" data-en="Change difficulty">Изменить сложность</h2><form method="dialog"><button class="icon-button" aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></form></div>
+    <label for="new-difficulty" data-en="Difficulty">Сложность</label>
+    <select id="new-difficulty"><option value="1" data-en="1★ · Easy">1★ · Легко</option><option value="2" data-en="2★ · Normal">2★ · Средне</option><option value="3" data-en="3★ · Hard">3★ · Сложно</option><option value="4" data-en="4★ · Expert">4★ · Эксперт</option><option value="5" data-en="5★ · Master">5★ · Мастер</option></select>
+    <p id="defeat-level-status" role="status"></p>
+    <button id="retry-level" class="primary-button" type="button" data-en="Play">Играть</button>
+  </dialog>
   <dialog class="info-dialog preferences" id="settings-dialog" aria-labelledby="settings-title">
     <div class="dialog-heading"><h2 id="settings-title" data-en="Settings">Настройки</h2><form method="dialog"><button class="icon-button" aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></form></div>
     <div class="pref-grid">
@@ -248,9 +260,9 @@
   </dialog>
   <dialog class="info-dialog" id="help-dialog" aria-labelledby="help-title">
     <div class="dialog-heading"><h2 id="help-title">Как играть</h2><form method="dialog"><button class="icon-button" aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></form></div>
-    <p data-en="Missed notes or broken slides cost health. Hits restore it. When health reaches zero, the run ends.">Пропущенная нота или сорванный слайд отнимают здоровье. Попадания его восстанавливают. На нуле попытка заканчивается.</p>
+    <p data-en="Health drains slowly while notes are on the field. Missed notes and broken slides cost extra health. Hits restore it. At zero, the run ends.">Пока идут ноты, здоровье плавно убывает. Промахи и сорванные слайды отнимают больше, а попадания возвращают HP. При нуле попытка заканчивается.</p>
     <ol>
-      <li>Вставь ссылку на трек из YouTube, Spotify или SoundCloud. Для плеера укажи темп или отбей его по музыке. Для прямых ссылок и файлов игра сама найдёт удары. Длину доступного фрагмента определяет сервис.</li>
+      <li>Вставь ссылку на трек из YouTube, Spotify или SoundCloud. Игра сама найдёт удары в аудиофайле или проверит разметку YouTube-клипа. В плеере можно поправить темп вручную. Длину доступного фрагмента определяет сервис.</li>
       <li>Выбери от одной до пяти звёзд. На сложных уровнях появляются быстрые переборы, двойные ноты и слайды с несколькими переходами.</li>
       <li>Нажимай, когда нота подходит к мишени. Игра засчитает и чуть более раннее или позднее нажатие. Удерживай начало слайда и веди палец по ленте до конца. Стрелки показывают, куда перейти. На клавиатуре используй D, F, J и K.</li>
     </ol>

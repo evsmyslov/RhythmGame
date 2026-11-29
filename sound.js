@@ -1,4 +1,4 @@
-import { t } from "./i18n.js?v=18";
+import { t } from "./i18n.js?v=19";
 const lobbyPreference = "ritm-lobby-music";
 
 export class LobbyMusic {
@@ -88,6 +88,16 @@ export class HitSounds {
       samples[i] = voice * envelope * (.77 * Math.sin(phase) + .12 * Math.sin(phase * 1.75) + .11 * noise);
     }
     return buffer;
+  }
+
+  countBeat(when, first) {
+    const cue = this.context.createBufferSource();
+    cue.buffer = this.hit;
+    cue.playbackRate.value = first ? 1.26 : .87;
+    cue.connect(this.output);
+    cue.onended = () => cue.disconnect();
+    cue.start(when);
+    return cue;
   }
 
   play(hit = false, perfect = false) {

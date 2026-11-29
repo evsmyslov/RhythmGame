@@ -1,4 +1,4 @@
-import { texture } from "./lane-sprites.js?v=18";
+import { texture } from "./lane-sprites.js?v=19";
 
 const tau = Math.PI * 2;
 const unit = value => Math.max(0, Math.min(1, value));
@@ -90,6 +90,26 @@ export class StageEffects {
       cache.fillRect(-96, -96, 192, 192);
     }).canvas;
 
+    if (this.low) {
+      // One small reusable light texture retains the rays and halo on budget GPUs.
+      if (this.fanPalette !== this.colors) {
+        this.fanPalette = this.colors;
+        this.fan = texture(240, 112, cache => {
+          cache.lineCap = "round";
+          for (let i = 0; i < 16; i++) {
+            const side = i % 2 ? -1 : 1;
+            const dy = ((i * 17) % 57) - 17;
+            cache.beginPath();
+            cache.moveTo(side * (13 + (i * 11) % 33), -28 + dy * .36);
+            cache.lineTo(side * (82 + (i * 5) % 32), -28 + dy);
+            cache.strokeStyle = this.colors[i % 4] + "a4";
+            cache.lineWidth = .85 + (i % 3) * .32;
+            cache.stroke();
+          }
+        }).canvas;
+      }
+      return;
+    }
     const count = width * height < 420000 ? 8 : 12;
     this.rayGroups = this.rayColors.map((color, group) => {
       const gradient = ctx.createLinearGradient(0, 0, width, 0);
@@ -165,11 +185,23 @@ export class StageEffects {
     const calm = 1 - load * .75;
     const energy = Math.max(peak * .60 * calm, streak);
     const wings = this.streakTier === 4 ? streak * .58 : 0;
-    this.setBloom(this.low ? 0 : unit(Math.max(peak * .40 * calm, wings) + (opening * .16 + beat * .12) * calm));
+    this.setBloom(unit(Math.max(peak * .40 * calm, wings) + (opening * .16 + beat * .12) * calm));
     this.setLight(unit(.16 + (beat * .49 + opening * .13) * calm + energy * .19));
 
     if (this.low) {
-      // CSS keeps the scene responsive to the music without per-frame rays, arcs or prisms.
+      const ctx = this.ctx;
+      const spread = this.width * (.72 + .09 * Math.sin(time * 2) + energy * .16);
+      ctx.save();
+      ctx.globalAlpha = (.18 + beat * .29 + energy * .22) * calm;
+      ctx.drawImage(this.fan, (this.width - spread) / 2, this.horizon - this.height * .23, spread, this.height * .88);
+      if (opening > .03 || energy > .04) {
+        const size = this.glowRadius * (1.1 + energy);
+        ctx.globalAlpha = .20 + energy * .38;
+        ctx.drawImage(this.nebula, (this.width - size) / 2, this.horizon - size / 2, size, size);
+      }
+      if (celebrating) { this.drawSurge(streakAge, this.streakPower, 1); this.drawPrisms(streakAge, this.streakPower, 4); }
+      else if (age >= 0 && age < 1.1) this.drawSurge(age, .4 * calm, 1);
+      ctx.restore();
       return;
     }
     const ctx = this.ctx;
@@ -265,11 +297,12 @@ export class StageEffects {
     }
   }
 
-  drawPrisms(age, strength) {
+  drawPrisms(age, strength, count = 10) {
     const ctx = this.ctx;
     const center = this.width / 2;
     const span = Math.min(this.width, this.height);
-    for (let index = 0; index < 10; index++) {
+    for (let n = 0; n < count; n++) {
+      const index = Math.floor(n * 10 / count);
       const progress = (age - (index % 5) * .075) / (.97 + (index % 4) * .10);
       if (progress <= 0 || progress >= 1) continue;
       const flight = 1 - (1 - progress) ** 1.8;

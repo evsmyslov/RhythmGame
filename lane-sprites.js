@@ -8,7 +8,15 @@ export function texture(width, height, draw, resolution = 1) {
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.scale(resolution, resolution);
   draw(ctx);
-  return { canvas, width, height };
+  const sprite = { canvas, width, height };
+  if (resolution >= 2) {
+    const small = document.createElement("canvas");
+    small.width = Math.ceil(canvas.width / 3);
+    small.height = Math.ceil(canvas.height / 3);
+    small.getContext("2d").drawImage(canvas, 0, 0, small.width, small.height);
+    sprite.small = small;
+  }
+  return sprite;
 }
 
 function ellipse(ctx, x, y, rx, ry, fill, stroke, width = 1) {
@@ -125,5 +133,6 @@ export function drawLaneSprite(ctx, sprite, x, y, radius, verticalScale = 1) {
   const scale = radius / 32;
   const width = sprite.width * scale;
   const height = sprite.height * scale * verticalScale;
-  ctx.drawImage(sprite.canvas, x - width / 2, y - height / 2, width, height);
+  const image = sprite.small && width * 1.65 <= sprite.small.width ? sprite.small : sprite.canvas;
+  ctx.drawImage(image, x - width / 2, y - height / 2, width, height);
 }

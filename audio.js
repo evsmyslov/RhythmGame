@@ -1,4 +1,4 @@
-import { linkedMedia } from "./track-links.js?v=18";
+import { linkedMedia } from "./track-links.js?v=19";
 
 const maxBytes = 60 * 1024 * 1024;
 const maxVideoBytes = 180 * 1024 * 1024;
@@ -46,7 +46,7 @@ export async function chartTrack(decoded, difficulty, signal, update) {
   if (decoded.reference) return { ...decoded, difficulty };
   const { buffer } = decoded;
   update("Генерируем ноты…");
-  const { notes, accents, climaxes, brightness } = await scanAudio(buffer, difficulty, signal);
+  const { notes, accents, climaxes, brightness, introGrid } = await scanAudio(buffer, difficulty, signal);
   if (!notes.length) throw new Error("В этом аудио не нашлось слышимых нот или ударов для уровня.");
   return {
     ...decoded,
@@ -55,6 +55,8 @@ export async function chartTrack(decoded, difficulty, signal, update) {
     accents,
     climaxes,
     brightness,
+    bpm: introGrid?.bpm,
+    beatPhase: introGrid?.phase ?? notes[0].time,
     duration: buffer.duration
   };
 }
@@ -159,7 +161,7 @@ function scanAudio(buffer, difficulty, signal) {
   }
 
   return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL("./chart-worker.js?v=18", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./chart-worker.js?v=19", import.meta.url), { type: "module" });
     const cancel = () => finish(reject, signal.reason);
     function finish(settle, data) {
       worker.terminate();
