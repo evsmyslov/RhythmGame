@@ -1,12 +1,12 @@
-import { countIn } from "./beat-start.js?v=19";
-import { preferences } from "./settings.js?v=19";
-import { formatNumber, t } from "./i18n.js?v=19";
-import { StreamLevel, tempoChart } from "./stream-level.js?v=19";
-import { difficulties } from "./audio.js?v=19";
-import { GameField, laneAt } from "./game-field.js?v=19";
-import { HitSounds } from "./sound.js?v=19";
-import { audibleTime, timingOffset } from "./timing.js?v=19";
-import { finishRecord, readBest } from "./records.js?v=19";
+import { countIn } from "./beat-start.js?v=20";
+import { preferences } from "./settings.js?v=20";
+import { formatNumber, t } from "./i18n.js?v=20";
+import { StreamLevel, tempoChart } from "./stream-level.js?v=20";
+import { difficulties } from "./audio.js?v=20";
+import { GameField, laneAt } from "./game-field.js?v=20";
+import { HitSounds } from "./sound.js?v=20";
+import { audibleTime, timingOffset } from "./timing.js?v=20";
+import { finishRecord, readBest } from "./records.js?v=20";
 const releaseLead = .055;
 const slideTick = .18;
 const slideLaneTolerance = .59;
@@ -740,7 +740,7 @@ export class RhythmGame {
   }
 
   clearFeedback() {
-    this.stage.style.removeProperty("--judgement-color");
+    item("combo").style.removeProperty("--judgement-color");
     this.feedbackAnimation?.cancel();
     this.feedbackAnimation = null;
     item("judgement").textContent = "";
@@ -751,7 +751,7 @@ export class RhythmGame {
     const judgement = item("judgement");
     judgement.textContent = t(label);
     judgement.style.color = color;
-    this.stage.style.setProperty("--judgement-color", color);
+    item("combo").style.setProperty("--judgement-color", color);
     item("judgement-detail").textContent = t(detail);
     const message = item("judgement-message");
     const moving = !this.field.motion?.matches;

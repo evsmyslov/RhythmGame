@@ -1,4 +1,4 @@
-import { texture } from "./lane-sprites.js?v=19";
+import { texture } from "./lane-sprites.js?v=20";
 
 const tau = Math.PI * 2;
 const unit = value => Math.max(0, Math.min(1, value));
@@ -52,6 +52,23 @@ export class StageEffects {
         ctx.fillStyle = glow;
         ctx.fillRect(-1, -32, 2, 64);
       }).canvas;
+    }
+    if (this.video && this.skyColor !== palette.sky) {
+      this.skyColor = palette.sky;
+      this.skyGlow = texture(160, 80, ctx => {
+        ctx.scale(1,.55);
+        for (const x of [-69,69]) {
+          const tint = ctx.createRadialGradient(x, 0, 0, x, 0, 82);
+          tint.addColorStop(0, palette.sky + "a6");
+          tint.addColorStop(1, palette.sky + "00");
+          ctx.fillStyle = tint;
+          ctx.fillRect(-80,-75,160,150);
+        }
+      }).canvas;
+      if (!this.wingsImage) {
+        this.wingsImage = new Image();
+        this.wingsImage.src = new URL("./assets/bloom-low.webp", import.meta.url);
+      }
     }
     this.colors = palette.lanes;
     this.rayColors = palette.rays;
@@ -143,19 +160,19 @@ export class StageEffects {
   setBloom(opacity) {
     if (!this.bloom || Math.abs(this.bloomOpacity - opacity) < .012) return;
     this.bloomOpacity = opacity;
-    this.bloom.style.opacity = opacity.toFixed(3);
+    if (!(this.low && this.video)) this.bloom.style.opacity = opacity.toFixed(3);
   }
 
   setLight(opacity) {
     if (!this.light || Math.abs(this.lightOpacity - opacity) < .02) return;
     this.lightOpacity = opacity;
-    this.light.style.opacity = opacity.toFixed(3);
+    if (!(this.low && this.video)) this.light.style.opacity = opacity.toFixed(3);
   }
 
   setShade(opacity) {
     if (!this.shade || Math.abs(this.shadeOpacity - opacity) < .02) return;
     this.shadeOpacity = opacity;
-    this.shade.style.opacity = opacity.toFixed(3);
+    if (!(this.low && this.video)) this.shade.style.opacity = opacity.toFixed(3);
   }
 
   draw(time, now, load) {
@@ -192,6 +209,17 @@ export class StageEffects {
       const ctx = this.ctx;
       const spread = this.width * (.72 + .09 * Math.sin(time * 2) + energy * .16);
       ctx.save();
+      if (this.video) {
+        ctx.globalAlpha = this.lightOpacity;
+        ctx.drawImage(this.skyGlow, 0, 0, this.width, this.height);
+        if (this.bloomOpacity > .01 && this.wingsImage.naturalWidth) {
+          ctx.globalAlpha = this.bloomOpacity;
+          ctx.drawImage(this.wingsImage, 0, -this.height * .14, this.width, this.height * 1.14);
+        }
+        ctx.globalAlpha = this.shadeOpacity;
+        ctx.fillStyle = "#070b19";
+        ctx.fillRect(0, 0, this.width, this.height);
+      }
       ctx.globalAlpha = (.18 + beat * .29 + energy * .22) * calm;
       ctx.drawImage(this.fan, (this.width - spread) / 2, this.horizon - this.height * .23, spread, this.height * .88);
       if (opening > .03 || energy > .04) {

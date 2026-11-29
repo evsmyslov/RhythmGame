@@ -1,7 +1,7 @@
-import { catalog } from "./catalog.js?v=19";
-import { difficulties } from "./audio.js?v=19";
-import { parseTrackLink, streamingReference } from "./track-links.js?v=19";
-import { t } from "./i18n.js?v=19";
+import { catalog } from "./catalog.js?v=20";
+import { difficulties } from "./audio.js?v=20";
+import { parseTrackLink, streamingReference } from "./track-links.js?v=20";
+import { t } from "./i18n.js?v=20";
 
 const item = id => document.getElementById(id);
 let connection;
