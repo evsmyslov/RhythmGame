@@ -1,4 +1,4 @@
-import { t } from "./i18n.js?v=20";
+import { t } from "./i18n.js?v=21";
 const lobbyPreference = "ritm-lobby-music";
 
 export class LobbyMusic {

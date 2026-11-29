@@ -1,12 +1,11 @@
-import { countIn } from "./beat-start.js?v=20";
-import { preferences } from "./settings.js?v=20";
-import { formatNumber, t } from "./i18n.js?v=20";
-import { StreamLevel, tempoChart } from "./stream-level.js?v=20";
-import { difficulties } from "./audio.js?v=20";
-import { GameField, laneAt } from "./game-field.js?v=20";
-import { HitSounds } from "./sound.js?v=20";
-import { audibleTime, timingOffset } from "./timing.js?v=20";
-import { finishRecord, readBest } from "./records.js?v=20";
+import { preferences } from "./settings.js?v=21";
+import { formatNumber, t } from "./i18n.js?v=21";
+import { StreamLevel, tempoChart } from "./stream-level.js?v=21";
+import { difficulties } from "./audio.js?v=21";
+import { GameField, laneAt } from "./game-field.js?v=21";
+import { HitSounds } from "./sound.js?v=21";
+import { audibleTime, timingOffset } from "./timing.js?v=21";
+import { finishRecord, readBest } from "./records.js?v=21";
 const releaseLead = .055;
 const slideTick = .18;
 const slideLaneTolerance = .59;
@@ -85,7 +84,7 @@ export class RhythmGame {
 
     document.addEventListener("keydown", event => {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.code === "Escape" && ["countdown", "playing"].includes(this.phase)) {
+      if (event.code === "Escape" && ["starting", "playing"].includes(this.phase)) {
         event.preventDefault();
         this.pause();
       }
@@ -117,7 +116,7 @@ export class RhythmGame {
   }
 
   listeningForInput() {
-    return this.phase === "playing" || (this.phase === "countdown" && Boolean(this.slide));
+    return this.phase === "playing";
   }
 
   open(track) {
@@ -207,7 +206,6 @@ export class RhythmGame {
     this.resetCombo();
     this.maxCombo = 0;
     this.offset = 0;
-    this.countText = "";
     this.feedbackUntil = 0;
     this.clearInputs();
     this.field.reset();
@@ -296,15 +294,27 @@ export class RhythmGame {
       this.onStart?.();
       const resuming = previous === "paused" && !restart;
       item("pause-actions").hidden = true;
+      const bpm = this.stream ? this.stream.tempo.valueAsNumber : track.bpm;
+      if (this.stream && !this.stream.tempo.checkValidity()) throw Error("Введи темп от 40 до 240 BPM.");
+      this.stream?.player.pause();
+      await audioReady;
+      controller.signal.throwIfAborted();
+      if (!resuming && !this.stream) this.reset();
+      this.setVideoBackdrop(true);
+      item("stage-overlay").hidden = true;
+      item("pause-button").disabled = false;
+      item("combo").hidden = true;
+      this.draw(resuming ? this.offset : 0);
+      await this.countBeforePlay(ctx, bpm, resuming ? 2 : 4, controller.signal);
+      controller.signal.throwIfAborted();
       if (this.stream) {
-        if (previous === "failed") this.setVideoBackdrop(false);
-        const bpm = this.stream.tempo.valueAsNumber;
+        item("stage-overlay").hidden = false;
         const phase = this.stream.phase;
         item("tempo-controls").hidden = true;
         item("ready-screen").hidden = false;
         item("results-screen").hidden = true;
-        item("ready-detail").textContent = t("Запускаем трек… Если нужно, нажми ▶ в плеере.");
-        const [clock] = await Promise.all([this.stream.play(resuming ? this.offset : 0, resuming, controller.signal), audioReady]);
+        item("ready-detail").textContent = t("Запускаем трек…", "Starting track…");
+        const clock = await this.stream.play(resuming ? this.offset : 0, resuming, controller.signal);
         if (controller.signal.aborted) return;
         if (!resuming) {
           Object.assign(track, tempoChart(track.reference, track.difficulty, clock.duration, bpm, phase, this.stream.beats));
@@ -312,7 +322,6 @@ export class RhythmGame {
           this.slideCount = track.notes.filter(note => note.path).length;
           this.reset();
         }
-        this.streamCountEnd = resuming ? 0 : (track.notes[0]?.time ?? 0);
         this.lastStreamTime = clock.time;
         this.lastStreamFrame = performance.now();
         this.phase = "playing";
@@ -320,23 +329,16 @@ export class RhythmGame {
         item("tempo-controls").hidden = true;
         item("combo").hidden = !this.combo;
       } else {
-        await audioReady;
-        if (controller.signal.aborted) return;
-        if (!resuming) this.reset();
-        const beats = resuming ? 2 : 4;
-        this.leadIn = countIn(track.bpm, track.beatPhase || 0, this.offset, beats);
-        const firstClick = ctx.currentTime + .055;
-        this.sourceStart = firstClick + this.leadIn.length;
-        this.countCues = Array.from({ length: beats }, (_, i) => this.hitSounds.countBeat(firstClick + i * this.leadIn.period, !i));
+        this.sourceStart = ctx.currentTime;
         this.source = ctx.createBufferSource();
         this.source.buffer = track.buffer;
         this.source.connect(this.musicGain);
         this.source.start(this.sourceStart, this.offset);
-        this.phase = "countdown";
+        this.phase = "playing";
+        item("combo").hidden = !this.combo;
       }
       item("stage-overlay").hidden = true;
       item("pause-button").disabled = false;
-      item("countdown").hidden = Boolean(this.stream);
       item("pause-button").focus({ preventScroll: true });
       if (document.hidden) this.pause(false);
       else this.tick();
@@ -357,11 +359,39 @@ export class RhythmGame {
     }
   }
 
+  countBeforePlay(context, bpm, beats, signal) {
+    const label = item("countdown");
+    const period = 60000 / (bpm >= 40 && bpm <= 240 ? bpm : 120);
+    label.hidden = false;
+    return new Promise((resolve, reject) => {
+      let frame, deadline = 0, cue;
+      const finish = () => {
+        cancelAnimationFrame(frame);
+        label.hidden = true;
+        signal.removeEventListener("abort", abort);
+      };
+      const abort = () => {
+        finish();
+        cue?.stop();
+        reject(signal.reason);
+      };
+      const step = now => {
+        if (now >= deadline) {
+          if (!beats) { finish(); resolve(); return; }
+          label.textContent = String(beats--);
+          cue = this.hitSounds.countBeat(context.currentTime, !deadline);
+          deadline = now + period;
+        }
+        frame = requestAnimationFrame(step);
+      };
+      signal.addEventListener("abort", abort, { once: true });
+      frame = requestAnimationFrame(step);
+    });
+  }
+
   stopAudio() {
     if (this.animation) cancelAnimationFrame(this.animation);
     this.animation = 0;
-    for (const cue of this.countCues || []) { try { cue.stop(); } catch { /* Already ended. */ } }
-    this.countCues = null;
     this.stream?.player?.pause();
     if (!this.source) return;
     try { this.source.stop(); } catch { /* The buffer may already have ended. */ }
@@ -385,7 +415,7 @@ export class RhythmGame {
       item("replay-button").disabled = false;
       return;
     }
-    if (!["countdown", "playing"].includes(this.phase)) {
+    if (this.phase !== "playing") {
       this.stream?.player?.pause();
       return;
     }
@@ -409,7 +439,7 @@ export class RhythmGame {
   }
 
   tick() {
-    if (!["countdown", "playing"].includes(this.phase)) return;
+    if (this.phase !== "playing") return;
     if (this.stream) {
       const clock = this.stream.player.read();
       const now = performance.now();
@@ -428,39 +458,19 @@ export class RhythmGame {
       this.lastStreamTime = clock.time;
     }
     const time = this.stream ? this.lastStreamTime : this.playedTime();
-    if (time < this.offset && this.phase === "countdown") {
-      const nextText = String(clamp(Math.ceil((this.leadIn.next - time) / this.leadIn.period), 1, 4));
-      if (this.countText !== nextText) {
-        item("countdown").textContent = nextText;
-        this.countText = nextText;
-      }
-    } else {
-      if (this.phase === "countdown") {
-        this.phase = "playing";
-        item("countdown").hidden = true;
-        item("combo").hidden = !this.combo;
-      }
-      if (this.stream && this.streamCountEnd > 0) {
-        const left = this.streamCountEnd - time;
-        const count = item("countdown");
-        const text = String(clamp(Math.ceil(left * this.stream.tempo.valueAsNumber / 60), 1, 4));
-        if (left <= .12) { count.hidden = true; this.streamCountEnd = 0; }
-        else if (text !== this.countText) { this.countText = text; count.textContent = text; count.hidden = false; }
-      }
-      if (!this.recordedPlay) {
-        this.recordedPlay = true;
-        this.onPlayed?.(this.track, this.stream);
-      }
-      const chartTime = time - this.timingOffset;
-      this.updateSlide(chartTime);
-      this.markMisses(chartTime);
-      if (this.phase === "playing") this.drainHealth(chartTime);
-      if (this.phase !== "playing") return;
-      this.updateProgress(time);
-      if (time >= this.track.duration + Math.max(0, this.timingOffset)) {
-        this.finish();
-        return;
-      }
+    if (!this.recordedPlay) {
+      this.recordedPlay = true;
+      this.onPlayed?.(this.track, this.stream);
+    }
+    const chartTime = time - this.timingOffset;
+    this.updateSlide(chartTime);
+    this.markMisses(chartTime);
+    if (this.phase === "playing") this.drainHealth(chartTime);
+    if (this.phase !== "playing") return;
+    this.updateProgress(time);
+    if (time >= this.track.duration + Math.max(0, this.timingOffset)) {
+      this.finish();
+      return;
     }
     if (this.feedbackUntil && performance.now() > this.feedbackUntil) {
       this.clearFeedback();
