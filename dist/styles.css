@@ -684,7 +684,7 @@ body[data-menu]:not(.playing-view) :focus-visible { outline-color: #ffbf69; }
 .pause-actions .text-button { margin-top: 0; }
 /* Keep the live iframe and its clock mounted when the runway expands. */
 .game .game-layout.video-backdrop #player-panel { display: grid; place-items: center; position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; overflow: hidden; pointer-events: none; z-index: 0; }
-.game .video-backdrop #player-host[data-provider="YouTube"] { width: var(--clip-size, 100%); height: var(--clip-size, 100%); grid-area: 1 / 1; transform: scale(var(--clip-zoom, 1.05)); filter: blur(3px); }
+.game .video-backdrop #player-host[data-provider="YouTube"] { width: var(--clip-size, 100%); height: var(--clip-size, 100%); grid-area: 1 / 1; transform: scale(var(--clip-zoom, 1.05)); contain:strict; }
 .game .video-backdrop #tempo-controls { display: none; }
 .game .game-layout.video-backdrop .stage { inset: 0; z-index: 2; }
 .video-backdrop :is(.stage-light,.stage-shade,.stage-bloom) { z-index: 1; }
@@ -734,5 +734,37 @@ body[data-menu]:not(.playing-view) :focus-visible { outline-color: #ffbf69; }
 .history-level select { max-width: 33vw; background: #272621; color: #fff1d8; border: 1px solid #605a4c; border-radius: 5px; padding: 5px; min-height: 34px; font: inherit; font-size: .8rem; }
 @media (max-width: 420px) and (orientation: portrait) { .game:not(.mobile-play) .health-name > :last-child { display: none; } }
 
-.video-backdrop #player-panel::after { content: ""; position: absolute; inset: 0; background: #080b18; opacity: .46; pointer-events: none; }
-.video-backdrop.light-effects #player-host[data-provider="YouTube"] { filter: blur(2px); }
+.video-backdrop #player-panel { background:#080b18; }
+.video-backdrop #player-host iframe { filter:blur(3px) opacity(.54); }
+.video-backdrop.light-effects #player-host iframe { filter:blur(2px) opacity(.54); }
+.light-effects .stage-bloom { background-image:url("assets/bloom-low.webp"); }
+.game .game-layout .game-toolbar { grid-template-columns: minmax(60px,1fr) minmax(73px,clamp(88px,20vw,176px)) auto; grid-template-rows: auto auto; column-gap: clamp(5px,1.2vw,14px); row-gap: 3px; }
+.game-toolbar .scorebar { grid-area: 1 / 2; align-self:center; }
+.game-toolbar .progress { grid-area: 2 / 2; }
+.game .game-toolbar .game-actions { grid-area: 1 / 3 / 3 / 4; }
+.game .health-hud { grid-area: 1 / 1 / 3 / 2; justify-self: start; align-self: start; width:min(100%,clamp(140px,31vw,450px)); display:grid; grid-template-columns:clamp(27px,4.4vw,52px) 1fr; grid-template-rows: 13px 14px; gap: 2px 6px; padding-top:7px; align-items:center; }
+.health-orb { grid-area:1/1/3/2; align-self: start; height:clamp(21px,3.6vw,32px); border:3px solid #152c30; border-radius:100px; background:radial-gradient(circle at 59% 44%,#73d9dd 0 23%,#3eaaac 26% 42%,#29787d 45% 64%,#19494e 67%); }
+.health-hud .health-rail { grid-area:1/2; height:clamp(9px,1.6vh,14px); border:2px solid #152326; background:#141818; overflow:hidden; border-radius:100px; }
+.health-rail > span { background:#76d6da; }
+.health-hud .health-name { grid-area:2/2; justify-self:start; border-radius:6px; padding:1px 5px; background:#182024; color:#ade5e5; font:800 9px/1.15 Manrope,sans-serif; }
+.health-hud.critical .health-orb { filter:hue-rotate(174deg); }
+.run-failed .stage-overlay { background:rgba(3,6,14,.45); animation:defeat-dim .18s ease-out both; }
+.run-failed #results-screen { width:min(90%,340px); padding:clamp(10px,2.5vh,19px) 19px; background:#171a21f2; border:1px solid #777e845e; border-radius:12px; animation:defeat-enter .19s ease-out both; }
+.run-failed #results-screen .overlay-icon,.run-failed .result-metrics { display:none; }
+.run-failed #results-screen h1 { font-size:clamp(1.35rem,4.5vh,1.9rem); }
+.run-failed #results-screen p { margin:5px 0 10px; color:#d4d9de; }
+.run-failed .stage-overlay { padding-block: max(44px,var(--safe-top)) max(7px,var(--safe-bottom)); }
+#defeat-actions { display:grid; gap:2px; margin-top:5px; }
+#defeat-actions .secondary-button { width:100%; min-height:36px; background:#282e37; color:#e8edef; border:1px solid #68727a; box-shadow:none; }
+#defeat-actions .text-button { justify-self:center; min-height:34px; margin:0; color:#cdd8db; }
+.defeat-level select { display:block; margin:7px 0 12px; width:100%; min-height:42px; padding:6px 10px; font:inherit; color:inherit; background:#22262e; border:1px solid #777e84; border-radius:5px; }
+#defeat-level-status:empty { display:none; }
+@keyframes defeat-dim { from { background-color:rgba(3,6,14,0); } }
+@keyframes defeat-enter { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .run-failed .stage-overlay,.run-failed #results-screen { animation:none; } }
+
+.health-rail > span { transition: transform 180ms linear; will-change: transform; }
+.reset-health .health-rail > span { transition: none; }
+.game .game-layout.run-failed .stage { inset:0; z-index:2; }
+.game .run-failed:not(.video-backdrop) #player-panel { visibility:hidden; }
+@media (prefers-reduced-motion: reduce) { .health-rail > span { transition: none; } }

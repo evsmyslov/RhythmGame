@@ -1,16 +1,16 @@
-import { catalog } from "./catalog.js?v=18";
-import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=18";
-import { bindLibrary, loadMap } from "./library.js?v=18";
-import { initLanguage, t } from "./i18n.js?v=18";
-import { decodeTrack, chartTrack } from "./audio.js?v=18";
-import { parseTrackLink, streamingReference } from "./track-links.js?v=18";
-import { RhythmGame } from "./game.js?v=18";
-import { LobbyMusic } from "./sound.js?v=18";
-import { bindCalibration } from "./timing.js?v=18";
+import { catalog } from "./catalog.js?v=19";
+import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=19";
+import { bindLibrary, loadMap } from "./library.js?v=19";
+import { initLanguage, t } from "./i18n.js?v=19";
+import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=19";
+import { parseTrackLink, streamingReference } from "./track-links.js?v=19";
+import { RhythmGame } from "./game.js?v=19";
+import { LobbyMusic } from "./sound.js?v=19";
+import { bindCalibration } from "./timing.js?v=19";
 
-import { bindSettings } from "./settings.js?v=18";
-import { providerReference, resolveProvider } from "./provider-import.js?v=18";
-import { exportMp3 } from "./mp3-export.js?v=18";
+import { bindSettings } from "./settings.js?v=19";
+import { providerReference, resolveProvider } from "./provider-import.js?v=19";
+import { exportMp3 } from "./mp3-export.js?v=19";
 
 initLanguage();
 
@@ -131,7 +131,7 @@ function updateStreamingSource() {
   link.querySelector("span").textContent = t("Открыть в ", "Open in ") + reference.provider;
   const hint = item("streaming-hint");
   hint.hidden = Boolean(file);
-  hint.textContent = reference.provider === "YouTube" ? t("Трек откроется в плеере. Темп можно задать перед игрой.")
+  hint.textContent = reference.provider === "YouTube" ? t("Игра проверит, есть ли для клипа разметка битов. Темп можно поправить вручную.")
     : t("Проверим, какое аудио доступно по этой ссылке. Для полной версии можно выбрать свой файл.",
         "We’ll check the audio available for this link. You can also choose your own full recording.");
 }
@@ -444,6 +444,57 @@ const libraryBack = bindLibrary(track => {
   returnFocus = item("play-map");
   showGame(track);
 }, exitGame);
+
+const defeatLevel = item("defeat-level");
+let rebuilding;
+item("defeat-home").onclick = () => { exitGame(); libraryBack(); };
+item("defeat-level-button").onclick = () => {
+  item("new-difficulty").value = String(game.track.difficulty);
+  item("defeat-level-status").textContent = "";
+  defeatLevel.showModal();
+};
+defeatLevel.addEventListener("close", () => { rebuilding?.abort(); });
+item("retry-level").onclick = async () => {
+  if (game.phase !== "failed" || rebuilding) return;
+  const controller = rebuilding = new AbortController();
+  const { signal } = controller;
+  const current = game.track;
+  const level = Number(item("new-difficulty").value);
+  const button = item("retry-level");
+  button.disabled = true;
+  try {
+    if (level !== current.difficulty) {
+      if (current.reference) {
+        current.difficulty = level;
+        game.settings = difficulties[level];
+        game.recordedPlay = false;
+      } else {
+        const map = catalog.find(map => map.id === (current.id || current.historyEntry?.map));
+        const entry = map ? { key: "map:" + map.id, kind: "map", map: map.id, title: map.title } : current.historyEntry;
+        const decoded = { buffer: current.buffer, duration: current.duration, paletteId: current.paletteId,
+          originalAudio: current.originalAudio, songId: map ? map.id + "-remix-v2" : current.songId };
+        let next;
+        if (map && level === map.difficulty) next = { ...map, buffer: current.buffer, duration: current.duration, paletteId: map.id, songId: map.id + "-v2" };
+        else next = await chartTrack(decoded, level, signal, message => { item("defeat-level-status").textContent = t(message); });
+        signal.throwIfAborted();
+        if (current !== game.track) return;
+        game.close();
+        item("result-board").dataset.map = next.id || "";
+        game.open({ ...next, title: current.title, historyEntry: entry });
+      }
+    }
+    if (current === game.track || game.phase === "ready") {
+      rebuilding = null;
+      defeatLevel.close();
+      await game.start(true);
+    }
+  } catch {
+    if (!signal.aborted) item("defeat-level-status").textContent = t("Не удалось подготовить карту.", "Could not prepare the chart.");
+  } finally {
+    if (rebuilding === controller) rebuilding = null;
+    button.disabled = false;
+  }
+};
 
 window.pulsewakeBack = () => {
   const dialog = Array.from(document.querySelectorAll("dialog[open]")).pop();

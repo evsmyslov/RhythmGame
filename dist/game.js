@@ -1,11 +1,12 @@
-import { preferences } from "./settings.js?v=18";
-import { formatNumber, t } from "./i18n.js?v=18";
-import { StreamLevel, tempoChart } from "./stream-level.js?v=18";
-import { difficulties } from "./audio.js?v=18";
-import { GameField, laneAt } from "./game-field.js?v=18";
-import { HitSounds } from "./sound.js?v=18";
-import { audibleTime, timingOffset } from "./timing.js?v=18";
-import { finishRecord, readBest } from "./records.js?v=18";
+import { countIn } from "./beat-start.js?v=19";
+import { preferences } from "./settings.js?v=19";
+import { formatNumber, t } from "./i18n.js?v=19";
+import { StreamLevel, tempoChart } from "./stream-level.js?v=19";
+import { difficulties } from "./audio.js?v=19";
+import { GameField, laneAt } from "./game-field.js?v=19";
+import { HitSounds } from "./sound.js?v=19";
+import { audibleTime, timingOffset } from "./timing.js?v=19";
+import { finishRecord, readBest } from "./records.js?v=19";
 const releaseLead = .055;
 const slideTick = .18;
 const slideLaneTolerance = .59;
@@ -120,6 +121,7 @@ export class RhythmGame {
   }
 
   open(track) {
+    this.stage.parentElement.classList.remove("run-failed");
     this.recordedPlay = false;
     document.querySelector(".game-layout").classList.toggle("with-player", Boolean(track.reference));
     if (track.reference) Object.assign(track, { notes: [], duration: 0, paletteId: track.reference.url });
@@ -188,6 +190,19 @@ export class RhythmGame {
     this.good = 0;
     this.perfect = 0;
     this.misses = 0;
+    this.healthWindows = [];
+    const firstNote = this.notes[0]?.time ?? 0;
+    const lastNote = this.notes.reduce((end, note) => Math.max(end, note.path?.at(-1).time ?? note.time), 0);
+    for (const note of this.notes) {
+      const start = Math.max(firstNote, note.time - .5);
+      const end = Math.min(lastNote, (note.path?.at(-1).time ?? note.time) + 1.5);
+      const previous = this.healthWindows.at(-1);
+      if (previous && start <= previous.end) previous.end = Math.max(previous.end, end);
+      else this.healthWindows.push({ start, end });
+    }
+    this.healthWindow = 0;
+    this.healthTime = 0;
+    this.healthMeter.classList.add("reset-health");
     this.setHealth(100);
     this.resetCombo();
     this.maxCombo = 0;
@@ -202,6 +217,7 @@ export class RhythmGame {
   }
 
   showReady(paused, focus = true) {
+    this.stage.parentElement.classList.remove("run-failed");
     this.phase = paused ? "paused" : "ready";
     this.setVideoBackdrop(false);
     item("pause-actions").hidden = !paused;
@@ -269,6 +285,7 @@ export class RhythmGame {
     const controller = new AbortController();
     this.pendingStart = { controller, previous };
     this.phase = "starting";
+    this.stage.parentElement.classList.remove("run-failed");
     const track = this.track;
     item("start-button").disabled = true;
     item("replay-button").disabled = true;
@@ -280,6 +297,7 @@ export class RhythmGame {
       const resuming = previous === "paused" && !restart;
       item("pause-actions").hidden = true;
       if (this.stream) {
+        if (previous === "failed") this.setVideoBackdrop(false);
         const bpm = this.stream.tempo.valueAsNumber;
         const phase = this.stream.phase;
         item("tempo-controls").hidden = true;
@@ -289,11 +307,12 @@ export class RhythmGame {
         const [clock] = await Promise.all([this.stream.play(resuming ? this.offset : 0, resuming, controller.signal), audioReady]);
         if (controller.signal.aborted) return;
         if (!resuming) {
-          Object.assign(track, tempoChart(track.reference, track.difficulty, clock.duration, bpm, phase));
+          Object.assign(track, tempoChart(track.reference, track.difficulty, clock.duration, bpm, phase, this.stream.beats));
           this.field.setTrack(track);
           this.slideCount = track.notes.filter(note => note.path).length;
           this.reset();
         }
+        this.streamCountEnd = resuming ? 0 : (track.notes[0]?.time ?? 0);
         this.lastStreamTime = clock.time;
         this.lastStreamFrame = performance.now();
         this.phase = "playing";
@@ -304,7 +323,11 @@ export class RhythmGame {
         await audioReady;
         if (controller.signal.aborted) return;
         if (!resuming) this.reset();
-        this.sourceStart = ctx.currentTime + (resuming ? 2 : 3);
+        const beats = resuming ? 2 : 4;
+        this.leadIn = countIn(track.bpm, track.beatPhase || 0, this.offset, beats);
+        const firstClick = ctx.currentTime + .055;
+        this.sourceStart = firstClick + this.leadIn.length;
+        this.countCues = Array.from({ length: beats }, (_, i) => this.hitSounds.countBeat(firstClick + i * this.leadIn.period, !i));
         this.source = ctx.createBufferSource();
         this.source.buffer = track.buffer;
         this.source.connect(this.musicGain);
@@ -337,6 +360,8 @@ export class RhythmGame {
   stopAudio() {
     if (this.animation) cancelAnimationFrame(this.animation);
     this.animation = 0;
+    for (const cue of this.countCues || []) { try { cue.stop(); } catch { /* Already ended. */ } }
+    this.countCues = null;
     this.stream?.player?.pause();
     if (!this.source) return;
     try { this.source.stop(); } catch { /* The buffer may already have ended. */ }
@@ -404,7 +429,7 @@ export class RhythmGame {
     }
     const time = this.stream ? this.lastStreamTime : this.playedTime();
     if (time < this.offset && this.phase === "countdown") {
-      const nextText = String(Math.max(1, Math.min(3, Math.ceil(this.offset - time))));
+      const nextText = String(clamp(Math.ceil((this.leadIn.next - time) / this.leadIn.period), 1, 4));
       if (this.countText !== nextText) {
         item("countdown").textContent = nextText;
         this.countText = nextText;
@@ -415,6 +440,13 @@ export class RhythmGame {
         item("countdown").hidden = true;
         item("combo").hidden = !this.combo;
       }
+      if (this.stream && this.streamCountEnd > 0) {
+        const left = this.streamCountEnd - time;
+        const count = item("countdown");
+        const text = String(clamp(Math.ceil(left * this.stream.tempo.valueAsNumber / 60), 1, 4));
+        if (left <= .12) { count.hidden = true; this.streamCountEnd = 0; }
+        else if (text !== this.countText) { this.countText = text; count.textContent = text; count.hidden = false; }
+      }
       if (!this.recordedPlay) {
         this.recordedPlay = true;
         this.onPlayed?.(this.track, this.stream);
@@ -422,6 +454,7 @@ export class RhythmGame {
       const chartTime = time - this.timingOffset;
       this.updateSlide(chartTime);
       this.markMisses(chartTime);
+      if (this.phase === "playing") this.drainHealth(chartTime);
       if (this.phase !== "playing") return;
       this.updateProgress(time);
       if (time >= this.track.duration + Math.max(0, this.timingOffset)) {
@@ -640,10 +673,33 @@ export class RhythmGame {
     this.scoringCombo = 0;
   }
 
+  drainHealth(time) {
+    // Sample the media clock. The CSS transition fills the space between samples.
+    if (time - this.healthTime < .10) return;
+    let active = 0;
+    for (; this.healthWindow < this.healthWindows.length; this.healthWindow++) {
+      const { start, end } = this.healthWindows[this.healthWindow];
+      if (time <= start) break;
+      active += Math.max(0, Math.min(time, end) - Math.max(start, this.healthTime));
+      if (end > time) break;
+    }
+    this.healthTime = time;
+    if (!active) return;
+    this.setHealth(Math.max(0, this.health - active * (.4 + .2 * this.track.difficulty)));
+    if (this.health === 0) this.endRun(true, clamp(time + this.timingOffset, 0, this.track.duration));
+  }
+
   setHealth(value) {
     if (this.health === value) return;
+    if (value < 100) {
+      this.healthMeter.classList.remove("reset-health");
+    }
     this.health = value;
-    this.healthMeter.setAttribute("aria-valuenow", String(value));
+    const percent = Math.ceil(value);
+    if (percent !== this.displayHealth) {
+      this.healthMeter.setAttribute("aria-valuenow", String(percent));
+      this.displayHealth = percent;
+    }
     this.healthMeter.classList.toggle("critical", value <= 25);
     this.healthFill.style.transform = "scaleX(" + value / 100 + ")";
   }
@@ -782,7 +838,8 @@ export class RhythmGame {
     this.phase = failed ? "failed" : "finished";
     this.endTime = time;
     this.stopAudio();
-    this.setVideoBackdrop(false);
+    this.stage.parentElement.classList.toggle("run-failed", failed);
+    this.setVideoBackdrop(failed);
     item("tempo-controls").hidden = false;
     item("combo").hidden = true;
     this.clearInputs();
@@ -794,10 +851,12 @@ export class RhythmGame {
     item("ready-screen").hidden = true;
     item("stage-overlay").hidden = false;
     item("results-screen").hidden = false;
+    item("defeat-actions").hidden = !failed;
+    item("result-back").hidden = failed;
     item("result-score").textContent = formatNumber(this.score);
     item("result-accuracy").textContent = this.accuracy();
     item("result-combo").textContent = formatNumber(this.maxCombo);
-    item("result-title").textContent = failed ? t("Здоровье закончилось", "Out of health") : t("Трек завершён");
+    item("result-title").textContent = failed ? t("Поражение", "Track failed") : t("Трек завершён");
     item("results-screen").querySelector(".overlay-icon use").setAttribute("href", failed ? "#i-close" : "#i-check");
     item("result-board").hidden = failed || !this.track.id;
     if (failed) item("result-record").hidden = true;

@@ -1,7 +1,7 @@
-import { StageEffects } from "./stage-effects.js?v=18";
-import { buildLaneSprites, drawLaneSprite } from "./lane-sprites.js?v=18";
+import { StageEffects } from "./stage-effects.js?v=19";
+import { buildLaneSprites, drawLaneSprite } from "./lane-sprites.js?v=19";
 
-import { trackPalette } from "./palette.js?v=18";
+import { trackPalette } from "./palette.js?v=19";
 
 const laneCount = 4;
 const tau = Math.PI * 2;
@@ -46,6 +46,11 @@ export class GameField {
     this.lighting = this.road.cloneNode(false);
     stage.insertBefore(this.lighting, canvas);
     this.lightContext = this.lighting.getContext("2d");
+    // Only the narrow receptor row needs a persistent full-resolution backing.
+    this.padRow = this.road.cloneNode(false);
+    this.padRow.style.inset = "auto auto auto 0";
+    stage.insertBefore(this.padRow, canvas);
+    this.padContext = this.padRow.getContext("2d");
     this.motion = matchMedia("(prefers-reduced-motion: reduce)");
     this.effects = new StageEffects(
       this.lightContext, stage.parentElement.querySelector(".stage-bloom"), stage.parentElement.querySelector(".stage-light"), stage.parentElement.querySelector(".stage-shade"), this.motion
@@ -59,12 +64,14 @@ export class GameField {
     this.effectsMode = ["auto", "low", "full"].includes(value) ? value : "auto";
     const budgetPhone = matchMedia("(pointer: coarse)").matches &&
       ((navigator.deviceMemory > 0 && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4));
+    this.economy = false;
     this.applyLowEffects(this.effectsMode === "low" || (this.effectsMode === "auto" && budgetPhone));
   }
 
   applyLowEffects(low) {
     this.overBudgetMs = 0;
-    if (this.lowEffects === low) return;
+    this.resolutionFactor = 1;
+    if (this.lowEffects === low && !this.width) return;
     this.lowEffects = this.effects.low = low;
     this.stage.parentElement.classList.toggle("light-effects", low);
     this.lastLighting = -Infinity;
@@ -123,7 +130,7 @@ export class GameField {
     const bottom = Number.parseFloat(style.paddingBottom) || 0;
     const hud = Number.parseFloat(style.paddingTop) || 0;
     const pixelLimit = Math.sqrt((this.lowEffects ? 620000 : 1320000) / (width * height));
-    const dpr = Math.min(window.devicePixelRatio || 1, this.lowEffects ? 1.1 : 1.65, pixelLimit);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.lowEffects ? 1 : 1.65, pixelLimit) * this.resolutionFactor;
     if (this.width === width && this.height === height && this.lastDpr === dpr &&
         this.lastBottom === bottom && this.lastHud === hud && this.lastPalette === this.palette &&
         this.lastRaySpeed === this.effects.raySpeed && this.lastLow === this.lowEffects) return;
@@ -152,7 +159,18 @@ export class GameField {
     this.canvas.width = Math.round(width * dpr);
     this.canvas.height = Math.round(height * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const lightScale = Math.min(dpr, this.lowEffects ? .6 : .85, Math.sqrt(400000 / (width * height)));
+    const padHeight = Math.ceil(this.laneSprites[0].target.height * this.targetRadius / 32) + 2;
+    this.padRow.width = this.canvas.width;
+    this.padRow.height = Math.ceil(padHeight * dpr);
+    this.padRow.style.top = (this.strike - padHeight / 2) + "px";
+    this.padRow.style.height = padHeight + "px";
+    this.padContext.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.padMiddle = padHeight / 2;
+    this.movingPads = 0;
+    for (let lane = 0; lane < laneCount; lane++) {
+      drawLaneSprite(this.padContext, this.laneSprites[lane].target, this.x(lane), this.padMiddle, this.targetRadius);
+    }
+    const lightScale = Math.min(dpr, this.economy ? .40 : this.lowEffects ? .52 : .85, Math.sqrt(400000 / (width * height)));
     this.lighting.width = Math.max(1, Math.round(width * lightScale));
     this.lighting.height = Math.max(1, Math.round(height * lightScale));
     this.lightContext.setTransform(this.lighting.width / width, 0, 0, this.lighting.height / height, 0, 0);
@@ -208,14 +226,13 @@ export class GameField {
     this.flashes[nearest] = now;
     if (!power) return;
     this.beams[nearest] = now;
-    this.lastLighting = -Infinity;
     if (this.motion.matches) return;
 
     const color = this.palette.lanes[nearest];
-    if (!this.lowEffects) this.ripples.push({ lane, born: now, color, size: 1.4 + power / 21 });
+    this.ripples.push({ lane, born: now, color, size: 1.4 + power / 21 });
     if (!this.lowEffects && power >= 18) this.ripples.push({ lane, born: now + 64, color: this.palette.lanes[(nearest + 2) % laneCount], size: 2.25 });
     this.impacts.push({ lane, born: now, sprite: this.laneSprites[nearest].flash, power: Math.min(1, power / 20) });
-    if (!this.lowEffects) this.scatter(lane, Math.ceil(power * .42), now);
+    this.scatter(lane, Math.ceil(power * (this.lowEffects ? .15 : .42)), now);
   }
 
   celebrate(lane, combo, tier) {
@@ -249,11 +266,18 @@ export class GameField {
     const { width, height, strike } = this;
     const { approach } = settings;
     const now = performance.now();
-    if (musicPlaying && this.effectsMode === "auto" && !this.lowEffects && this.previousFrame !== undefined) {
+    if (musicPlaying && this.effectsMode !== "full" && !this.economy && this.previousFrame !== undefined) {
       const elapsed = now - this.previousFrame;
       // Accumulate repeated late frames even when they are interleaved with smooth ones.
       if (elapsed < 250) this.overBudgetMs = Math.max(0, this.overBudgetMs + Math.min(40, elapsed - 20));
-      if (this.overBudgetMs >= 150) this.applyLowEffects(true);
+      if (this.overBudgetMs >= 150) {
+        if (this.lowEffects) {
+          this.economy = true;
+          this.resolutionFactor = .76;
+          this.overBudgetMs = 0;
+          this.resize();
+        } else this.applyLowEffects(true);
+      }
     }
     let nearby = 0;
     const activeNote = slide?.note;
@@ -273,7 +297,7 @@ export class GameField {
 
     ctx.clearRect(0, 0, width, height);
     // Lighting has its own persistent layer. Notes and touch feedback follow every display frame.
-    if (!musicPlaying || now - this.lastLighting >= 1000 / 30 - 1) {
+    if (!musicPlaying || now - this.lastLighting >= 1000 / (this.economy ? 24 : 30) - 1) {
       this.lastLighting = now;
       this.lightContext.clearRect(0, 0, width, height);
       this.effects.draw(musicPlaying ? time : -1, now, this.visualLoad);
@@ -387,7 +411,16 @@ export class GameField {
         drawLaneSprite(ctx, sprite.aura, x, this.strike + 5, radius * 1.10, .88);
         ctx.globalAlpha = 1;
       }
-      drawLaneSprite(ctx, sprite.target, x, y, radius, vertical);
+      const movingPad = pressure > .018;
+      const mask = 1 << lane;
+      if (Boolean(this.movingPads & mask) !== movingPad) {
+        this.movingPads ^= mask;
+        if (movingPad) {
+          const half = sprite.target.width * radius / 64 + 1;
+          this.padContext.clearRect(x - half, 0, 2 * half, this.padMiddle * 2);
+        } else drawLaneSprite(this.padContext, sprite.target, x, this.padMiddle, radius);
+      }
+      if (movingPad) drawLaneSprite(ctx, sprite.target, x, y, radius, vertical);
       if (brightness > .03) {
         ctx.globalAlpha = brightness;
         drawLaneSprite(ctx, sprite.targetLit, x, y, radius, vertical);

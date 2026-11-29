@@ -1,12 +1,12 @@
 # Pulsewake
 
-A four-lane rhythm game for Android and the web. The five built-in maps range from Glass Ferry at 76 BPM to Ion Storm at 196 BPM. Audio files and downloadable media use onset analysis. YouTube uses the embedded player’s clock with entered or tapped tempo. Its video becomes a blurred backdrop during play. SoundCloud can import full recordings published in a creator’s feed. Spotify and Apple Music can offer previews, identified before play or MP3 export. Internet Archive recordings, direct media links and local files also support analysis and export when the audio is readable.
+A four-lane rhythm game for Android and the web. The five built-in maps range from Glass Ferry at 76 BPM to Ion Storm at 196 BPM. Audio files and downloadable media use onset analysis. Buffered audio starts with a beat-aligned count-in. YouTube notes follow the embedded player clock. The game looks up the video ID in its bundled timing index, then checks for a linked recording with matching duration and beat data. Players can enter or tap a tempo for other clips. Timing data provenance is listed in `dist/assets/video-timing-source.txt`. Its video becomes a blurred backdrop during play. SoundCloud can import full recordings published in a creator’s feed. Spotify and Apple Music can offer previews, identified before play or MP3 export. Internet Archive recordings, direct media links and local files also support analysis and export when the audio is readable.
 
 Pause to resume, restart or change settings. Track, menu and hit volume, effects quality, calibration, vibration and language are saved on the device. The game includes English and Russian. Built-in maps work offline in the APK. The Records tab shows a public leaderboard for each built-in map. Players can submit their local best under a nickname.
 
 The player library lives on the device. Played files and readable audio links are stored for offline replay. Streaming links retain their tempo, beat offset and difficulty. The library also includes played built-in maps and the demo. Removing an entry leaves personal scores intact.
 
-Runs start with 100 health. A missed note or broken slide costs 12.5, a good hit restores 3 and a perfect hit restores 5. At zero health the run ends, and only completed runs can set a record. The library lets players select a difficulty on every replay. Alternate difficulties of built-in tracks use generated charts and separate local scores. The published map leaderboard uses the authored difficulty.
+Runs start with 100 health. During playable passages health drains by 0.6 to 1.4 points per second depending on difficulty. The meter eases toward its current value. Pauses, buffering, count-ins and long rests suspend drain. A missed note or broken slide costs 12.5, a good hit restores 3 and a perfect hit restores 5. At zero health the music stops and the dimmed field offers retry, difficulty selection and return to the main menu. Only completed runs can set a record. The library lets players select a difficulty on every replay. Alternate difficulties of built-in tracks use generated charts and separate local scores. The published map leaderboard uses the authored difficulty.
 
 ## Web
 
@@ -14,10 +14,10 @@ Serve `dist/` with a static HTTP server. GitHub Pages serves the contents on `gh
 
 ## Android
 
-Version 1.3.0 updates the 1.1 and 1.2 releases in place, uses `app.pulsewake.mobile` and can be installed alongside 1.0.3 (`app.pulsewake.game`). Requires Android 10 or later. To build, install a JDK, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME`, `PULSEWAKE_KEYSTORE` (keystore containing the alias `pulsewake`) and `PULSEWAKE_STORE_PASS`, then run:
+Version 1.4.0 updates the 1.1 through 1.3 releases in place, uses `app.pulsewake.mobile` and can be installed alongside 1.0.3 (`app.pulsewake.game`). Requires Android 10 or later. To build, install a JDK, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME`, `PULSEWAKE_KEYSTORE` (keystore containing the alias `pulsewake`) and `PULSEWAKE_STORE_PASS`, then run:
 
 ```sh
-bash android/build.sh Pulsewake-1.3.0.apk
+bash android/build.sh Pulsewake-1.4.0.apk
 ```
 
 ## Scores

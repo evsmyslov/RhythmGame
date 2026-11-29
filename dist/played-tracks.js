@@ -1,7 +1,7 @@
-import { catalog } from "./catalog.js?v=18";
-import { difficulties } from "./audio.js?v=18";
-import { parseTrackLink, streamingReference } from "./track-links.js?v=18";
-import { t } from "./i18n.js?v=18";
+import { catalog } from "./catalog.js?v=19";
+import { difficulties } from "./audio.js?v=19";
+import { parseTrackLink, streamingReference } from "./track-links.js?v=19";
+import { t } from "./i18n.js?v=19";
 
 const item = id => document.getElementById(id);
 let connection;
@@ -178,7 +178,7 @@ export function bindPlayedTracks(openTrack) {
       else if (reference) {
         entry = { key: "stream:" + reference.url, kind: "stream", reference,
           title: stream?.player?.title?.() || source?.title || track.title || linkTitle(reference),
-          bpm: stream.tempo.valueAsNumber, phase: stream.phase };
+          bpm: stream.tempo.valueAsNumber, phase: stream.phase, timingSource: stream.timingSource };
       } else entry = source;
       if (!entry) return;
       const record = { ...entry, difficulty: track.difficulty, lastPlayed: Date.now() };
