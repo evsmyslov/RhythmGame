@@ -1,7 +1,7 @@
-import { StageEffects } from "./stage-effects.js?v=19";
-import { buildLaneSprites, drawLaneSprite } from "./lane-sprites.js?v=19";
+import { StageEffects } from "./stage-effects.js?v=20";
+import { buildLaneSprites, drawLaneSprite } from "./lane-sprites.js?v=20";
 
-import { trackPalette } from "./palette.js?v=19";
+import { trackPalette } from "./palette.js?v=20";
 
 const laneCount = 4;
 const tau = Math.PI * 2;
@@ -62,10 +62,10 @@ export class GameField {
   setEffectsMode(value) {
     if (value === this.effectsMode) return;
     this.effectsMode = ["auto", "low", "full"].includes(value) ? value : "auto";
-    const budgetPhone = matchMedia("(pointer: coarse)").matches &&
+    this.budgetPhone = matchMedia("(pointer: coarse)").matches &&
       ((navigator.deviceMemory > 0 && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4));
     this.economy = false;
-    this.applyLowEffects(this.effectsMode === "low" || (this.effectsMode === "auto" && budgetPhone));
+    this.applyLowEffects(this.effectsMode === "low" || (this.effectsMode === "auto" && (this.budgetPhone || this.mobileVideo)));
   }
 
   applyLowEffects(low) {
@@ -79,6 +79,15 @@ export class GameField {
   }
 
   setTrack(track) {
+    const mobileVideo = track.reference?.provider === "YouTube" && matchMedia("(pointer: coarse)").matches;
+    if (mobileVideo !== this.mobileVideo) {
+      this.mobileVideo = mobileVideo;
+      if (this.effectsMode === "auto") {
+        this.economy = false;
+        this.applyLowEffects(this.budgetPhone || mobileVideo);
+      }
+    }
+    this.effects.video = mobileVideo;
     const key = track.paletteId ?? track.songId;
     if (!this.palette || this.paletteKey !== key) {
       this.paletteKey = key;
@@ -114,6 +123,7 @@ export class GameField {
     this.pressDepth = [0, 0, 0, 0];
     this.pressedLanes = 0;
     this.previousFrame = undefined;
+    this.nextPaint = 0;
     this.lastLighting = -Infinity;
     this.overBudgetMs = 0;
     this.effects.reset();
@@ -266,10 +276,17 @@ export class GameField {
     const { width, height, strike } = this;
     const { approach } = settings;
     const now = performance.now();
+    // Keep input and the media clock at display rate. Limit video-backed canvas
+    // compositing on 90/120 Hz phones to avoid sustained decoder/GPU contention.
+    if (musicPlaying && this.mobileVideo && this.effectsMode !== "full") {
+      if (now + .8 < this.nextPaint) return;
+      const period = 1000 / 60;
+      this.nextPaint += period * Math.max(1, Math.floor((now + .8 - this.nextPaint) / period) + 1);
+    }
     if (musicPlaying && this.effectsMode !== "full" && !this.economy && this.previousFrame !== undefined) {
       const elapsed = now - this.previousFrame;
       // Accumulate repeated late frames even when they are interleaved with smooth ones.
-      if (elapsed < 250) this.overBudgetMs = Math.max(0, this.overBudgetMs + Math.min(40, elapsed - 20));
+      if (elapsed < 1000) this.overBudgetMs = Math.max(0, this.overBudgetMs + Math.min(40, elapsed - 20));
       if (this.overBudgetMs >= 150) {
         if (this.lowEffects) {
           this.economy = true;

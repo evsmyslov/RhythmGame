@@ -1,16 +1,16 @@
-import { catalog } from "./catalog.js?v=19";
-import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=19";
-import { bindLibrary, loadMap } from "./library.js?v=19";
-import { initLanguage, t } from "./i18n.js?v=19";
-import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=19";
-import { parseTrackLink, streamingReference } from "./track-links.js?v=19";
-import { RhythmGame } from "./game.js?v=19";
-import { LobbyMusic } from "./sound.js?v=19";
-import { bindCalibration } from "./timing.js?v=19";
+import { catalog } from "./catalog.js?v=20";
+import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=20";
+import { bindLibrary, loadMap } from "./library.js?v=20";
+import { initLanguage, t } from "./i18n.js?v=20";
+import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=20";
+import { parseTrackLink, streamingReference } from "./track-links.js?v=20";
+import { RhythmGame } from "./game.js?v=20";
+import { LobbyMusic } from "./sound.js?v=20";
+import { bindCalibration } from "./timing.js?v=20";
 
-import { bindSettings } from "./settings.js?v=19";
-import { providerReference, resolveProvider } from "./provider-import.js?v=19";
-import { exportMp3 } from "./mp3-export.js?v=19";
+import { bindSettings } from "./settings.js?v=20";
+import { providerReference, resolveProvider } from "./provider-import.js?v=20";
+import { exportMp3 } from "./mp3-export.js?v=20";
 
 initLanguage();
 
@@ -170,6 +170,23 @@ item("clear-url").onclick = () => {
   trackURL.dispatchEvent(new Event("input"));
   trackURL.focus();
 };
+// Landscape keyboards can leave room for only the URL editor.
+let editorHeight = 0;
+function fitEditor() {
+  const height = window.visualViewport?.height ?? innerHeight;
+  document.body.classList.toggle("editing-url", document.activeElement === trackURL && editorHeight - height > 80);
+}
+trackURL.addEventListener("focus", () => { editorHeight = window.visualViewport?.height ?? innerHeight; fitEditor(); });
+trackURL.addEventListener("blur", () => document.body.classList.remove("editing-url"));
+window.visualViewport?.addEventListener("resize", fitEditor);
+window.addEventListener("resize", fitEditor);
+trackURL.addEventListener("keydown", event => {
+  if (event.key === "Enter" && document.body.classList.contains("editing-url")) {
+    event.preventDefault();
+    trackURL.blur();
+  }
+});
+
 trackURL.addEventListener("input", () => {
   resetImport();
   setError();

@@ -768,3 +768,32 @@ body[data-menu]:not(.playing-view) :focus-visible { outline-color: #ffbf69; }
 .game .game-layout.run-failed .stage { inset:0; z-index:2; }
 .game .run-failed:not(.video-backdrop) #player-panel { visibility:hidden; }
 @media (prefers-reduced-motion: reduce) { .health-rail > span { transition: none; } }
+
+body:is([data-menu="maps"],[data-menu="custom"]):not(.playing-view) {
+  height:100dvh; min-height:0; display:flex; flex-direction:column; overflow:clip;
+}
+body:is([data-menu="maps"],[data-menu="custom"]) #home {
+  flex:1; min-height:0; width:100%; display:flex; flex-direction:column;
+}
+#maps-pane { min-height:0; display:flex; flex-direction:column; height:100%; }
+#maps-pane .album-deck { flex:1; min-height:0; align-items:center; overflow-y:hidden; }
+#maps-pane .map-row { max-width:min(210px,calc(100dvh - 210px)); }
+#maps-pane .map-footer { flex-shrink:0; }
+@media (orientation:landscape) and (max-height:540px) {
+  body[data-menu="custom"] #setup { display:grid; width:100%; max-width:980px; padding:8px 12px; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); column-gap:16px; align-content:start; }
+  #setup > * { min-width:0; }
+  #setup .import-heading { grid-column:1/-1; margin:0 0 5px; }
+  #setup :is(.field-label,.track-controls,.streaming-source,.field-error) { grid-column:1; }
+  #setup .difficulty { grid-column:2; grid-row:2/4; margin:0; }
+  #setup .import-actions { grid-column:2; grid-row:4; align-self:start; }
+  #setup :is(.generation-status,.source-choice,#import-result) { grid-column:1/-1; margin-block:3px; }
+  #setup .track-controls { margin-bottom:4px; }
+  #setup .streaming-source { margin:0; }
+  #setup .import-actions button { padding-inline:8px; font-size:.8rem; }
+}
+body.editing-url #home #setup { display:block; padding:4px 10px; margin-block:0; }
+body.editing-url #setup > :not(.track-controls),body.editing-url #setup .source-row,
+body.editing-url .site-header { display:none; }
+body.editing-url #setup .track-controls { display:block; }
+
+@media (pointer:coarse) { .video-backdrop.light-effects :is(.stage-light,.stage-shade,.stage-bloom) { display:none; } }
