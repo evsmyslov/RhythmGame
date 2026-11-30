@@ -50,6 +50,7 @@ jobs:
             -keystore "$PULSEWAKE_KEYSTORE" -storepass:env PULSEWAKE_STORE_PASS -keypass:env PULSEWAKE_STORE_PASS
           bash android/build.sh Pulsewake-foundation-test.apk
           "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c 4 Pulsewake-foundation-test.apk
+          python3 scripts/verify-apk.py Pulsewake-foundation-test.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Pulsewake-foundation-test
