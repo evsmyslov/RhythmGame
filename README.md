@@ -22,7 +22,7 @@ Phase 2 build 2.0.0-core.1 uses versionCode 14 and package `app.pulsewake.mobile
 bash android/build.sh Pulsewake-2.0.0-core.1.apk
 ```
 
-Enable “Measure frame and input timing” in Settings to compare the first and final thirds of a run on pause or in the results. Each value shows the mean WebView animation callback interval and percentage over 12.5 ms during playback. The Input timing log on pause and results exposes up to 64 recent presses as local CSV, including DOM delivery times and the accepted chart position.
+Enable “Measure frame and input timing” in Settings to compare the first and final thirds of a run on pause or in the results. Each value shows the mean WebView animation callback interval and percentage over 12.5 ms during playback. The Input timing log on pause and results exposes up to 64 recent presses as local CSV, including DOM delivery times and the accepted chart position. For a physical Android run, follow the [device scenarios and CSV export instructions](docs/TESTING.md#pw-010-тест-core1-на-физическом-android).
 
 For signing on another machine, use `bash android/build.sh --unsigned Pulsewake-2.0.0-core.1-unsigned.apk` and sign the aligned output with the release key.
 
