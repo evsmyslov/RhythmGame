@@ -136,3 +136,12 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Local development and verification
+/node_modules/
+/test-results/
+/playwright-report/
+/leaderboard/dist/
+*.jks
+*.keystore
+*.apk.idsig

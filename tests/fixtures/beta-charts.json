@@ -1,0 +1,84 @@
+{
+  "source": "a412743926e4afc06691aeb01f51be1d5ffeafc1",
+  "authored": {
+    "glass-ferry": {
+      "count": 34,
+      "slides": 8,
+      "sha256": "da7afae5f4396d349120021d851856a6138b69414ce910c57fda501bb23f30a9"
+    },
+    "copper-wire": {
+      "count": 84,
+      "slides": 13,
+      "sha256": "528490533ed1632d4309b02507ece82c03223dc28a93a125f5bfd500cec691ba"
+    },
+    "night-market": {
+      "count": 140,
+      "slides": 16,
+      "sha256": "4b41e24c0f3c82ad9b3bf392c04c001854a6a388be6ac81b602e21593681ca3d"
+    },
+    "red-shift": {
+      "count": 222,
+      "slides": 21,
+      "sha256": "4436d7a2aa4f13b480bed973abff1e3ac9c54d8ab2e2ef0b666d7367c3d56899"
+    },
+    "ion-storm": {
+      "count": 333,
+      "slides": 30,
+      "sha256": "f69b6d59fb5745449b09839175dea0225ab8bdc62a4ad9cd115b7981308a1ae3"
+    }
+  },
+  "clicks": [
+    {
+      "count": 35,
+      "slides": 0,
+      "sha256": "e4649b17e2887111810e1a23102463d0be3750ab05fb6cb41383ef57bbc53fd9"
+    },
+    {
+      "count": 47,
+      "slides": 0,
+      "sha256": "07e420e7252a5a3990a04506109cabbcf3db37c39c098ae801ee831d050bc9f3"
+    },
+    {
+      "count": 54,
+      "slides": 0,
+      "sha256": "3340e4ef83d25cc15c0355761defd30116e71eba2efb75a90477dc6e3a15531d"
+    },
+    {
+      "count": 57,
+      "slides": 0,
+      "sha256": "fe228eb63e0a5ba81584f98c469c2240aad7f4ff3c45b5723edf95255ab169ac"
+    },
+    {
+      "count": 59,
+      "slides": 0,
+      "sha256": "f308da386558c6ad5608ba09610443d9e3b4a5edd976790b2be007f71f180374"
+    }
+  ],
+  "stream": [
+    {
+      "count": 18,
+      "slides": 4,
+      "sha256": "d0dba89abea7931a7ccb71d0f3d82e4894ae2b4c3bea23a531da54f3008bcd12"
+    },
+    {
+      "count": 40,
+      "slides": 4,
+      "sha256": "3aaf32654892286f7ce2e356fa810690a0ca03d83906e37cdd7d89229333273a"
+    },
+    {
+      "count": 60,
+      "slides": 5,
+      "sha256": "5d0855689fdde3bcf14f554692b7a486c76158497b496297af799de2a8812622"
+    },
+    {
+      "count": 83,
+      "slides": 5,
+      "sha256": "9a2fc48e6f0cb143b1d8aa014c621fff16a74fe0fe39726ea201b6d3d5ffa3f5"
+    },
+    {
+      "count": 126,
+      "slides": 5,
+      "sha256": "ab8377229d2dd3fee41d400f7bb63cb3b53ce565f4b889712cf242e3c0dc88e5"
+    }
+  ]
+}
