@@ -1,9 +1,11 @@
-import { StageEffects } from "./stage-effects.js?v=21";
-import { buildLaneSprites, drawLaneSprite } from "./lane-sprites.js?v=21";
+import { StageEffects } from "./stage-effects.js?v=22";
+import { buildLaneSprites, drawLaneSprite } from "./lane-sprites.js?v=22";
 
-import { trackPalette } from "./palette.js?v=21";
+import { trackPalette } from "./palette.js?v=22";
 
 const laneCount = 4;
+const longArrowPositions = [.38, .69];
+const shortArrowPositions = [.53];
 const tau = Math.PI * 2;
 const clamp = (number, min, max) => Math.max(min, Math.min(max, number));
 const celebrationLengths = [0, 350, 480, 620, 780];
@@ -55,6 +57,10 @@ export class GameField {
     this.effects = new StageEffects(
       this.lightContext, stage.parentElement.querySelector(".stage-bloom"), stage.parentElement.querySelector(".stage-light"), stage.parentElement.querySelector(".stage-shade"), this.motion
     );
+    this.ribbonPoints = [];
+    this.ribbonSections = [];
+    this.ribbonCorners = [];
+    this.ribbonArrows = [];
     this.setEffectsMode("auto");
     this.reset();
   }
@@ -467,37 +473,52 @@ export class GameField {
     return Math.min(this.noteRadius * (.22 + .78 * depth), laneRadius);
   }
 
+  ribbonPoint(time, lane) {
+    const index = this.ribbonPointCount++;
+    const point = this.ribbonPoints[index] ?? (this.ribbonPoints[index] = {});
+    point.y = this.noteY(time);
+    point.x = this.x(lane, point.y);
+    point.radius = this.noteSize(point.y) * .84;
+    return point;
+  }
+
   drawSlideRibbon(path, head, color, charged, highlighted) {
     const ctx = this.ctx;
-    const sectionAt = (time, lane) => {
-      const y = this.noteY(time);
-      return { x: this.x(lane, y), y, radius: this.noteSize(y) * .84 };
-    };
-    const sections = [sectionAt(head.time, head.lane)];
-    const arrows = [];
-    const corners = [];
+    this.ribbonPointCount = 0;
+    const sections = this.ribbonSections;
+    const corners = this.ribbonCorners;
+    const arrows = this.ribbonArrows;
+    sections.length = corners.length = arrows.length = 0;
+    sections.push(this.ribbonPoint(head.time, head.lane));
     let previous = head;
-
     for (const point of path) {
       if (point.time <= head.time) continue;
       const start = sections.at(-1);
-      const end = sectionAt(point.time, point.lane);
+      const end = this.ribbonPoint(point.time, point.lane);
       const dx = end.x - start.x;
       const dy = end.y - start.y;
       const length = Math.hypot(dx, dy);
       const steps = clamp(Math.ceil(length / (this.lowEffects ? 48 : 27)), 2, this.lowEffects ? 5 : 10);
-      const section = ratio => sectionAt(
-        previous.time + (point.time - previous.time) * ratio,
-        previous.lane + (point.lane - previous.lane) * ratio
-      );
-      for (let i = 1; i < steps; i++) sections.push(section(i / steps));
+      const duration = point.time - previous.time;
+      const shift = point.lane - previous.lane;
+      for (let i = 1; i < steps; i++) {
+        const ratio = i / steps;
+        sections.push(this.ribbonPoint(previous.time + duration * ratio, previous.lane + shift * ratio));
+      }
       sections.push(end);
-      if (point !== path.at(-1) && end.y >= this.spawn) corners.push({ point, end });
-      if (Math.abs(point.lane - previous.lane) > .2 && length > 37) {
+      if (point !== path.at(-1) && end.y >= this.spawn) {
+        end.lane = point.lane;
+        end.time = point.time;
+        corners.push(end);
+      }
+      if (Math.abs(shift) > .2 && length > 37) {
         const angle = Math.atan2(dy, dx);
-        for (const ratio of length > 115 ? [.38, .69] : [.53]) {
-          const marker = section(ratio);
-          if (marker.y >= this.spawn) arrows.push({ ...marker, angle });
+        for (const ratio of length > 115 ? longArrowPositions : shortArrowPositions) {
+          const marker = this.ribbonPoint(previous.time + duration * ratio, previous.lane + shift * ratio);
+          if (marker.y >= this.spawn) {
+            marker.angle = angle;
+            arrows.push(marker);
+          }
         }
       }
       previous = point;
@@ -505,8 +526,8 @@ export class GameField {
 
     fillRibbon(ctx, sections, charged ? 1.23 : 1, color + (charged ? "ac" : "88"));
     if (charged) fillRibbon(ctx, sections, .38, "#ffffe99c");
-    for (const { point, end } of corners) {
-      const radius = this.spacedRadius(point.lane, point.time, end.y, end.radius);
+    for (const end of corners) {
+      const radius = this.spacedRadius(end.lane, end.time, end.y, end.radius);
       drawLaneSprite(ctx, this.laneSprites[path[0].lane].slide, end.x, end.y, radius);
     }
     for (const { x, y, radius, angle } of arrows) {

@@ -1,11 +1,11 @@
-import { preferences } from "./settings.js?v=21";
-import { formatNumber, t } from "./i18n.js?v=21";
-import { StreamLevel, tempoChart } from "./stream-level.js?v=21";
-import { difficulties } from "./audio.js?v=21";
-import { GameField, laneAt } from "./game-field.js?v=21";
-import { HitSounds } from "./sound.js?v=21";
-import { audibleTime, timingOffset } from "./timing.js?v=21";
-import { finishRecord, readBest } from "./records.js?v=21";
+import { preferences } from "./settings.js?v=22";
+import { formatNumber, t } from "./i18n.js?v=22";
+import { StreamLevel, tempoChart } from "./stream-level.js?v=22";
+import { difficulties } from "./audio.js?v=22";
+import { GameField, laneAt } from "./game-field.js?v=22";
+import { HitSounds } from "./sound.js?v=22";
+import { audibleTime, timingOffset } from "./timing.js?v=22";
+import { finishRecord, readBest } from "./records.js?v=22";
 const releaseLead = .055;
 const slideTick = .18;
 const slideLaneTolerance = .59;
@@ -189,6 +189,8 @@ export class RhythmGame {
     this.good = 0;
     this.perfect = 0;
     this.misses = 0;
+    this.frameSamples = Array.from({ length: 3 }, () => ({ count: 0, total: 0, late: 0 }));
+    this.lastSample = null;
     this.healthWindows = [];
     const firstNote = this.notes[0]?.time ?? 0;
     const lastNote = this.notes.reduce((end, note) => Math.max(end, note.path?.at(-1).time ?? note.time), 0);
@@ -240,6 +242,7 @@ export class RhythmGame {
     const record = item("ready-record");
     record.hidden = !best;
     record.textContent = best ? t("Твой рекорд ", "Personal best ") + formatNumber(best.score) : "";
+    this.showFrameStats("ready-frames", paused);
     if (focus) item("start-button").focus({ preventScroll: true });
   }
 
@@ -341,7 +344,7 @@ export class RhythmGame {
       item("pause-button").disabled = false;
       item("pause-button").focus({ preventScroll: true });
       if (document.hidden) this.pause(false);
-      else this.tick();
+      else { this.lastSample = null; this.tick(); }
     } catch (cause) {
       if (!controller.signal.aborted) {
         this.stopAudio();
@@ -438,7 +441,7 @@ export class RhythmGame {
     this.draw(this.offset);
   }
 
-  tick() {
+  tick(frameTime) {
     if (this.phase !== "playing") return;
     if (this.stream) {
       const clock = this.stream.player.read();
@@ -452,12 +455,14 @@ export class RhythmGame {
         return;
       }
       if (clock.state === "buffering") {
+        this.lastSample = null;
         this.animation = requestAnimationFrame(this.tick);
         return;
       }
       this.lastStreamTime = clock.time;
     }
     const time = this.stream ? this.lastStreamTime : this.playedTime();
+    if (preferences.frameStats && Number.isFinite(frameTime)) this.sampleFrame(time, frameTime);
     if (!this.recordedPlay) {
       this.recordedPlay = true;
       this.onPlayed?.(this.track, this.stream);
@@ -823,6 +828,30 @@ export class RhythmGame {
     if (effect) this.comboAnimation.onfinish = () => { label.style.color = ""; };
   }
 
+  sampleFrame(time, now) {
+    const third = clamp(Math.floor(3 * time / this.track.duration), 0, 2);
+    if (this.lastSample !== null && third === this.sampleThird) {
+      const delta = now - this.lastSample;
+      const sample = this.frameSamples[third];
+      sample.count++;
+      sample.total += delta;
+      if (delta > 12.5) sample.late++;
+    }
+    this.sampleThird = third;
+    this.lastSample = now;
+  }
+
+  showFrameStats(id, visible) {
+    const label = item(id);
+    label.hidden = !visible || !preferences.frameStats || !this.frameSamples?.some(s => s.count);
+    if (label.hidden) return;
+    const describe = s => s.count
+      ? (s.total / s.count).toFixed(1) + t(" мс", " ms") + " (" + Math.round(100 * s.late / s.count) + "% >12.5 ms)"
+      : "—";
+    label.textContent = t("Первая треть", "First third") + " " + describe(this.frameSamples[0]) +
+      " · " + t("Последняя треть", "Last third") + " " + describe(this.frameSamples[2]);
+  }
+
   updateProgress(time) {
     const progress = clamp(time / (this.track.duration || 1), 0, 1);
     const value = Math.floor(progress * 100);
@@ -863,6 +892,7 @@ export class RhythmGame {
     item("results-screen").hidden = false;
     item("defeat-actions").hidden = !failed;
     item("result-back").hidden = failed;
+    this.showFrameStats("result-frames", true);
     item("result-score").textContent = formatNumber(this.score);
     item("result-accuracy").textContent = this.accuracy();
     item("result-combo").textContent = formatNumber(this.maxCombo);

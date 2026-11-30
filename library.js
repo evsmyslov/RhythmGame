@@ -1,7 +1,7 @@
-import { catalog } from "./catalog.js?v=21";
-import { difficulties } from "./audio.js?v=21";
-import { t, formatNumber } from "./i18n.js?v=21";
-import { readBest } from "./records.js?v=21";
+import { catalog } from "./catalog.js?v=22";
+import { difficulties } from "./audio.js?v=22";
+import { t, formatNumber } from "./i18n.js?v=22";
+import { readBest } from "./records.js?v=22";
 
 const item = id => document.getElementById(id);
 const api = "https://pulsewake-scores.royalhero8192.chatgpt.site/v1/maps/";

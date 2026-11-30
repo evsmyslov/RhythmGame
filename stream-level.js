@@ -1,8 +1,8 @@
-import { spaceGestures } from "./chart-spacing.js?v=21";
-import { videoGrid } from "./beat-start.js?v=21";
-import { t } from "./i18n.js?v=21";
-import { maxDuration } from "./audio.js?v=21";
-import { connectPlayer, waitFor } from "./stream-player.js?v=21";
+import { spaceGestures } from "./chart-spacing.js?v=22";
+import { videoGrid } from "./beat-start.js?v=22";
+import { t } from "./i18n.js?v=22";
+import { maxDuration } from "./audio.js?v=22";
+import { connectPlayer, waitFor } from "./stream-player.js?v=22";
 
 const item = id => document.getElementById(id);
 const patterns = [[0, 2, 1, 3], [1, 2, 0, 3, 1, 0, 2, 3], [0, 1, 2, 3, 2, 0, 3, 1]];
