@@ -1,3 +1,4 @@
+import { streamAction } from "./core/stream-clock.js?v=1";
 import { RunState } from "./core/run-state.js?v=1";
 import { preferences } from "./settings.js?v=22";
 import { formatNumber, t } from "./i18n.js?v=22";
@@ -75,7 +76,8 @@ export class RhythmGame {
       }
       this.pointers.set(event.pointerId, this.field.lanePosition(event.clientX, event.clientY));
       this.lightPads();
-      if (this.slide && this.phase === "playing") this.updateSlide(this.playedTime() - this.timingOffset);
+      const time = this.slide ? this.inputChartTime() : null;
+      if (time !== null) this.updateSlide(time);
     });
     document.addEventListener("pointerup", event => this.releasePointer(event, false));
     document.addEventListener("pointercancel", event => this.releasePointer(event, true));
@@ -100,7 +102,7 @@ export class RhythmGame {
     document.addEventListener("keyup", event => {
       const lane = keyLanes[event.code];
       if (!this.keys.has(lane)) return;
-      const time = this.slide && this.phase === "playing" ? this.playedTime() - this.timingOffset : null;
+      const time = this.slide ? this.inputChartTime() : null;
       if (time !== null) this.releaseSlideInput(time, lane);
       this.keys.delete(lane);
       if (time !== null) this.updateSlide(time);
@@ -386,8 +388,22 @@ export class RhythmGame {
     this.source = null;
   }
 
+  readStreamClock() {
+    const sample = this.stream.player.read();
+    const now = performance.now();
+    const action = streamAction(sample, this.lastStreamTime, (now - this.lastStreamFrame) / 1000);
+    return { action, time: action === "play" ? sample.time : this.lastStreamTime, now };
+  }
+
+  inputChartTime() {
+    if (this.phase !== "playing") return null;
+    if (!this.stream) return this.playedTime() - this.timingOffset;
+    const clock = this.readStreamClock();
+    return clock.action === "play" ? clock.time - this.timingOffset : null;
+  }
+
   playedTime() {
-    if (this.stream) return this.stream.player.read().time ?? this.lastStreamTime;
+    if (this.stream) return this.readStreamClock().time;
     return this.offset + audibleTime(this.context) - this.sourceStart;
   }
 
@@ -405,6 +421,11 @@ export class RhythmGame {
     if (this.phase !== "playing") {
       this.stream?.player?.pause();
       return;
+    }
+    if (this.stream && time === undefined) {
+      const clock = this.readStreamClock();
+      if (clock.action === "finish") { this.finish(); return; }
+      time = clock.time;
     }
     time ??= this.playedTime();
     if (time >= this.track.duration + Math.max(0, this.timingOffset)) {
@@ -428,17 +449,14 @@ export class RhythmGame {
   tick(frameTime) {
     if (this.phase !== "playing") return;
     if (this.stream) {
-      const clock = this.stream.player.read();
-      const now = performance.now();
-      const elapsed = (now - this.lastStreamFrame) / 1000 * (clock.rate || 1);
-      this.lastStreamFrame = now;
-      if (clock.state === "ended") { this.finish(); return; }
-      if (clock.state === "paused" || clock.state === "error" ||
-          clock.time < this.lastStreamTime - .6 || clock.time - this.lastStreamTime > elapsed + 1.2) {
+      const clock = this.readStreamClock();
+      this.lastStreamFrame = clock.now;
+      if (clock.action === "finish") { this.finish(); return; }
+      if (clock.action === "pause") {
         this.pause(false, this.lastStreamTime);
         return;
       }
-      if (clock.state === "buffering") {
+      if (clock.action === "wait") {
         this.lastSample = null;
         this.animation = requestAnimationFrame(this.tick);
         return;
@@ -486,8 +504,8 @@ export class RhythmGame {
   }
 
   press(lane, canHold) {
-    if (this.phase !== "playing") return;
-    const time = this.playedTime() - this.timingOffset;
+    const time = this.inputChartTime();
+    if (time === null) return;
     this.updateSlide(time);
     this.markMisses(time);
     if (this.phase !== "playing") return;
@@ -607,7 +625,7 @@ export class RhythmGame {
 
   releasePointer(event, cancelled) {
     if (!this.pointers.has(event.pointerId)) return;
-    const time = this.slide && this.phase === "playing" ? this.playedTime() - this.timingOffset : null;
+    const time = this.slide ? this.inputChartTime() : null;
     if (time !== null && !cancelled) {
       const position = this.field.lanePosition(event.clientX, event.clientY);
       this.pointers.set(event.pointerId, position);
