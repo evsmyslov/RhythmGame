@@ -7,9 +7,17 @@ import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { waveFile } from "../fixtures/click-track.js";
 
-const baseline = "a412743926e4afc06691aeb01f51be1d5ffeafc1";
+const versions = [
+  ["a412743926e4afc06691aeb01f51be1d5ffeafc1", "ritm-v22"],
+  ["ec9ceb326bf281f143af28e121b4017d3c9ef37b", "ritm-v25"]
+];
+for (const [baseline, cache] of versions) {
+  test("upgrade " + cache + ", keep the library, and play offline", async ({ context }) => {
+    await checkUpgrade(context, baseline, cache);
+  });
+}
 
-test("upgrade the active beta service worker, keep the library, and play offline", async ({ context }) => {
+async function checkUpgrade(context, baseline, cache) {
   const root = await mkdtemp(join(tmpdir(), "pulsewake-upgrade-"));
   let server;
   try {
@@ -24,7 +32,7 @@ test("upgrade the active beta service worker, keep the library, and play offline
     await old.goto(url);
     await old.evaluate(() => navigator.serviceWorker.ready);
     await old.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-    expect(await old.evaluate(() => caches.keys())).toContain("ritm-v22");
+    expect(await old.evaluate(() => caches.keys())).toContain(cache);
     await old.evaluate(() => {
       localStorage.setItem("ritm-best-v1:glass-ferry-v2:1", '{"score":7654}');
       localStorage.setItem("pulsewake-settings", '{"music":31}');
@@ -48,7 +56,7 @@ test("upgrade the active beta service worker, keep the library, and play offline
 
     const current = await context.newPage();
     await current.goto(url);
-    await current.waitForFunction(async () => !(await caches.keys()).includes("ritm-v22"));
+    await current.waitForFunction(async previous => !(await caches.keys()).includes(previous), cache);
     await context.setOffline(true);
     await current.reload();
     expect(await current.evaluate(() => JSON.parse(localStorage.getItem("ritm-best-v1:glass-ferry-v2:1")))).toEqual({ score: 7654 });
@@ -69,4 +77,4 @@ test("upgrade the active beta service worker, keep the library, and play offline
     server?.kill();
     await rm(root, { recursive: true, force: true });
   }
-});
+}
