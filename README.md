@@ -1,5 +1,7 @@
 # Pulsewake
 
+This branch tracks the 2.0 reengineering effort. The baseline is commit `a412743` (Android 1.4.3), with `v1.4.2` as the published APK reference. See the [roadmap and session handoff](docs/ROADMAP.md), [architecture decision](docs/adr/0001-runtime.md) and [verification commands](docs/TESTING.md).
+
 A four-lane rhythm game for Android and the web. The five built-in maps range from Glass Ferry at 76 BPM to Ion Storm at 196 BPM. Audio files and downloadable media use onset analysis. Tracks start after four visible beats. Resuming uses two beats. Android requests a display mode near 120 Hz and notes render on each display callback. YouTube notes follow the embedded player clock. The game looks up the video ID in its bundled timing index, then checks for a linked recording with matching duration and beat data. Players can enter or tap a tempo for other clips. Timing data provenance is listed in `dist/assets/video-timing-source.txt`. Its video becomes a blurred backdrop during play. SoundCloud can import full recordings published in a creator’s feed. Spotify and Apple Music can offer previews, identified before play or MP3 export. Internet Archive recordings, direct media links and local files also support analysis and export when the audio is readable.
 
 Pause to resume, restart or change settings. Track, menu and hit volume, effects quality, calibration, vibration and language are saved on the device. The game includes English and Russian. Built-in maps work offline in the APK. The Records tab shows a public leaderboard for each built-in map. Players can submit their local best under a nickname.
@@ -14,15 +16,15 @@ Serve `dist/` with a static HTTP server. GitHub Pages serves the contents on `gh
 
 ## Android
 
-Version 1.4.3 updates the 1.1 through 1.4.2 releases in place, uses `app.pulsewake.mobile` and can be installed alongside 1.0.3 (`app.pulsewake.game`). Requires Android 10 or later. To build, install a JDK, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME`, `PULSEWAKE_KEYSTORE` (keystore containing the alias `pulsewake`) and `PULSEWAKE_STORE_PASS`, then run:
+Foundation 2.0.0-foundation.1 uses versionCode 13 and package `app.pulsewake.mobile`. An in-place update from a compatible beta requires the matching signing identity. CI signs each test APK with a temporary QA key for installation on a clean test device. Requires Android 10 or later. To build, install a JDK, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME`, `PULSEWAKE_KEYSTORE` (keystore containing the alias `pulsewake`) and `PULSEWAKE_STORE_PASS`, then run:
 
 ```sh
-bash android/build.sh Pulsewake-1.4.3.apk
+bash android/build.sh Pulsewake-foundation.apk
 ```
 
 Enable frame timing in Settings to compare the first and final thirds of a run on pause or in the results. Each value shows the mean WebView animation callback interval and percentage over 12.5 ms during playback.
 
-For signing on another machine, use `bash android/build.sh --unsigned Pulsewake-1.4.3-unsigned.apk` and sign the aligned output with the release key.
+For signing on another machine, use `bash android/build.sh --unsigned Pulsewake-foundation-unsigned.apk` and sign the aligned output with the release key.
 
 ## Scores
 
