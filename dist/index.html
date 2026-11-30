@@ -11,8 +11,8 @@
   <link rel="manifest" href="manifest.webmanifest?v=22">
   <link rel="icon" href="assets/icon-192.png?v=22">
   <link rel="apple-touch-icon" href="assets/icon-192.png?v=22">
-  <link rel="stylesheet" href="styles.css?v=22">
-  <script type="module" src="app.js?v=25"></script>
+  <link rel="stylesheet" href="styles.css?v=26">
+  <script type="module" src="app.js?v=26"></script>
 </head>
 <body data-menu="title">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -202,6 +202,7 @@
             <p id="ready-detail"></p>
             <p class="record-line" id="ready-record" hidden></p>
             <p class="record-line" id="ready-frames" hidden></p>
+            <button id="ready-frames-input" class="text-button" type="button" data-en="Input timing log" hidden>Журнал ввода</button>
             <p class="ready-hint" id="ready-hint"><span class="hint-touch">Удерживай начало слайда и веди палец по стрелкам до конца.</span><span class="hint-keyboard">Клавиши D, F, J, K. На слайдах удерживай ноту и меняй дорожку по стрелкам.</span></p>
             <p class="ready-hint" id="resume-hint" hidden>Чтобы продолжить слайд, удерживай его подсвеченную ноту.</p>
             <p class="play-error" id="play-error" role="alert" hidden></p>
@@ -223,6 +224,7 @@
             <p id="result-hits"></p>
             <p class="record-line" id="result-record" hidden></p>
             <p class="record-line" id="result-frames" hidden></p>
+            <button id="result-frames-input" class="text-button" type="button" data-en="Input timing log" hidden>Журнал ввода</button>
             <button class="primary-button" id="replay-button" type="button"><svg><use href="#i-replay"/></svg>Сыграть снова</button>
             <button class="text-button" id="result-board" type="button" hidden data-en="Map leaderboard">Рейтинг карты</button>
             <div id="defeat-actions" hidden>
@@ -252,7 +254,7 @@
       <label class="pref-inline"><span data-en="Visual effects">Эффекты</span><select id="effects-mode" data-pref="effects">
         <option value="auto" data-en="Automatic">Авто</option><option value="low" data-en="Low">Лёгкие</option><option value="full" data-en="Full">Полные</option></select></label>
       <label class="pref-inline" id="vibration-row"><span data-en="Hit vibration">Вибрация при попадании</span><input type="checkbox" id="hit-vibration" data-pref="vibration"></label>
-      <label class="pref-inline"><span data-en="Frame timing in run summary">Замер кадров в итогах</span><input type="checkbox" data-pref="frameStats"></label>
+      <label class="pref-inline"><span data-en="Measure frame and input timing">Замер кадров и ввода</span><input type="checkbox" data-pref="frameStats"></label>
       <div class="pref-inline"><span data-en="Language">Язык</span><button type="button" class="quiet-button" id="language-button">EN</button></div>
     </div>
     <div class="settings-extras">
@@ -271,6 +273,13 @@
     </ol>
     <p>Начни с демо. Если звук и ноты расходятся, открой калибровку в главном меню.</p>
     <form method="dialog"><button class="primary-button">Понятно</button></form>
+  </dialog>
+
+  <dialog class="info-dialog" id="input-timing-dialog" aria-labelledby="input-timing-title">
+    <div class="dialog-heading"><h2 id="input-timing-title" data-en="Input timing log">Журнал ввода</h2><form method="dialog"><button class="icon-button" aria-label="Закрыть" data-en-aria-label="Close"><svg><use href="#i-close"/></svg></button></form></div>
+    <p id="input-timing-summary"></p>
+    <label for="input-timing-data" data-en="Recent presses (CSV, up to 64)">Последние нажатия (CSV, до 64)</label>
+    <textarea id="input-timing-data" readonly rows="5" spellcheck="false" wrap="off"></textarea>
   </dialog>
 
   <dialog class="info-dialog timing-dialog" id="timing-dialog" aria-labelledby="timing-title">

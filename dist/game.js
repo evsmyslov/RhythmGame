@@ -1,8 +1,9 @@
-import { streamAction } from "./core/stream-clock.js?v=1";
+import { InputTimingLog } from "./core/input-timing.js?v=1";
+import { StreamClock } from "./core/stream-clock.js?v=2";
 import { RunState } from "./core/run-state.js?v=1";
 import { preferences } from "./settings.js?v=22";
 import { formatNumber, t } from "./i18n.js?v=22";
-import { StreamLevel, tempoChart } from "./stream-level.js?v=22";
+import { StreamLevel, tempoChart } from "./stream-level.js?v=26";
 import { difficulties } from "./audio.js?v=22";
 import { GameField, laneAt } from "./game-field.js?v=22";
 import { HitSounds } from "./sound.js?v=22";
@@ -57,16 +58,31 @@ export class RhythmGame {
     item("replay-button").addEventListener("click", () => this.start());
     item("restart-button").addEventListener("click", () => { if (this.phase === "paused") this.start(true); });
     item("pause-button").addEventListener("click", () => this.pause());
+    const diagnostics = item("input-timing-dialog");
+    for (const id of ["ready-frames-input", "result-frames-input"]) {
+      item(id).addEventListener("click", () => {
+        const report = this.inputTiming?.report();
+        if (!report) return;
+        item("input-timing-data").value = report.csv;
+        item("input-timing-summary").textContent = report.count
+          ? t("Событие → обработчик", "Event → handler") + " (n=" + report.count + ") · P50 " +
+            report.p50.toFixed(1) + " / P95 " + report.p95.toFixed(1) + t(" мс", " ms")
+          : t("Нет сопоставимых временных меток.", "No comparable event timestamps.");
+        diagnostics.showModal();
+      });
+    }
+    diagnostics.addEventListener("close", () => { item("input-timing-data").value = ""; });
     const controls = item("lane-controls");
     controls.addEventListener("pointerdown", event => {
       if (event.button !== 0 || !this.listeningForInput()) return;
+      const handlerMs = preferences.frameStats ? performance.now() : null;
       event.preventDefault();
       const position = this.field.lanePosition(event.clientX, event.clientY);
       const lane = clamp(Math.round(position), 0, 3);
       this.pointers.set(event.pointerId, position);
       try { controls.setPointerCapture(event.pointerId); } catch { /* Input is also tracked on the document. */ }
       this.lightPads();
-      this.press(lane, true);
+      this.press(lane, true, event, handlerMs);
     });
     document.addEventListener("pointermove", event => {
       if (!this.pointers.has(event.pointerId)) return;
@@ -82,7 +98,7 @@ export class RhythmGame {
     document.addEventListener("pointerup", event => this.releasePointer(event, false));
     document.addEventListener("pointercancel", event => this.releasePointer(event, true));
     this.buttons.forEach((button, lane) => button.addEventListener("click", event => {
-      if (event.detail === 0) this.press(lane);
+      if (event.detail === 0 && this.listeningForInput()) this.press(lane, false, event, preferences.frameStats ? performance.now() : null);
     }));
 
     document.addEventListener("keydown", event => {
@@ -92,11 +108,12 @@ export class RhythmGame {
         this.pause();
       }
       if (event.code in keyLanes && this.listeningForInput()) {
+        const handlerMs = preferences.frameStats ? performance.now() : null;
         event.preventDefault();
         const lane = keyLanes[event.code];
         this.keys.add(lane);
         this.lightPads();
-        this.press(lane, true);
+        this.press(lane, true, event, handlerMs);
       }
     });
     document.addEventListener("keyup", event => {
@@ -191,6 +208,7 @@ export class RhythmGame {
     this.run = new RunState(this.notes, this.track.difficulty);
     this.frameSamples = Array.from({ length: 3 }, () => ({ count: 0, total: 0, late: 0 }));
     this.lastSample = null;
+    this.inputTiming = null;
     this.healthMeter.classList.add("reset-health");
     this.renderHealth();
     this.offset = 0;
@@ -250,6 +268,8 @@ export class RhythmGame {
     if (this.hitSounds) this.hitSounds.output.gain.value = preferences.hits / 100;
     this.stream?.player?.setVolume?.(preferences.music / 100);
     this.field.setEffectsMode(preferences.effects);
+    if (!preferences.frameStats) this.inputTiming = null;
+    if (this.phase === "paused") this.showFrameStats("ready-frames", true);
   }
 
   setVideoBackdrop(active) {
@@ -270,7 +290,8 @@ export class RhythmGame {
       return;
     }
     const controller = new AbortController();
-    this.pendingStart = { controller, previous };
+    const resuming = previous === "paused" && !restart;
+    this.pendingStart = { controller, resuming };
     this.phase = "starting";
     this.stage.parentElement.classList.remove("run-failed");
     const track = this.track;
@@ -278,17 +299,16 @@ export class RhythmGame {
     item("replay-button").disabled = true;
     item("play-error").hidden = true;
     try {
-      const ctx = this.context || this.makeContext();
-      const audioReady = ctx.resume();
-      this.onStart?.();
-      const resuming = previous === "paused" && !restart;
-      item("pause-actions").hidden = true;
+      if (!resuming) this.reset();
       const bpm = this.stream ? this.stream.tempo.valueAsNumber : track.bpm;
       if (this.stream && !this.stream.tempo.checkValidity()) throw Error("Введи темп от 40 до 240 BPM.");
       this.stream?.player.pause();
+      const ctx = this.context || this.makeContext();
+      const audioReady = ctx.resume();
+      this.onStart?.();
+      item("pause-actions").hidden = true;
       await audioReady;
       controller.signal.throwIfAborted();
-      if (!resuming && !this.stream) this.reset();
       this.setVideoBackdrop(true);
       item("stage-overlay").hidden = true;
       item("pause-button").disabled = false;
@@ -311,8 +331,7 @@ export class RhythmGame {
           this.slideCount = track.notes.filter(note => note.path).length;
           this.reset();
         }
-        this.lastStreamTime = clock.time;
-        this.lastStreamFrame = performance.now();
+        this.streamClock = new StreamClock(Math.max(this.offset, clock.time), performance.now());
         this.phase = "playing";
         this.setVideoBackdrop(true);
         item("tempo-controls").hidden = true;
@@ -334,7 +353,7 @@ export class RhythmGame {
     } catch (cause) {
       if (!controller.signal.aborted) {
         this.stopAudio();
-        this.showReady(previous === "paused", false);
+        this.showReady(resuming, false);
         const error = item("play-error");
         error.textContent = t(this.stream && cause.message ? cause.message : "Звук не запустился. Нажми кнопку ещё раз или открой игру в браузере.");
         error.hidden = false;
@@ -389,10 +408,7 @@ export class RhythmGame {
   }
 
   readStreamClock() {
-    const sample = this.stream.player.read();
-    const now = performance.now();
-    const action = streamAction(sample, this.lastStreamTime, (now - this.lastStreamFrame) / 1000);
-    return { action, time: action === "play" ? sample.time : this.lastStreamTime, now };
+    return this.streamClock.read(this.stream.player.read(), performance.now());
   }
 
   inputChartTime() {
@@ -409,11 +425,11 @@ export class RhythmGame {
 
   pause(focus = true, time) {
     if (this.phase === "starting") {
-      const { controller, previous } = this.pendingStart;
+      const { controller, resuming } = this.pendingStart;
       controller.abort();
       this.pendingStart = null;
       this.stopAudio();
-      this.showReady(previous === "paused", focus);
+      this.showReady(resuming, focus);
       item("start-button").disabled = false;
       item("replay-button").disabled = false;
       return;
@@ -448,12 +464,12 @@ export class RhythmGame {
 
   tick(frameTime) {
     if (this.phase !== "playing") return;
+    let time;
     if (this.stream) {
       const clock = this.readStreamClock();
-      this.lastStreamFrame = clock.now;
       if (clock.action === "finish") { this.finish(); return; }
       if (clock.action === "pause") {
-        this.pause(false, this.lastStreamTime);
+        this.pause(false, clock.time);
         return;
       }
       if (clock.action === "wait") {
@@ -461,9 +477,10 @@ export class RhythmGame {
         this.animation = requestAnimationFrame(this.tick);
         return;
       }
-      this.lastStreamTime = clock.time;
+      time = clock.time;
+    } else {
+      time = this.playedTime();
     }
-    const time = this.stream ? this.lastStreamTime : this.playedTime();
     if (preferences.frameStats && Number.isFinite(frameTime)) this.sampleFrame(time, frameTime);
     if (!this.recordedPlay) {
       this.recordedPlay = true;
@@ -503,8 +520,17 @@ export class RhythmGame {
     this.buttons.forEach((button, lane) => button.classList.toggle("pressed", Boolean(pressed & (1 << lane))));
   }
 
-  press(lane, canHold) {
+  press(lane, canHold, event, handlerMs) {
     const time = this.inputChartTime();
+    if (event && handlerMs != null) {
+      this.inputTiming ??= new InputTimingLog();
+      this.inputTiming.record({
+        kind: event.type, lane, eventMs: event.timeStamp, handlerMs, sampledMs: performance.now(),
+        frameMs: this.lastSample, frameMediaSec: this.lastSample === null ? null : this.frameMediaTime,
+        chartSec: time, offsetSec: this.timingOffset,
+        recentMissSec: Number.isFinite(this.recentMisses[lane]) ? this.recentMisses[lane] : null
+      });
+    }
     if (time === null) return;
     this.updateSlide(time);
     this.markMisses(time);
@@ -819,11 +845,13 @@ export class RhythmGame {
       sample.total += delta;
       if (delta > 12.5) sample.late++;
     }
+    this.frameMediaTime = time;
     this.sampleThird = third;
     this.lastSample = now;
   }
 
   showFrameStats(id, visible) {
+    item(id + "-input").hidden = !visible || !preferences.frameStats || !this.inputTiming;
     const label = item(id);
     label.hidden = !visible || !preferences.frameStats || !this.frameSamples?.some(s => s.count);
     if (label.hidden) return;

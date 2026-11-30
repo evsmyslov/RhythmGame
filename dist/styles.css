@@ -797,3 +797,5 @@ body.editing-url .site-header { display:none; }
 body.editing-url #setup .track-controls { display:block; }
 
 @media (pointer:coarse) { .video-backdrop.light-effects :is(.stage-light,.stage-shade,.stage-bloom) { display:none; } }
+
+#input-timing-data { display: block; width: 100%; margin-top: .5rem; font: .8rem monospace; user-select: text; }

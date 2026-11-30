@@ -129,7 +129,8 @@ export class StreamLevel {
       const clock = this.player.read();
       if (clock.state === "error") throw new Error("Сервис не смог воспроизвести этот трек.");
       if (clock.duration > maxDuration) throw new Error("Выбери трек длительностью до 10 минут.");
-      if (clock.state !== "playing" || !clock.duration || Math.abs(clock.time - seconds) > 3) return;
+      if (clock.state !== "playing" || !Number.isFinite(clock.duration) || !clock.duration ||
+          !Number.isFinite(clock.time) || clock.time < 0 || Math.abs(clock.time - seconds) > 3) return;
       if (clock.duration < 2) throw new Error("Этот фрагмент слишком короткий для уровня.");
       return clock;
     }, signal, "Нажми воспроизведение в плеере, затем попробуй ещё раз.");

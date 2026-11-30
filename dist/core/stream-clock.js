@@ -14,3 +14,21 @@ export function streamAction(sample, previousTime, elapsed) {
   if (advance < -.6 || advance > elapsed * (sample.rate || 1) + 1.2) return "pause";
   return "play";
 }
+
+/** A fresh timeline starts at a confirmed transport position after each start/resume. */
+export class StreamClock {
+  /** @param {number} time @param {number} nowMs */
+  constructor(time, nowMs) {
+    this.time = time;
+    this.sampledAt = nowMs;
+  }
+
+  /** @param {{state: string, time?: number, rate?: number}} sample @param {number} nowMs */
+  read(sample, nowMs) {
+    const action = streamAction(sample, this.time, (nowMs - this.sampledAt) / 1000);
+    this.sampledAt = nowMs;
+    // Judge backward seeks against the furthest accepted position, including input between frames.
+    if (action === "play" && sample.time !== undefined) this.time = Math.max(this.time, sample.time);
+    return { action, time: this.time };
+  }
+}
