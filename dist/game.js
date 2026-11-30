@@ -1,3 +1,4 @@
+import { RunState } from "./core/run-state.js?v=1";
 import { preferences } from "./settings.js?v=22";
 import { formatNumber, t } from "./i18n.js?v=22";
 import { StreamLevel, tempoChart } from "./stream-level.js?v=22";
@@ -185,28 +186,11 @@ export class RhythmGame {
     this.missCursor = 0;
     this.recentMisses = [-Infinity, -Infinity, -Infinity, -Infinity];
     this.displayProgress = -1;
-    this.score = 0;
-    this.good = 0;
-    this.perfect = 0;
-    this.misses = 0;
+    this.run = new RunState(this.notes, this.track.difficulty);
     this.frameSamples = Array.from({ length: 3 }, () => ({ count: 0, total: 0, late: 0 }));
     this.lastSample = null;
-    this.healthWindows = [];
-    const firstNote = this.notes[0]?.time ?? 0;
-    const lastNote = this.notes.reduce((end, note) => Math.max(end, note.path?.at(-1).time ?? note.time), 0);
-    for (const note of this.notes) {
-      const start = Math.max(firstNote, note.time - .5);
-      const end = Math.min(lastNote, (note.path?.at(-1).time ?? note.time) + 1.5);
-      const previous = this.healthWindows.at(-1);
-      if (previous && start <= previous.end) previous.end = Math.max(previous.end, end);
-      else this.healthWindows.push({ start, end });
-    }
-    this.healthWindow = 0;
-    this.healthTime = 0;
     this.healthMeter.classList.add("reset-health");
-    this.setHealth(100);
-    this.resetCombo();
-    this.maxCombo = 0;
+    this.renderHealth();
     this.offset = 0;
     this.feedbackUntil = 0;
     this.clearInputs();
@@ -330,7 +314,7 @@ export class RhythmGame {
         this.phase = "playing";
         this.setVideoBackdrop(true);
         item("tempo-controls").hidden = true;
-        item("combo").hidden = !this.combo;
+        item("combo").hidden = !this.run.combo;
       } else {
         this.sourceStart = ctx.currentTime;
         this.source = ctx.createBufferSource();
@@ -338,7 +322,7 @@ export class RhythmGame {
         this.source.connect(this.musicGain);
         this.source.start(this.sourceStart, this.offset);
         this.phase = "playing";
-        item("combo").hidden = !this.combo;
+        item("combo").hidden = !this.run.combo;
       }
       item("stage-overlay").hidden = true;
       item("pause-button").disabled = false;
@@ -605,7 +589,8 @@ export class RhythmGame {
       const tickTime = slide.nextTick;
       slide.nextTick += slideTick;
       if (!slide.holding || (!wasHolding && tickTime < time - .015)) continue;
-      this.increaseCombo(lane);
+      this.run.increaseCombo();
+      this.celebrateCombo(lane);
       this.field.illuminate(lane, 5);
       this.updateCombo();
     }
@@ -663,53 +648,33 @@ export class RhythmGame {
     this.hitSounds.play(true, perfect);
     if (preferences.vibration) navigator.vibrate?.(perfect ? 12 : 8);
     note.judged = true;
-    this.increaseCombo(lane);
-    this.scoringCombo++;
-    if (perfect) this.perfect++;
-    else this.good++;
-    this.setHealth(Math.min(100, this.health + (perfect ? 5 : 3)));
-    const points = perfect ? 1000 : 650;
-    this.score += (note.path ? Math.round(points * 1.45) : points) + Math.min((this.scoringCombo - 1) * 12, 360);
+    this.run.hit(perfect, Boolean(note.path));
+    this.celebrateCombo(lane);
+    this.renderHealth();
     this.field.illuminate(lane, note.path ? 25 : perfect ? 19 : 10);
     this.feedback(perfect ? "Идеально" : "Хорошо", perfect ? "#ffa9dc" : "#9decf5",
       this.timingText(delta));
     this.updateScores();
   }
 
-  increaseCombo(lane) {
-    this.combo++;
-    this.maxCombo = Math.max(this.maxCombo, this.combo);
-    const tier = comboTier(this.combo);
-    if (tier) this.field.celebrate(lane, this.combo, tier);
-  }
-
-  resetCombo() {
-    this.combo = 0;
-    this.scoringCombo = 0;
+  celebrateCombo(lane) {
+    const tier = comboTier(this.run.combo);
+    if (tier) this.field.celebrate(lane, this.run.combo, tier);
   }
 
   drainHealth(time) {
-    // Sample the media clock. The CSS transition fills the space between samples.
-    if (time - this.healthTime < .10) return;
-    let active = 0;
-    for (; this.healthWindow < this.healthWindows.length; this.healthWindow++) {
-      const { start, end } = this.healthWindows[this.healthWindow];
-      if (time <= start) break;
-      active += Math.max(0, Math.min(time, end) - Math.max(start, this.healthTime));
-      if (end > time) break;
-    }
-    this.healthTime = time;
-    if (!active) return;
-    this.setHealth(Math.max(0, this.health - active * (.4 + .2 * this.track.difficulty)));
-    if (this.health === 0) this.endRun(true, clamp(time + this.timingOffset, 0, this.track.duration));
+    this.run.drainHealth(time);
+    this.renderHealth();
+    if (this.run.health === 0) this.endRun(true, clamp(time + this.timingOffset, 0, this.track.duration));
   }
 
-  setHealth(value) {
-    if (this.health === value) return;
+  renderHealth() {
+    const value = this.run.health;
+    if (this.renderedHealth === value) return;
     if (value < 100) {
       this.healthMeter.classList.remove("reset-health");
     }
-    this.health = value;
+    this.renderedHealth = value;
     const percent = Math.ceil(value);
     if (percent !== this.displayHealth) {
       this.healthMeter.setAttribute("aria-valuenow", String(percent));
@@ -720,10 +685,9 @@ export class RhythmGame {
   }
 
   registerMiss(time) {
-    this.misses++;
-    this.resetCombo();
-    this.setHealth(Math.max(0, this.health - 12.5));
-    if (this.health > 0) return false;
+    this.run.miss();
+    this.renderHealth();
+    if (this.run.health > 0) return false;
     this.endRun(true, clamp(time + this.timingOffset, 0, this.track.duration));
     return true;
   }
@@ -781,30 +745,30 @@ export class RhythmGame {
   }
 
   accuracy() {
-    const judged = this.perfect + this.good + this.misses;
-    return judged ? percent((this.perfect + this.good * .65) / judged) : "—";
+    const accuracy = this.run.accuracy;
+    return accuracy === null ? "—" : percent(accuracy);
   }
 
   updateScores() {
-    item("score").textContent = formatNumber(this.score);
+    item("score").textContent = formatNumber(this.run.score);
     this.updateCombo();
     item("accuracy").textContent = this.accuracy();
   }
 
   updateCombo() {
     const previous = this.displayedCombo ?? 0;
-    if (this.combo === previous) return;
+    if (this.run.combo === previous) return;
     const label = item("combo");
-    label.textContent = formatNumber(this.combo);
-    label.setAttribute("aria-label", t("Комбо ", "Combo ") + this.combo);
-    label.hidden = !this.combo;
-    this.displayedCombo = this.combo;
+    label.textContent = formatNumber(this.run.combo);
+    label.setAttribute("aria-label", t("Комбо ", "Combo ") + this.run.combo);
+    label.hidden = !this.run.combo;
+    this.displayedCombo = this.run.combo;
 
-    const scale = 1 + Math.min(.33, Math.log2(1 + this.combo / 7) * .105);
+    const scale = 1 + Math.min(.33, Math.log2(1 + this.run.combo / 7) * .105);
     const stable = "scale(" + scale + ")";
     label.style.setProperty("--combo-scale", scale);
-    const increasing = this.combo > previous;
-    const tier = increasing ? comboTier(this.combo) : 0;
+    const increasing = this.run.combo > previous;
+    const tier = increasing ? comboTier(this.run.combo) : 0;
     if (increasing && tier < this.comboAnimationTier && this.comboAnimation?.playState === "running") return;
     this.comboAnimation?.cancel();
     label.style.color = "";
@@ -870,7 +834,7 @@ export class RhythmGame {
   finish() {
     if (!this.track || this.phase === "failed" || this.phase === "finished") return;
     this.markMisses(this.track.duration, true);
-    if (this.health > 0) this.endRun(false, this.track.duration);
+    if (this.run.health > 0) this.endRun(false, this.track.duration);
   }
 
   endRun(failed, time) {
@@ -893,31 +857,31 @@ export class RhythmGame {
     item("defeat-actions").hidden = !failed;
     item("result-back").hidden = failed;
     this.showFrameStats("result-frames", true);
-    item("result-score").textContent = formatNumber(this.score);
+    item("result-score").textContent = formatNumber(this.run.score);
     item("result-accuracy").textContent = this.accuracy();
-    item("result-combo").textContent = formatNumber(this.maxCombo);
+    item("result-combo").textContent = formatNumber(this.run.maxCombo);
     item("result-title").textContent = failed ? t("Поражение", "Track failed") : t("Трек завершён");
     item("results-screen").querySelector(".overlay-icon use").setAttribute("href", failed ? "#i-close" : "#i-check");
     item("result-board").hidden = failed || !this.track.id;
     if (failed) item("result-record").hidden = true;
     else this.showRecord();
     item("result-hits").textContent = failed
-      ? t("Пройдено ", "Reached ") + Math.round(time / this.track.duration * 100) + "% · " + t("Промахи ", "Misses ") + this.misses
-      : t("Попадания — ", "Hits — ") + formatNumber(this.perfect + this.good) + t(" из ", " of ") + formatNumber(this.notes.length);
+      ? t("Пройдено ", "Reached ") + Math.round(time / this.track.duration * 100) + "% · " + t("Промахи ", "Misses ") + this.run.misses
+      : t("Попадания — ", "Hits — ") + formatNumber(this.run.perfect + this.run.good) + t(" из ", " of ") + formatNumber(this.notes.length);
     this.draw(time);
     item("replay-button").focus({ preventScroll: true });
   }
 
   showRecord() {
-    const { best, improved, saved } = finishRecord(this.track, this.score);
+    const { best, improved, saved } = finishRecord(this.track, this.run.score);
     const summary = item("result-record");
-    summary.hidden = !best && !this.score;
+    summary.hidden = !best && !this.run.score;
     summary.classList.toggle("record-improved", improved);
-    if (!saved && this.score) summary.textContent = t("Браузер не сохранил рекорд.");
+    if (!saved && this.run.score) summary.textContent = t("Браузер не сохранил рекорд.");
     else if (improved) summary.textContent = t("Новый личный рекорд · ", "New personal best · ") + formatNumber(best.score);
     else if (best) {
-      const gap = formatNumber(Math.max(0, best.score - this.score));
-      summary.textContent = this.score === best.score
+      const gap = formatNumber(Math.max(0, best.score - this.run.score));
+      summary.textContent = this.run.score === best.score
         ? t("Повторён личный рекорд · ", "Matched personal best · ") + formatNumber(best.score)
         : t("Рекорд ", "Personal best ") + formatNumber(best.score) + t(" · До него ", " · Points to beat it: ") + gap;
     }
