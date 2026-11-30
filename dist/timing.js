@@ -1,3 +1,4 @@
+import { estimateAudibleTime } from "./core/audio-clock.js?v=1";
 import { t } from "./i18n.js?v=22";
 const preference = "ritm-timing-offset";
 const limit = 220;
@@ -17,12 +18,7 @@ export function timingOffset() {
 }
 
 export function audibleTime(context) {
-  const timestamp = context.getOutputTimestamp?.();
-  const predicted = timestamp?.contextTime + (performance.now() - timestamp?.performanceTime) / 1000;
-  const lag = Math.max(0, Math.min(.24, context.outputLatency || context.baseLatency || 0));
-  return timestamp?.contextTime > 0 && Math.abs(context.currentTime - predicted) < .3
-    ? Math.min(predicted, context.currentTime)
-    : context.currentTime - lag;
+  return estimateAudibleTime(context, performance.now());
 }
 
 export function bindCalibration(onOpen, onClose) {
