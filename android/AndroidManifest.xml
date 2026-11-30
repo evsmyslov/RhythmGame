@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="app.pulsewake.mobile"
-    android:versionCode="12"
-    android:versionName="1.4.3">
+    android:versionCode="13"
+    android:versionName="2.0.0-foundation.1">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <application
-        android:label="Pulsewake 1.2"
+        android:label="Pulsewake"
         android:theme="@style/Pulsewake"
         android:icon="@mipmap/pulsewake"
         android:allowBackup="false"

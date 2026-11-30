@@ -37,7 +37,9 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v3
-      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+        with:
+          packages: 'platforms;android-36 build-tools;36.0.0'
+          log-accepted-android-sdk-licenses: false
       - name: Build and verify a test APK using a temporary signing identity
         run: |
           export PULSEWAKE_KEYSTORE="$RUNNER_TEMP/test.jks"
