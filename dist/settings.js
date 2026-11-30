@@ -1,4 +1,4 @@
-const defaults = { music: 85, hits: 75, lobby: 45, vibration: false, effects: "auto" };
+const defaults = { music: 85, hits: 75, lobby: 45, vibration: false, frameStats: false, effects: "auto" };
 const effectsModes = ["auto", "low", "full"];
 export const preferences = { ...defaults };
 try {
@@ -6,6 +6,7 @@ try {
   for (const key of ["music", "hits", "lobby"]) {
     if (Number.isFinite(saved?.[key])) preferences[key] = Math.max(0, Math.min(100, Math.round(saved[key])));
   }
+  preferences.frameStats = saved?.frameStats === true;
   preferences.vibration = saved?.vibration === true;
   if (effectsModes.includes(saved?.effects)) preferences.effects = saved.effects;
 } catch { /* Device preferences are optional. */ }

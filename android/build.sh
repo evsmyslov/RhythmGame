@@ -4,8 +4,14 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 : "${ANDROID_JAR:=$ANDROID_HOME/platforms/android-36/android.jar}"
 : "${BUILD_TOOLS:=$ANDROID_HOME/build-tools/36.0.0}"
-: "${PULSEWAKE_KEYSTORE:?Set the release keystore path}"
-: "${PULSEWAKE_STORE_PASS:?Set the keystore password}"
+unsigned=false
+if [[ ${1:-} == --unsigned ]]; then
+  unsigned=true
+  shift
+else
+  : "${PULSEWAKE_KEYSTORE:?Set the release keystore path}"
+  : "${PULSEWAKE_STORE_PASS:?Set the keystore password}"
+fi
 target=${1:?Provide an output APK path}
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
@@ -27,5 +33,9 @@ fi
 "$BUILD_TOOLS/d8" --release --min-api 29 --lib "$ANDROID_JAR" --output "$tmp/dex" "$tmp/classes.jar"
 (cd "$tmp/dex" && zip -q -0 "$tmp/base.apk" classes.dex)
 "$BUILD_TOOLS/zipalign" -f 4 "$tmp/base.apk" "$tmp/aligned.apk"
+if [[ $unsigned == true ]]; then
+  cp "$tmp/aligned.apk" "$target"
+  exit 0
+fi
 "$BUILD_TOOLS/apksigner" sign --ks "$PULSEWAKE_KEYSTORE" --ks-key-alias pulsewake --ks-pass env:PULSEWAKE_STORE_PASS --out "$target" "$tmp/aligned.apk"
 "$BUILD_TOOLS/apksigner" verify --verbose "$target"
