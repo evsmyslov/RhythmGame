@@ -40,7 +40,7 @@ export async function openAttempt(page, { fps = 60, notes, mapTitle, duration = 
       const field = game.field;
       const axis = field.inputOrigin + field.hitLeft + (lane + .5) * field.hitLaneWidth;
       const event = new PointerEvent(type, { pointerType: "touch", pointerId: id,
-        button: type === "pointermove" ? -1 : 0, buttons: type === "pointerup" ? 0 : 1, bubbles: true,
+        button: type === "pointermove" ? -1 : 0, buttons: type === "pointerup" || type === "pointercancel" ? 0 : 1, bubbles: true,
         clientX: field.rotated ? 0 : axis, clientY: field.rotated ? axis : 0 });
       // Chromium's native timestamp origin is real time; both test clocks use the virtual origin.
       Object.defineProperty(event, "timeStamp", { value: performance.now() });
