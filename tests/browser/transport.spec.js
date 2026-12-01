@@ -37,6 +37,7 @@ async function openGame(page, stream = false) {
     await page.locator('#title-pane [data-tab="maps"]').click();
     await page.locator("#play-map").click();
   }
+  await expect(page.locator("#start-button")).toBeVisible();
   await expect(page.locator("#start-button")).toBeEnabled();
 }
 
@@ -155,5 +156,140 @@ test("stream slide survives buffering, background interruption and two-beat resu
   expect(await page.evaluate(() => [testGame.phase, testGame.run.score, testGame.run.misses])).toEqual(["finished", 4522, 0]);
   await page.locator("#result-frames-input").click();
   await expect(page.locator("#input-timing-summary")).toContainText("n=7");
+  expect(await page.pageErrors()).toEqual([]);
+});
+
+test("100 local pause and resume cycles preserve the attempt and own exactly one music source", async ({ page }) => {
+  test.setTimeout(150_000);
+  await openGame(page);
+  await page.evaluate(() => {
+    const game = window.testGame;
+    // Keep a real decoded song and count-in. Two early notes give the attempt a
+    // score and a miss, and a later head must stay playable after the stress loop.
+    game.track = { ...game.track, bpm: 240, notes: [
+      { lane: 0, time: .25 }, { lane: 1, time: .85 }, { lane: 2, time: 35 }
+    ] };
+    const buffer = game.track.buffer;
+    const sourceIds = new Map();
+    window.musicCalls = [];
+    for (const method of ["connect", "start", "stop", "disconnect"]) {
+      const original = AudioBufferSourceNode.prototype[method];
+      AudioBufferSourceNode.prototype[method] = function (...args) {
+        const result = original.apply(this, args);
+        if (this.buffer === buffer) {
+          if (!sourceIds.has(this)) sourceIds.set(this, sourceIds.size);
+          window.musicCalls.push({ id: sourceIds.get(this), method, offset: method === "start" ? args[1] : null });
+        }
+        return result;
+      };
+    }
+    window.runSnapshot = () => {
+      const { score, combo, maxCombo, misses, perfect, good, accuracy, health } = game.run;
+      return { score, combo, maxCombo, misses, perfect, good, accuracy, health, judged: game.notes.map(n => n.judged) };
+    };
+  });
+  await begin(page);
+  await page.waitForFunction(() => {
+    if (testGame.inputChartTime() < .83) return false;
+    document.querySelectorAll(".lane-control")[1].click();
+    return true;
+  });
+  // Wait out passive drain around the early notes before comparing HP.
+  await page.waitForFunction(() => testGame.run.healthTime > 2.5);
+  const baseline = await page.evaluate(() => runSnapshot());
+  expect(baseline).toMatchObject({ combo: 1, maxCombo: 1, misses: 1, judged: [true, true, false] });
+  expect(baseline.score).toBeGreaterThan(0);
+  expect(baseline.health).toBeLessThan(100);
+
+  const offsets = [0];
+  for (let cycle = 0; cycle < 100; cycle++) {
+    const cause = ["button", "back", "visibility", "suspend"][cycle % 4];
+    if (cycle % 10 === 0) {
+      await page.waitForFunction(() => testGame.playedTime() > testGame.offset + .10);
+    }
+    const clock = await page.evaluate(async cause => {
+      const anchor = testGame.sourceStart;
+      const played = testGame.playedTime();
+      if (cause === "button") document.getElementById("pause-button").click();
+      if (cause === "back") window.pulsewakeBack();
+      if (cause === "visibility") {
+        Object.defineProperty(document, "hidden", { configurable: true, value: true });
+        document.dispatchEvent(new Event("visibilitychange"));
+        delete document.hidden;
+      }
+      if (cause === "suspend") await testGame.context.suspend();
+      return { anchor, played };
+    }, cause);
+    await page.waitForFunction(() => testGame.phase === "paused");
+    const paused = await page.evaluate(() => ({
+      position: testGame.offset, state: runSnapshot(), sourceReleased: testGame.source === null,
+      frame: testGame.animation, input: testGame.inputChartTime(), contextTime: testGame.context.currentTime
+    }));
+    expect(paused, `cycle ${cycle + 1} (${cause})`).toMatchObject({
+      state: baseline, sourceReleased: true, frame: 0, input: null
+    });
+    expect(paused.position).toBeGreaterThanOrEqual(offsets.at(-1));
+    expect(paused.position).toBeLessThanOrEqual(offsets.at(-1) + (paused.contextTime - clock.anchor) + .001);
+    if (cause === "button") expect(paused.position).toBeGreaterThanOrEqual(clock.played - .005);
+    offsets.push(paused.position);
+    await begin(page);
+    expect(await page.evaluate(() => runSnapshot())).toEqual(baseline);
+  }
+  // Leave the last source through the normal exit path as well.
+  await page.locator("#back-button").click();
+  const calls = await page.evaluate(() => musicCalls);
+  const expected = offsets.flatMap((offset, id) => [
+    { id, method: "connect", offset: null }, { id, method: "start", offset },
+    { id, method: "stop", offset: null }, { id, method: "disconnect", offset: null }
+  ]);
+  expect(calls).toEqual(expected);
+  expect(offsets.at(-1) - offsets[1]).toBeGreaterThan(.5);
+  expect(await page.pageErrors()).toEqual([]);
+});
+
+test("a cancelled resume settling during another track's countdown cannot take over playback", async ({ page }) => {
+  await openGame(page);
+  await begin(page);
+  await page.locator("#pause-button").click();
+  const firstId = await page.evaluate(() => {
+    const game = window.testGame;
+    const ctx = game.context;
+    const pending = Promise.withResolvers();
+    window.releaseOldResume = pending.resolve;
+    // Hold just the completion of one native resume. The next track uses the original method.
+    ctx.resume = function () {
+      delete ctx.resume;
+      return Promise.all([ctx.resume(), pending.promise]);
+    };
+    const start = game.start.bind(game);
+    game.start = function () {
+      delete game.start;
+      window.oldStart = start();
+      return window.oldStart;
+    };
+    document.getElementById("start-button").click();
+    return game.track.id;
+  });
+  await page.locator("#back-button").click();
+  await page.locator("#map-list button").nth(1).click();
+  await page.locator("#play-map").click();
+  await expect(page.locator("#ready-screen")).toBeVisible();
+  await page.locator("#start-button").click();
+  await expect(page.locator("#countdown")).toHaveText("4");
+  const settling = await page.evaluate(async () => {
+    const game = window.testGame;
+    const pending = game.pendingStart;
+    releaseOldResume();
+    await oldStart;
+    return { track: game.track.id, phase: game.phase, current: pending === game.pendingStart,
+      aborted: pending.controller.signal.aborted, source: game.source, disabled: document.getElementById("start-button").disabled };
+  });
+  expect(settling.track).not.toBe(firstId);
+  expect(settling).toMatchObject({ phase: "starting", current: true, aborted: false, source: null, disabled: true });
+  await page.waitForFunction(() => testGame.phase === "playing");
+  expect(await page.evaluate(() => ({
+    track: testGame.track.id, ownBuffer: testGame.source.buffer === testGame.track.buffer,
+    offset: testGame.offset, score: testGame.run.score
+  }))).toEqual({ track: settling.track, ownBuffer: true, offset: 0, score: 0 });
   expect(await page.pageErrors()).toEqual([]);
 });
