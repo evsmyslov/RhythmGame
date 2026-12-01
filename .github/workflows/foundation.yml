@@ -19,6 +19,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run check:pwa
+        env:
+          PW_PWA_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
       - run: npm test
       - run: sh leaderboard/build.sh && node --check leaderboard/dist/server/index.js
       - run: npx playwright install --with-deps chromium
