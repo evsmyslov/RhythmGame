@@ -1,6 +1,9 @@
 import { estimateAudibleTime } from "./core/audio-clock.js?v=1";
 import { t } from "./i18n.js?v=22";
-const preference = "ritm-timing-offset";
+const legacyKey = "ritm-timing-offset";
+const profilesKey = "pulsewake-timing-profiles-v1";
+const profileIds = ["general", "speaker", "wired", "bluetooth"];
+let visitProfiles;
 const limit = 220;
 const beat = .56;
 const tapsNeeded = 8;
@@ -8,13 +11,40 @@ const item = id => document.getElementById(id);
 const clamp = value => Math.max(-limit, Math.min(limit, Math.round(value)));
 const display = value => (value > 0 ? "+" : value < 0 ? "−" : "") + Math.abs(value) + t(" мс", " ms");
 
-export function timingOffset() {
+function readProfiles() {
+  if (visitProfiles) return visitProfiles;
+  let general = 0, saved;
   try {
-    const value = Number(localStorage.getItem(preference));
-    return Number.isFinite(value) ? clamp(value) / 1000 : 0;
-  } catch {
-    return 0;
+    const legacy = Number(localStorage.getItem(legacyKey));
+    if (Number.isFinite(legacy)) general = clamp(legacy);
+    saved = JSON.parse(localStorage.getItem(profilesKey));
+  } catch { /* The legacy offset remains usable without a profile record. */ }
+  const offsets = { general };
+  for (const id of profileIds) {
+    const value = saved?.offsets?.[id];
+    if (Number.isFinite(value)) offsets[id] = clamp(value);
   }
+  return { active: profileIds.includes(saved?.active) ? saved.active : "general", offsets };
+}
+
+function saveProfiles(active, edits) {
+  const next = { active, offsets: { ...readProfiles().offsets, ...edits } };
+  try {
+    localStorage.setItem(profilesKey, JSON.stringify(next));
+  } catch {
+    visitProfiles = next;
+    return next;
+  }
+  visitProfiles = undefined;
+  if ("general" in edits) {
+    try { localStorage.setItem(legacyKey, String(next.offsets.general)); } catch { /* Stored in the profile record. */ }
+  }
+  return next;
+}
+
+export function timingOffset() {
+  const { active, offsets } = readProfiles();
+  return (offsets[active] ?? offsets.general) / 1000;
 }
 
 export function audibleTime(context) {
@@ -25,6 +55,7 @@ export function bindCalibration(onOpen, onClose) {
   const dialog = item("timing-dialog");
   const slider = item("timing-value");
   const output = item("timing-output");
+  const profile = item("timing-profile");
   const start = item("timing-start");
   const tap = item("timing-tap");
   const status = item("timing-status");
@@ -33,7 +64,8 @@ export function bindCalibration(onOpen, onClose) {
   let firstBeat;
   let lastTap;
   let samples;
-  let applied = Math.round(timingOffset() * 1000);
+  let applied = readProfiles();
+  let edits = {};
 
   const show = value => {
     slider.value = value;
@@ -48,25 +80,40 @@ export function bindCalibration(onOpen, onClose) {
     start.disabled = false;
   }
 
-  slider.addEventListener("input", () => show(Number(slider.value)));
-  item("timing-reset").addEventListener("click", () => show(0));
+  const edit = value => {
+    edits[profile.value] = clamp(value);
+    show(edits[profile.value]);
+  };
+  const showProfile = () => {
+    show(edits[profile.value] ?? applied.offsets[profile.value] ?? edits.general ?? applied.offsets.general);
+  };
+  profile.addEventListener("change", () => {
+    stop();
+    status.textContent = "";
+    showProfile();
+  });
+  slider.addEventListener("input", () => edit(Number(slider.value)));
+  item("timing-reset").addEventListener("click", () => edit(0));
   item("timing-save").addEventListener("click", () => {
-    applied = clamp(Number(slider.value));
-    try { localStorage.setItem(preference, String(applied)); } catch { /* Apply for this visit. */ }
+    edits[profile.value] = clamp(Number(slider.value));
+    applied = saveProfiles(profile.value, edits);
     dialog.close();
   });
 
   const open = () => {
     const resume = onOpen();
     if (resume === false) return;
-    show(applied);
+    applied = readProfiles();
+    edits = {};
+    profile.value = applied.active;
+    showProfile();
     status.textContent = "";
     dialog.showModal();
   };
   item("timing-button").addEventListener("click", open);
   dialog.addEventListener("close", () => {
     stop();
-    onClose(applied / 1000);
+    onClose((applied.offsets[applied.active] ?? applied.offsets.general) / 1000);
   });
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden || !context) return;
@@ -134,7 +181,7 @@ export function bindCalibration(onOpen, onClose) {
       start.focus();
       return;
     }
-    show(estimate);
+    edit(estimate);
     status.textContent = t("Измеренное смещение ", "Measured offset ") + display(estimate) + ".";
     item("timing-save").focus();
   }

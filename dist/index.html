@@ -12,7 +12,7 @@
   <link rel="icon" href="assets/icon-192.png?v=22">
   <link rel="apple-touch-icon" href="assets/icon-192.png?v=22">
   <link rel="stylesheet" href="styles.css?v=26">
-  <script type="module" src="app.js?v=26"></script>
+  <script type="module" src="app.js?v=27"></script>
 </head>
 <body data-menu="title">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -285,6 +285,14 @@
   <dialog class="info-dialog timing-dialog" id="timing-dialog" aria-labelledby="timing-title">
     <div class="dialog-heading"><h2 id="timing-title">Калибровка звука</h2><form method="dialog"><button class="icon-button" aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></form></div>
     <p>Запусти метроном и нажми восемь раз в такт. Используй тот же динамик или наушники, с которыми будешь играть.</p>
+    <label class="pref-inline" for="timing-profile"><span data-en="Calibration profile">Профиль калибровки</span>
+      <select id="timing-profile">
+        <option value="general" data-en="General">Общий</option>
+        <option value="speaker" data-en="Speaker">Динамик</option>
+        <option value="wired" data-en="Wired headphones">Проводные наушники</option>
+        <option value="bluetooth">Bluetooth</option>
+      </select>
+    </label>
     <div class="timing-test">
       <button class="secondary-button" id="timing-start" type="button"><svg><use href="#i-play"/></svg>Метроном</button>
       <button class="secondary-button" id="timing-tap" type="button" disabled>Нажать в такт</button>

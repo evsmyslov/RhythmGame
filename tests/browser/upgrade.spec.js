@@ -9,7 +9,8 @@ import { waveFile } from "../fixtures/click-track.js";
 
 const versions = [
   ["a412743926e4afc06691aeb01f51be1d5ffeafc1", "ritm-v22"],
-  ["ec9ceb326bf281f143af28e121b4017d3c9ef37b", "ritm-v25"]
+  ["ec9ceb326bf281f143af28e121b4017d3c9ef37b", "ritm-v25"],
+  ["6ce437f8a78e4c72c4ffa7c25efe4ec5681dd0c3", "ritm-v26"]
 ];
 for (const [baseline, cache] of versions) {
   test("upgrade " + cache + ", keep the library, and play offline", async ({ context }) => {
@@ -36,6 +37,7 @@ async function checkUpgrade(context, baseline, cache) {
     await old.evaluate(() => {
       localStorage.setItem("ritm-best-v1:glass-ferry-v2:1", '{"score":7654}');
       localStorage.setItem("pulsewake-settings", '{"music":31}');
+      localStorage.setItem("ritm-timing-offset", "-43");
     });
     await old.locator('#title-pane [data-tab="custom"]').click();
     await old.locator("#track-file").setInputFiles({ name: "before-upgrade.wav", mimeType: "audio/wav", buffer: waveFile(3) });
@@ -51,17 +53,28 @@ async function checkUpgrade(context, baseline, cache) {
     await symlink(resolve("dist"), join(root, "next"));
     await rename(join(root, "next"), join(root, "game"));
     await old.evaluate(async () => { await (await navigator.serviceWorker.ready).update(); });
-    await old.waitForFunction(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting));
+    await expect.poll(() => old.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting?.state)).toBe("installed");
     await old.close();
 
     const current = await context.newPage();
+    // Hold no client in the game scope until the replacement finishes activating.
+    // A new game page opened earlier can keep the old worker alive.
+    await current.goto(new URL("../", url).href);
+    await expect.poll(() => current.evaluate(async ({ scope, previous }) => {
+      const registration = await navigator.serviceWorker.getRegistration(scope);
+      return registration?.active?.state === "activated" && !registration.waiting && !(await caches.keys()).includes(previous);
+    }, { scope: url, previous: cache })).toBe(true);
     await current.goto(url);
-    await current.waitForFunction(async previous => !(await caches.keys()).includes(previous), cache);
+    await current.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
     await context.setOffline(true);
     await current.reload();
     expect(await current.evaluate(() => JSON.parse(localStorage.getItem("ritm-best-v1:glass-ferry-v2:1")))).toEqual({ score: 7654 });
     await current.locator("#settings-button").click();
     await expect(current.locator("#music-level")).toHaveValue("31");
+    await current.locator("#timing-button").click();
+    await expect(current.locator("#timing-profile")).toHaveValue("general");
+    await expect(current.locator("#timing-value")).toHaveValue("-43");
+    await current.locator("#timing-dialog button.icon-button").click();
     await current.locator("#settings-dialog button.icon-button").click();
     await current.locator('#title-pane [data-tab="history"]').click();
     const row = current.locator("#played-list li").filter({ hasText: "before-upgrade.wav" });
