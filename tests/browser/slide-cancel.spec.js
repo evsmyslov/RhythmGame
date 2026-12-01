@@ -64,3 +64,55 @@ for (const scenario of ["normal release", "cancel last contact", "second contact
     expect(await page.pageErrors()).toEqual([]);
   });
 }
+
+for (const earlyMs of [54, 55, 56]) {
+  test(`PW-012 release ${earlyMs} ms before the acquired tail`, async ({ page }) => {
+    await openAttempt(page, { notes: [slide] });
+    const { immediate, final } = await page.evaluate(earlyMs => {
+      const d = window.driver;
+      d.advance(500);
+      d.send(d.pointer("pointerdown", 0));
+      d.advance(1400);
+      d.send(d.pointer("pointermove", 1, 1));
+      d.advance(1500 - earlyMs);
+      d.send(d.pointer("pointerup", 1, 1));
+      const immediate = { active: !!attempt.slide, ...d.state() };
+      d.advance(3100);
+      return { immediate, final: d.state() };
+    }, earlyMs);
+    const hit = earlyMs <= 55;
+    expect(immediate).toMatchObject({ active: !hit, misses: 0, perfect: hit ? 1 : 0 });
+    expect(final).toMatchObject({ phase: "finished", good: 0, perfect: hit ? 1 : 0,
+      misses: hit ? 0 : 1, score: hit ? 1450 : 0, accuracy: hit ? 1 : 0 });
+  });
+}
+
+for (const pickupMs of [279, 280, 281]) {
+  test(`PW-012 retouch ${pickupMs} ms after resuming a slide`, async ({ page }) => {
+    await openAttempt(page, { notes: [slide] });
+    const { paused, pickup, final } = await page.evaluate(async pickupMs => {
+      const d = window.driver;
+      d.advance(500);
+      d.send(d.pointer("pointerdown", 0));
+      d.advance(1000);
+      document.getElementById("pause-button").click();
+      const paused = { phase: attempt.phase, ids: attempt.pointers.size, deadline: attempt.slide.resumeUntil };
+      // Resume at the saved media position. PW-011 covers elapsed real time in pause and count-in.
+      await attempt.start();
+      cancelAnimationFrame(attempt.animation);
+      d.advance(1000 + pickupMs);
+      d.send(d.pointer("pointerdown", 1, 23));
+      const pickup = { active: !!attempt.slide, holding: attempt.slide?.holding ?? false, ...d.state() };
+      d.advance(1550);
+      d.send(d.pointer("pointerup", 1, 23));
+      d.advance(3100);
+      return { paused, pickup, final: d.state() };
+    }, pickupMs);
+    const hit = pickupMs <= 280;
+    expect(paused).toEqual({ phase: "paused", ids: 0, deadline: 1.28 });
+    expect(pickup).toMatchObject({ active: hit, holding: hit, misses: hit ? 0 : 1 });
+    expect(final).toMatchObject({ phase: "finished", good: 0, perfect: hit ? 1 : 0,
+      misses: hit ? 0 : 1, score: hit ? 1450 : 0, accuracy: hit ? 1 : 0 });
+    expect(await page.pageErrors()).toEqual([]);
+  });
+}
