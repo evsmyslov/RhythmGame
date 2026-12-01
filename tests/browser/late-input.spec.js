@@ -1,86 +1,12 @@
 import { test, expect } from "@playwright/test";
+import { openAttempt } from "../fixtures/pointer-attempt.js";
 
 const twoTaps = [{ time: .5, lane: 0 }, { time: 1.5, lane: 1 }];
-
-// Use the game's DOM listeners, frame callback, scoring, finish and CSV writer.
-// The test controls delivery order, DOM/media clocks and chart, without sleeping.
-async function openAttempt(page, { fps = 60, notes = twoTaps, duration = 3, offsetMs = 0, stream = false } = {}) {
-  await page.addInitScript(() => localStorage.setItem("pulsewake-settings", '{"frameStats":true}'));
-  await page.goto("./");
-  await page.evaluate(async ({ notes, duration, offsetMs }) => {
-    const url = performance.getEntriesByType("resource").find(e => new URL(e.name).pathname.endsWith("/game.js")).name;
-    const { RhythmGame } = await import(url);
-    const open = RhythmGame.prototype.open;
-    RhythmGame.prototype.open = function (track) {
-      window.attempt = this;
-      this.countBeforePlay = async () => {};
-      this.timingOffset = offsetMs / 1000;
-      return open.call(this, { ...track, id: null, songId: "pw-010-test", notes, duration, difficulty: 1 });
-    };
-  }, { notes, duration, offsetMs });
-  await page.locator('#title-pane [data-tab="maps"]').click();
-  await page.locator("#play-map").click();
-  await page.waitForFunction(() => window.attempt?.phase === "ready");
-  await page.evaluate(async ({ fps, stream }) => {
-    const game = window.attempt;
-    const origin = 10000;
-    let wallMs = 0;
-    let nextFrame = 1;
-    performance.now = () => origin + wallMs;
-    const media = { state: "playing", time: 0 };
-    game.playedTime = () => wallMs / 1000;
-    await game.start();
-    cancelAnimationFrame(game.animation);
-    if (stream) {
-      const url = performance.getEntriesByType("resource").find(e => new URL(e.name).pathname.endsWith("/stream-clock.js")).name;
-      const { StreamClock } = await import(url);
-      game.streamClock = new StreamClock(0, performance.now());
-      game.stream = { player: { read: () => media, pause() {} } };
-    }
-
-    const controls = document.getElementById("lane-controls");
-    function pointer(type, lane, id = lane + 1) {
-      const field = game.field;
-      const axis = field.inputOrigin + field.hitLeft + (lane + .5) * field.hitLaneWidth;
-      const event = new PointerEvent(type, { pointerType: "touch", pointerId: id,
-        button: 0, buttons: type === "pointerdown" ? 1 : 0, bubbles: true,
-        clientX: field.rotated ? 0 : axis, clientY: field.rotated ? axis : 0 });
-      // Chromium's native timestamp origin is real time; both test clocks use the virtual origin.
-      Object.defineProperty(event, "timeStamp", { value: performance.now() });
-      return event;
-    }
-    function send(event) { controls.dispatchEvent(event); }
-    window.driver = {
-      media, pointer, send,
-      tap(lane) { send(pointer("pointerdown", lane)); send(pointer("pointerup", lane)); },
-      advance(toMs, frames = true) {
-        if (toMs < wallMs) throw Error("Virtual clock moved backwards");
-        while (nextFrame * 1000 / fps <= toMs) {
-          wallMs = nextFrame++ * 1000 / fps;
-          if (frames) {
-            game.tick(performance.now());
-            cancelAnimationFrame(game.animation);
-          }
-        }
-        wallMs = toMs;
-      },
-      state() {
-        const { health, combo, scoringCombo, maxCombo, score, accuracy, misses, good, perfect } = game.run;
-        return { phase: game.phase, health, combo, scoringCombo, maxCombo, score, accuracy, misses, good, perfect };
-      },
-      rows() {
-        const lines = game.inputTiming?.report().csv.split("\n") || [];
-        const header = lines.shift()?.split(",");
-        return lines.map(line => Object.fromEntries(line.split(",").map((s, i) => [header[i], s])));
-      }
-    };
-  }, { fps, stream });
-}
 
 for (const fps of [30, 60, 120]) {
   for (const schedule of ["on time", "frame first", "dropped frames"]) {
     test(`PW-010 tap at +230 ms, ${schedule}, ${fps} virtual FPS`, async ({ page }) => {
-      await openAttempt(page, { fps });
+      await openAttempt(page, { fps, notes: twoTaps });
       const observed = await page.evaluate(schedule => {
         const d = window.driver;
         d.advance(500);
@@ -135,7 +61,7 @@ test("PW-010 exact Good boundary includes the offset; one millisecond beyond con
 });
 
 test("PW-010 stream gates delivery on the transport sample taken by the handler", async ({ page }) => {
-  await openAttempt(page, { stream: true });
+  await openAttempt(page, { stream: true, notes: twoTaps });
   const r = await page.evaluate(() => {
     const d = window.driver;
     d.media.time = .5;
