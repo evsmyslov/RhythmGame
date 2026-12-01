@@ -1,0 +1,821 @@
+{
+  "metadata": {
+    "sampleRate": 44100,
+    "baseLatency": 0.01,
+    "outputLatency": 0.032,
+    "offsetMs": 37,
+    "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+  },
+  "spanSeconds": 300,
+  "pause": {
+    "offset": 301.3942141882087,
+    "count": 301,
+    "at": 334243.200000003
+  },
+  "totalMarkers": 306,
+  "markersOver10ms": 1,
+  "largestAbsoluteInputResidual": {
+    "second": 6,
+    "blockedMs": 143.3999999910593,
+    "frameAgeMs": 148.69999998807907,
+    "residualMs": 31.02043538309126,
+    "capMs": -2.8125646228698287,
+    "stampDeltaMs": 33.83300000596012,
+    "widthMs": 0.0
+  },
+  "selection": "Stalls and adjacent controls, strongest field residual (marker 25), marker 288, the pause boundary, end, and the largest absolute input residual with adjacent markers.",
+  "selectedRows": [
+    {
+      "second": 1,
+      "renderFrame": 93508,
+      "quantum": 128,
+      "blockedMs": 0,
+      "frame": {
+        "start": 4694.29999999702,
+        "end": 4694.29999999702,
+        "chart": 0.9231251882056367,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 2.080188,
+            "performanceTime": 4694
+          },
+          "beforeCurrent": 2.1217233560090705,
+          "anchor": 1.1203628117913833,
+          "offset": 0,
+          "start": 4694.29999999702,
+          "usedStamp": {
+            "contextTime": 2.080188,
+            "performanceTime": 4694
+          },
+          "usedCurrent": 2.1217233560090705,
+          "end": 4694.29999999702,
+          "afterCurrent": 2.1217233560090705,
+          "afterStamp": {
+            "contextTime": 2.080188,
+            "performanceTime": 4694
+          }
+        },
+        "stamp": {
+          "contextTime": 2.080188,
+          "performanceTime": 4694
+        }
+      },
+      "input": {
+        "start": 4695.4000000059605,
+        "end": 4695.600000008941,
+        "chart": 0.9243251882086169,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 2.080188,
+            "performanceTime": 4694
+          },
+          "beforeCurrent": 2.1217233560090705,
+          "anchor": 1.1203628117913833,
+          "offset": 0,
+          "start": 4695.5,
+          "usedStamp": {
+            "contextTime": 2.080188,
+            "performanceTime": 4694
+          },
+          "usedCurrent": 2.1217233560090705,
+          "end": 4695.5,
+          "afterCurrent": 2.1217233560090705,
+          "afterStamp": {
+            "contextTime": 2.080188,
+            "performanceTime": 4694
+          }
+        },
+        "stamp": {
+          "contextTime": 2.080188,
+          "performanceTime": 4694
+        }
+      }
+    },
+    {
+      "second": 2,
+      "renderFrame": 137608,
+      "quantum": 128,
+      "blockedMs": 128,
+      "frame": {
+        "start": 5992.9000000059605,
+        "end": 5992.9000000059605,
+        "chart": 1.9296701882145777,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 3.0801330000000005,
+            "performanceTime": 5986
+          },
+          "beforeCurrent": 3.120181405895692,
+          "anchor": 1.1203628117913833,
+          "offset": 0,
+          "start": 5992.9000000059605,
+          "usedStamp": {
+            "contextTime": 3.0801330000000005,
+            "performanceTime": 5986
+          },
+          "usedCurrent": 3.120181405895692,
+          "end": 5992.9000000059605,
+          "afterCurrent": 3.120181405895692,
+          "afterStamp": {
+            "contextTime": 3.0801330000000005,
+            "performanceTime": 5986
+          }
+        },
+        "stamp": {
+          "contextTime": 3.0801330000000005,
+          "performanceTime": 5986
+        }
+      },
+      "input": {
+        "start": 6124.20000000298,
+        "end": 6124.20000000298,
+        "chart": 2.0330001882026565,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 3.1902630000000003,
+            "performanceTime": 6124.100000008941
+          },
+          "beforeCurrent": 3.2304761904761903,
+          "anchor": 1.1203628117913833,
+          "offset": 0,
+          "start": 6124.20000000298,
+          "usedStamp": {
+            "contextTime": 3.1902630000000003,
+            "performanceTime": 6124.100000008941
+          },
+          "usedCurrent": 3.2304761904761903,
+          "end": 6124.20000000298,
+          "afterCurrent": 3.2304761904761903,
+          "afterStamp": {
+            "contextTime": 3.1902630000000003,
+            "performanceTime": 6124.100000008941
+          }
+        },
+        "stamp": {
+          "contextTime": 3.1902630000000003,
+          "performanceTime": 6124.100000008941
+        }
+      }
+    },
+    {
+      "second": 3,
+      "renderFrame": 181708,
+      "quantum": 128,
+      "blockedMs": 0,
+      "frame": {
+        "start": 7404.100000008941,
+        "end": 7404.100000008941,
+        "chart": 2.9225901882205365,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 4.0701529999999995,
+            "performanceTime": 7394.29999999702
+          },
+          "beforeCurrent": 4.112834467120181,
+          "anchor": 1.1203628117913833,
+          "offset": 0,
+          "start": 7404.100000008941,
+          "usedStamp": {
+            "contextTime": 4.0701529999999995,
+            "performanceTime": 7394.29999999702
+          },
+          "usedCurrent": 4.112834467120181,
+          "end": 7404.100000008941,
+          "afterCurrent": 4.112834467120181,
+          "afterStamp": {
+            "contextTime": 4.0701529999999995,
+            "performanceTime": 7394.29999999702
+          }
+        },
+        "stamp": {
+          "contextTime": 4.0701529999999995,
+          "performanceTime": 7394.29999999702
+        }
+      },
+      "input": {
+        "start": 7407.20000000298,
+        "end": 7407.29999999702,
+        "chart": 2.9249441882115965,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 4.080107,
+            "performanceTime": 7405
+          },
+          "beforeCurrent": 4.121541950113379,
+          "anchor": 1.1203628117913833,
+          "offset": 0,
+          "start": 7407.20000000298,
+          "usedStamp": {
+            "contextTime": 4.080107,
+            "performanceTime": 7405
+          },
+          "usedCurrent": 4.121541950113379,
+          "end": 7407.29999999702,
+          "afterCurrent": 4.121541950113379,
+          "afterStamp": {
+            "contextTime": 4.080107,
+            "performanceTime": 7405
+          }
+        },
+        "stamp": {
+          "contextTime": 4.080107,
+          "performanceTime": 7405
+        }
+      }
+    },
+    {
+      "second": 4,
+      "renderFrame": 225808,
+      "quantum": 128,
+      "blockedMs": 128,
+      "frame": {
+        "start": 8620.79999999702,
+        "end": 8620.79999999702,
+        "chart": 3.929540188205636,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 5.080103,
+            "performanceTime": 8614
+          },
+          "beforeCurrent": 5.12,
+          "anchor": 1.1203628117913833,
+          "offset": 0,
+          "start": 8620.79999999702,
+          "usedStamp": {
+            "contextTime": 5.080103,
+            "performanceTime": 8614
+          },
+          "usedCurrent": 5.12,
+          "end": 8620.79999999702,
+          "afterCurrent": 5.12,
+          "afterStamp": {
+            "contextTime": 5.080103,
+            "performanceTime": 8614
+          }
+        },
+        "stamp": {
+          "contextTime": 5.080103,
+          "performanceTime": 8614
+        }
+      },
+      "input": {
+        "start": 8752.40000000596,
+        "end": 8752.40000000596,
+        "chart": 4.041139188214577,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 5.1901019999999995,
+            "performanceTime": 8744
+          },
+          "beforeCurrent": 5.230294784580499,
+          "anchor": 1.1203628117913833,
+          "offset": 0,
+          "start": 8752.40000000596,
+          "usedStamp": {
+            "contextTime": 5.1901019999999995,
+            "performanceTime": 8744
+          },
+          "usedCurrent": 5.230294784580499,
+          "end": 8752.40000000596,
+          "afterCurrent": 5.230294784580499,
+          "afterStamp": {
+            "contextTime": 5.1901019999999995,
+            "performanceTime": 8744
+          }
+        },
+        "stamp": {
+          "contextTime": 5.1901019999999995,
+          "performanceTime": 8744
+        }
+      }
+    },
+    {
+      "second": 5,
+      "renderFrame": 269908,
+      "quantum": 128,
+      "blockedMs": 0,
+      "frame": {
+        "start": 9776.5,
+        "end": 9776.5,
+        "chart": 4.915267188205636,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 6.070329999999999,
+            "performanceTime": 9774.20000000298
+          },
+          "beforeCurrent": 6.112653061224489,
+          "anchor": 1.1203628117913833,
+          "offset": 0,
+          "start": 9776.5,
+          "usedStamp": {
+            "contextTime": 6.070329999999999,
+            "performanceTime": 9774.20000000298
+          },
+          "usedCurrent": 6.112653061224489,
+          "end": 9776.5,
+          "afterCurrent": 6.112653061224489,
+          "afterStamp": {
+            "contextTime": 6.070329999999999,
+            "performanceTime": 9774.20000000298
+          }
+        },
+        "stamp": {
+          "contextTime": 6.070329999999999,
+          "performanceTime": 9774.20000000298
+        }
+      },
+      "input": {
+        "start": 9784.29999999702,
+        "end": 9784.29999999702,
+        "chart": 4.923018188205636,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 6.080081,
+            "performanceTime": 9784
+          },
+          "beforeCurrent": 6.121360544217687,
+          "anchor": 1.1203628117913833,
+          "offset": 0,
+          "start": 9784.29999999702,
+          "usedStamp": {
+            "contextTime": 6.080081,
+            "performanceTime": 9784
+          },
+          "usedCurrent": 6.121360544217687,
+          "end": 9784.29999999702,
+          "afterCurrent": 6.121360544217687,
+          "afterStamp": {
+            "contextTime": 6.080081,
+            "performanceTime": 9784
+          }
+        },
+        "stamp": {
+          "contextTime": 6.080081,
+          "performanceTime": 9784
+        }
+      }
+    },
+    {
+      "second": 6,
+      "renderFrame": 314008,
+      "quantum": 128,
+      "blockedMs": 143.3999999910593,
+      "frame": {
+        "start": 11119.10000000894,
+        "end": 11119.10000000894,
+        "chart": 5.917834188217557,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 7.070097,
+            "performanceTime": 11114
+          },
+          "beforeCurrent": 7.111111111111111,
+          "anchor": 1.1203628117913833,
+          "offset": 0,
+          "start": 11119.10000000894,
+          "usedStamp": {
+            "contextTime": 7.070097,
+            "performanceTime": 11114
+          },
+          "usedCurrent": 7.111111111111111,
+          "end": 11119.10000000894,
+          "afterCurrent": 7.111111111111111,
+          "afterStamp": {
+            "contextTime": 7.070097,
+            "performanceTime": 11114
+          }
+        },
+        "stamp": {
+          "contextTime": 7.070097,
+          "performanceTime": 11114
+        }
+      },
+      "input": {
+        "start": 11267.79999999702,
+        "end": 11267.79999999702,
+        "chart": 6.043725623582766,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 7.160101,
+            "performanceTime": 11224
+          },
+          "beforeCurrent": 7.2010884353741496,
+          "anchor": 1.1203628117913833,
+          "offset": 0,
+          "start": 11267.79999999702,
+          "usedStamp": {
+            "contextTime": 7.160101,
+            "performanceTime": 11224
+          },
+          "usedCurrent": 7.2010884353741496,
+          "end": 11267.79999999702,
+          "afterCurrent": 7.2010884353741496,
+          "afterStamp": {
+            "contextTime": 7.160101,
+            "performanceTime": 11224
+          }
+        },
+        "stamp": {
+          "contextTime": 7.170168,
+          "performanceTime": 11267.90000000596
+        }
+      }
+    },
+    {
+      "second": 7,
+      "renderFrame": 358108,
+      "quantum": 128,
+      "blockedMs": 0,
+      "frame": {
+        "start": 12427,
+        "end": 12427,
+        "chart": 6.905828188202658,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 8.060091000000002,
+            "performanceTime": 12423.90000000596
+          },
+          "beforeCurrent": 8.100861678004534,
+          "anchor": 1.1203628117913833,
+          "offset": 0,
+          "start": 12427,
+          "usedStamp": {
+            "contextTime": 8.060091000000002,
+            "performanceTime": 12423.90000000596
+          },
+          "usedCurrent": 8.100861678004534,
+          "end": 12427,
+          "afterCurrent": 8.100861678004534,
+          "afterStamp": {
+            "contextTime": 8.060091000000002,
+            "performanceTime": 12423.90000000596
+          }
+        },
+        "stamp": {
+          "contextTime": 8.060091000000002,
+          "performanceTime": 12423.90000000596
+        }
+      },
+      "input": {
+        "start": 12474.90000000596,
+        "end": 12474.90000000596,
+        "chart": 6.923130188214577,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 8.080093,
+            "performanceTime": 12474.5
+          },
+          "beforeCurrent": 8.121179138321995,
+          "anchor": 1.1203628117913833,
+          "offset": 0,
+          "start": 12474.90000000596,
+          "usedStamp": {
+            "contextTime": 8.080093,
+            "performanceTime": 12474.5
+          },
+          "usedCurrent": 8.121179138321995,
+          "end": 12474.90000000596,
+          "afterCurrent": 8.121179138321995,
+          "afterStamp": {
+            "contextTime": 8.080093,
+            "performanceTime": 12474.5
+          }
+        },
+        "stamp": {
+          "contextTime": 8.080093,
+          "performanceTime": 12474.5
+        }
+      }
+    },
+    {
+      "second": 25,
+      "renderFrame": 1151908,
+      "quantum": 128,
+      "blockedMs": 0,
+      "frame": {
+        "start": 34172,
+        "end": 34172,
+        "chart": 24.93315873015873,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 26.050148999999998,
+            "performanceTime": 34124
+          },
+          "beforeCurrent": 26.090521541950114,
+          "anchor": 1.1203628117913833,
+          "offset": 0,
+          "start": 34172,
+          "usedStamp": {
+            "contextTime": 26.050148999999998,
+            "performanceTime": 34124
+          },
+          "usedCurrent": 26.090521541950114,
+          "end": 34172,
+          "afterCurrent": 26.090521541950114,
+          "afterStamp": {
+            "contextTime": 26.050148999999998,
+            "performanceTime": 34124
+          }
+        },
+        "stamp": {
+          "contextTime": 26.050148999999998,
+          "performanceTime": 34124
+        }
+      },
+      "input": {
+        "start": 34184.5,
+        "end": 34184.5,
+        "chart": 24.923200188199676,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 26.080163,
+            "performanceTime": 34184.10000000894
+          },
+          "beforeCurrent": 26.122448979591837,
+          "anchor": 1.1203628117913833,
+          "offset": 0,
+          "start": 34184.5,
+          "usedStamp": {
+            "contextTime": 26.080163,
+            "performanceTime": 34184.10000000894
+          },
+          "usedCurrent": 26.122448979591837,
+          "end": 34184.5,
+          "afterCurrent": 26.122448979591837,
+          "afterStamp": {
+            "contextTime": 26.080163,
+            "performanceTime": 34184.10000000894
+          }
+        },
+        "stamp": {
+          "contextTime": 26.080163,
+          "performanceTime": 34184.10000000894
+        }
+      }
+    },
+    {
+      "second": 288,
+      "renderFrame": 12750208,
+      "quantum": 128,
+      "blockedMs": 0,
+      "frame": {
+        "start": 320769.299999997,
+        "end": 320769.299999997,
+        "chart": 287.92810418819977,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 289.08006700000004,
+            "performanceTime": 320763.90000000596
+          },
+          "beforeCurrent": 289.1203628117914,
+          "anchor": 1.1203628117913833,
+          "offset": 0,
+          "start": 320769.299999997,
+          "usedStamp": {
+            "contextTime": 289.08006700000004,
+            "performanceTime": 320763.90000000596
+          },
+          "usedCurrent": 289.1203628117914,
+          "end": 320769.299999997,
+          "afterCurrent": 289.1203628117914,
+          "afterStamp": {
+            "contextTime": 289.08006700000004,
+            "performanceTime": 320763.90000000596
+          }
+        },
+        "stamp": {
+          "contextTime": 289.08006700000004,
+          "performanceTime": 320763.90000000596
+        }
+      },
+      "input": {
+        "start": 320777.799999997,
+        "end": 320777.799999997,
+        "chart": 287.93311918820274,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 289.09038200000003,
+            "performanceTime": 320777.700000003
+          },
+          "beforeCurrent": 289.13197278911565,
+          "anchor": 1.1203628117913833,
+          "offset": 0,
+          "start": 320777.799999997,
+          "usedStamp": {
+            "contextTime": 289.09038200000003,
+            "performanceTime": 320777.700000003
+          },
+          "usedCurrent": 289.13197278911565,
+          "end": 320777.799999997,
+          "afterCurrent": 289.13197278911565,
+          "afterStamp": {
+            "contextTime": 289.09038200000003,
+            "performanceTime": 320777.700000003
+          }
+        },
+        "stamp": {
+          "contextTime": 289.09038200000003,
+          "performanceTime": 320777.700000003
+        }
+      }
+    },
+    {
+      "second": 301,
+      "renderFrame": 13323508,
+      "quantum": 128,
+      "blockedMs": 0,
+      "frame": {
+        "start": 333786.200000003,
+        "end": 333786.200000003,
+        "chart": 300.9230481882057,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 302.08011100000004,
+            "performanceTime": 333785.90000000596
+          },
+          "beforeCurrent": 302.1206349206349,
+          "anchor": 1.1203628117913833,
+          "offset": 0,
+          "start": 333786.200000003,
+          "usedStamp": {
+            "contextTime": 302.08011100000004,
+            "performanceTime": 333785.90000000596
+          },
+          "usedCurrent": 302.1206349206349,
+          "end": 333786.200000003,
+          "afterCurrent": 302.1206349206349,
+          "afterStamp": {
+            "contextTime": 302.08011100000004,
+            "performanceTime": 333785.90000000596
+          }
+        },
+        "stamp": {
+          "contextTime": 302.08011100000004,
+          "performanceTime": 333785.90000000596
+        }
+      },
+      "input": {
+        "start": 333787.200000003,
+        "end": 333787.299999997,
+        "chart": 300.9240481882057,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 302.08011100000004,
+            "performanceTime": 333785.90000000596
+          },
+          "beforeCurrent": 302.1206349206349,
+          "anchor": 1.1203628117913833,
+          "offset": 0,
+          "start": 333787.200000003,
+          "usedStamp": {
+            "contextTime": 302.08011100000004,
+            "performanceTime": 333785.90000000596
+          },
+          "usedCurrent": 302.1206349206349,
+          "end": 333787.299999997,
+          "afterCurrent": 302.1206349206349,
+          "afterStamp": {
+            "contextTime": 302.08011100000004,
+            "performanceTime": 333785.90000000596
+          }
+        },
+        "stamp": {
+          "contextTime": 302.08011100000004,
+          "performanceTime": 333785.90000000596
+        }
+      }
+    },
+    {
+      "second": 302,
+      "renderFrame": 13450843,
+      "quantum": 128,
+      "blockedMs": 0,
+      "frame": {
+        "start": 336702.40000000596,
+        "end": 336702.5,
+        "chart": 301.92386472335613,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 304.960146,
+            "performanceTime": 336694
+          },
+          "beforeCurrent": 305.00281179138324,
+          "anchor": 304.40199546485263,
+          "offset": 301.3942141882087,
+          "start": 336702.40000000596,
+          "usedStamp": {
+            "contextTime": 304.960146,
+            "performanceTime": 336694
+          },
+          "usedCurrent": 305.00281179138324,
+          "end": 336702.5,
+          "afterCurrent": 305.00281179138324,
+          "afterStamp": {
+            "contextTime": 304.960146,
+            "performanceTime": 336694
+          }
+        },
+        "stamp": {
+          "contextTime": 304.960146,
+          "performanceTime": 336694
+        }
+      },
+      "input": {
+        "start": 336704.200000003,
+        "end": 336704.200000003,
+        "chart": 301.9255687233591,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 304.97015000000005,
+            "performanceTime": 336704
+          },
+          "beforeCurrent": 305.01151927437644,
+          "anchor": 304.40199546485263,
+          "offset": 301.3942141882087,
+          "start": 336704.200000003,
+          "usedStamp": {
+            "contextTime": 304.97015000000005,
+            "performanceTime": 336704
+          },
+          "usedCurrent": 305.01151927437644,
+          "end": 336704.200000003,
+          "afterCurrent": 305.01151927437644,
+          "afterStamp": {
+            "contextTime": 304.97015000000005,
+            "performanceTime": 336704
+          }
+        },
+        "stamp": {
+          "contextTime": 304.97015000000005,
+          "performanceTime": 336704
+        }
+      }
+    },
+    {
+      "second": 306,
+      "renderFrame": 13627243,
+      "quantum": 128,
+      "blockedMs": 0,
+      "frame": {
+        "start": 340718.5,
+        "end": 340718.5,
+        "chart": 305.9199407233501,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 308.96012200000007,
+            "performanceTime": 340713.90000000596
+          },
+          "beforeCurrent": 309.00244897959186,
+          "anchor": 304.40199546485263,
+          "offset": 301.3942141882087,
+          "start": 340718.5,
+          "usedStamp": {
+            "contextTime": 308.96012200000007,
+            "performanceTime": 340713.90000000596
+          },
+          "usedCurrent": 309.00244897959186,
+          "end": 340718.5,
+          "afterCurrent": 309.00244897959186,
+          "afterStamp": {
+            "contextTime": 308.96012200000007,
+            "performanceTime": 340713.90000000596
+          }
+        },
+        "stamp": {
+          "contextTime": 308.96012200000007,
+          "performanceTime": 340713.90000000596
+        }
+      },
+      "input": {
+        "start": 340724.10000000894,
+        "end": 340724.10000000894,
+        "chart": 305.9254617233652,
+        "clock": {
+          "beforeStamp": {
+            "contextTime": 308.97014300000006,
+            "performanceTime": 340724
+          },
+          "beforeCurrent": 309.011156462585,
+          "anchor": 304.40199546485263,
+          "offset": 301.3942141882087,
+          "start": 340724.10000000894,
+          "usedStamp": {
+            "contextTime": 308.97014300000006,
+            "performanceTime": 340724
+          },
+          "usedCurrent": 309.011156462585,
+          "end": 340724.10000000894,
+          "afterCurrent": 309.011156462585,
+          "afterStamp": {
+            "contextTime": 308.97014300000006,
+            "performanceTime": 340724
+          }
+        },
+        "stamp": {
+          "contextTime": 308.97014300000006,
+          "performanceTime": 340724
+        }
+      }
+    }
+  ]
+}
