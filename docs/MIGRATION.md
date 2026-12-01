@@ -4,8 +4,8 @@
 
 | Область | Действующий контракт |
 |---|---|
-| Android | `app.pulsewake.mobile`, origin `https://appassets.androidplatform.net`, min SDK 29, target 36. Foundation имеет код 13. Core.1 — код 14, Core.2 — код 15, версия 2.0.0-core.2. Сохранение данных установленной версии при обновлении требует совместимого сертификата. |
-| Веб | Сохранение origin, scope и пути запуска PWA. Тестируются переходы с `ritm-v22`, `ritm-v25` и `ritm-v26` на `ritm-v27`. Новые версии app/game/timing и core перечислены в sw.js. Закрытие старых клиентов даёт ожидающему worker активироваться. |
+| Android | `app.pulsewake.mobile`, origin `https://appassets.androidplatform.net`, min SDK 29, target 36. Foundation имеет код 13. Core.1 — код 14, Core.2 — код 15, Core.3 — код 16, версия 2.0.0-core.3. Сохранение данных установленной версии при обновлении требует совместимого сертификата. |
+| Веб | Сохранение origin, scope и пути запуска PWA. Тестируются переходы с `ritm-v22`, `ritm-v25`, `ritm-v26` и `ritm-v27` на `ritm-v28`. Новые версии app/game/timing и core перечислены в sw.js. Закрытие старых клиентов даёт ожидающему worker активироваться. |
 | Личные рекорды | `ritm-best-v1:<songId>:<difficulty>`. Для авторской версии используется `<id>-v2`, для варианта встроенной карты — `<id>-remix-v2`. Ранние ключи остаются доступны previousTracks. |
 | Библиотека | IndexedDB `pulsewake-played`, версия 1; stores `entries` и `audio`. Каталог, демо, поток и собственный файл различаются полем kind. |
 | Предпочтения | `pulsewake-settings`, `pulsewake-language`, `ritm-timing-offset`, `pulsewake-timing-profiles-v1`, `ritm-lobby-music`. Для рейтинга сохраняются `pulsewake-player-name` и локальный `pulsewake-ranking-key`. |

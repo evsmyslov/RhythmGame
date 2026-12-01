@@ -10,7 +10,8 @@ import { waveFile } from "../fixtures/click-track.js";
 const versions = [
   ["a412743926e4afc06691aeb01f51be1d5ffeafc1", "ritm-v22"],
   ["ec9ceb326bf281f143af28e121b4017d3c9ef37b", "ritm-v25"],
-  ["6ce437f8a78e4c72c4ffa7c25efe4ec5681dd0c3", "ritm-v26"]
+  ["6ce437f8a78e4c72c4ffa7c25efe4ec5681dd0c3", "ritm-v26"],
+  ["f0dbd30ff745a78b571c8a531434c4d6fe8f7b0a", "ritm-v27"]
 ];
 for (const [baseline, cache] of versions) {
   test("upgrade " + cache + ", keep the library, and play offline", async ({ context }) => {
@@ -39,6 +40,15 @@ async function checkUpgrade(context, baseline, cache) {
       localStorage.setItem("pulsewake-settings", '{"music":31}');
       localStorage.setItem("ritm-timing-offset", "-43");
     });
+    const hasProfiles = cache === "ritm-v27";
+    if (hasProfiles) {
+      await old.locator("#settings-button").click();
+      await old.locator("#timing-button").click();
+      await old.locator("#timing-profile").selectOption("wired");
+      await old.locator("#timing-value").fill("-19");
+      await old.locator("#timing-save").click();
+      await old.locator("#settings-dialog button.icon-button").click();
+    }
     await old.locator('#title-pane [data-tab="custom"]').click();
     await old.locator("#track-file").setInputFiles({ name: "before-upgrade.wav", mimeType: "audio/wav", buffer: waveFile(3) });
     await old.locator("#generate-button").click();
@@ -72,7 +82,13 @@ async function checkUpgrade(context, baseline, cache) {
     await current.locator("#settings-button").click();
     await expect(current.locator("#music-level")).toHaveValue("31");
     await current.locator("#timing-button").click();
-    await expect(current.locator("#timing-profile")).toHaveValue("general");
+    const profile = current.locator("#timing-profile");
+    if (hasProfiles) {
+      await expect(profile).toHaveValue("wired");
+      await expect(current.locator("#timing-value")).toHaveValue("-19");
+      await profile.selectOption("general");
+    }
+    await expect(profile).toHaveValue("general");
     await expect(current.locator("#timing-value")).toHaveValue("-43");
     await current.locator("#timing-dialog button.icon-button").click();
     await current.locator("#settings-dialog button.icon-button").click();

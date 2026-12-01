@@ -161,7 +161,7 @@ function scanAudio(buffer, difficulty, signal) {
   }
 
   return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL("./chart-worker.js?v=22", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./chart-worker.js?v=28", import.meta.url), { type: "module" });
     const cancel = () => finish(reject, signal.reason);
     function finish(settle, data) {
       worker.terminate();

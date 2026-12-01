@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { analyzeRecording, timingSections } from "../dist/pcm-analysis.js";
 import { sampleRate } from "./fixtures/click-track.js";
 import { rhythmScores, renderRhythmScore } from "./fixtures/rhythm-corpus.js";
 import { matchFrames } from "./fixtures/onset-metrics.js";
@@ -43,4 +44,33 @@ test("50 ms matching includes the boundary, rejects the next sample and never re
   assert.equal(matchFrames([1000], [990, 1040], tolerance).extra, 1);
   assert.equal(matchFrames([], [], tolerance).f1, null);
   assert.equal(matchFrames([], [1000], tolerance).f1, 0);
+});
+
+test("the production PCM analyzer recovers the annotated attacks before chart thinning", () => {
+  for (const score of rhythmScores) {
+    const { samples, onsets } = renderRhythmScore(score);
+    const analysis = analyzeRecording(samples, sampleRate);
+    if (!onsets.length) {
+      assert.equal(analysis, null);
+      continue;
+    }
+    const peaks = analysis.peaks.map(peak => Math.round(peak.time * sampleRate));
+    const matches = matchFrames(onsets.map(onset => onset.frame), peaks, sampleRate * .05);
+    assert.equal(matches.extra, 0, score.id);
+    assert.equal(matches.missed, 0, score.id);
+  }
+});
+
+test("the worker estimates both tempi and each pass keeps the original onset order", () => {
+  const { samples } = render("tempo-96-160");
+  const analysis = analyzeRecording(samples, sampleRate);
+  const expected = analysis.peaks.map(peak => peak.time);
+  const sections = Array.from(timingSections(analysis));
+  for (const [start, bpm] of [[0, 96], [12, 160]]) {
+    const { grid } = sections.find(section => section.start === start);
+    assert.ok(Math.abs(60 / grid.period - bpm) < 1);
+    assert.ok(Number.isFinite(grid.phase) && grid.score > 0);
+  }
+  sections[0].candidates.reverse();
+  assert.deepEqual(Array.from(timingSections(analysis)).flatMap(section => section.candidates.map(peak => peak.time)), expected);
 });
