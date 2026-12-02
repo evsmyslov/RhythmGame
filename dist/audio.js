@@ -152,7 +152,7 @@ async function readBytes(response, limit, tooLarge) {
   return new Blob(chunks).arrayBuffer();
 }
 
-function scanAudio(buffer, difficulty, signal) {
+function monoSamples(buffer) {
   const first = buffer.getChannelData(0);
   const second = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : first;
   const samples = new Float32Array(Math.floor(first.length / 2));
@@ -160,22 +160,91 @@ function scanAudio(buffer, difficulty, signal) {
     samples[i] = (first[frame] + first[frame + 1]) * .35 + (second[frame] + second[frame + 1]) * .15;
   }
 
-  return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL("./chart-worker.js?v=28", import.meta.url), { type: "module" });
-    const cancel = () => finish(reject, signal.reason);
-    function finish(settle, data) {
-      worker.terminate();
-      signal.removeEventListener("abort", cancel);
-      settle(data);
+  return samples;
+}
+
+// Keep one idle analysis worker for a quick difficulty change. The lookup does
+// not own the decoded AudioBuffer. In-flight calls always have exclusive workers.
+let availableWorker = null;
+let workersByBuffer = new WeakMap();
+let idleTimer;
+let generation = 0;
+function discardIdle(lease) {
+  clearTimeout(idleTimer);
+  if (availableWorker && availableWorker !== lease) availableWorker.terminate();
+  availableWorker = null;
+  workersByBuffer = new WeakMap();
+}
+function leavePage() {
+  generation++;
+  discardIdle();
+}
+globalThis.addEventListener?.("pagehide", leavePage);
+globalThis.document?.addEventListener?.("visibilitychange", () => {
+  if (document.hidden) leavePage();
+});
+
+async function scanAudio(buffer, difficulty, signal) {
+  signal.throwIfAborted();
+  const request = ++generation;
+  let worker = workersByBuffer.get(buffer);
+  discardIdle(worker);
+  try {
+    let chart;
+    if (worker) {
+      try {
+        chart = await requestChart(worker, { difficulty, reuse: true }, [], signal);
+      } catch {
+        // A discarded or failed idle worker gets one fresh analysis. An aborted
+        // generation must never restart in the background.
+        worker.terminate();
+        worker = null;
+        signal.throwIfAborted();
+      }
     }
-    worker.addEventListener("message", ({ data }) => {
-      if (data.error) finish(reject, new Error(data.error));
-      else finish(resolve, data);
-    }, { once: true });
-    worker.addEventListener("error", () => {
-      finish(reject, new Error("Не удалось запустить анализ аудио. Попробуй открыть игру в обновлённом браузере."));
-    }, { once: true });
+    if (!worker) {
+      worker = new Worker(new URL("./chart-worker.js?v=29", import.meta.url), { type: "module" });
+      const samples = monoSamples(buffer);
+      chart = await requestChart(worker, { samples, sampleRate: buffer.sampleRate / 2, difficulty, retain: true },
+        [samples.buffer], signal);
+    }
+    if (chart.notes.length && request === generation && !document.hidden) {
+      availableWorker = worker;
+      workersByBuffer.set(buffer, worker);
+      idleTimer = setTimeout(discardIdle, 90000);
+      worker = null;
+    }
+    return chart;
+  } finally {
+    worker?.terminate();
+  }
+}
+
+function requestChart(worker, message, transfers, signal) {
+  return new Promise((resolve, reject) => {
+    function settle(action, value) {
+      signal.removeEventListener("abort", cancel);
+      worker.removeEventListener("error", workerError);
+      worker.removeEventListener("messageerror", workerError);
+      worker.removeEventListener("message", receive);
+      action(value);
+    }
+    function cancel() { settle(reject, signal.reason); }
+    function workerError() {
+      settle(reject, new Error("Не удалось запустить анализ аудио. Попробуй открыть игру в обновлённом браузере."));
+    }
+    function receive({ data }) {
+      if (data.error) settle(reject, new Error(data.error));
+      else settle(resolve, data);
+    }
     signal.addEventListener("abort", cancel, { once: true });
-    worker.postMessage({ samples, sampleRate: buffer.sampleRate / 2, difficulty }, [samples.buffer]);
+    worker.addEventListener("message", receive);
+    worker.addEventListener("error", workerError);
+    worker.addEventListener("messageerror", workerError);
+    try {
+      worker.postMessage(message, transfers);
+    } catch (error) {
+      settle(reject, error);
+    }
   });
 }

@@ -14,17 +14,20 @@ const difficultySettings = {
     patterns: [[0, 2, 3, 1, 2, 0, 1, 3], [3, 2, 0, 1, 3, 1, 0, 2], [0, 1, 2, 3, 2, 1, 3, 0]] }
 };
 
+let retainedAnalysis;
 self.addEventListener("message", ({ data }) => {
   try {
-    self.postMessage(makeChart(data.samples, data.sampleRate, data.difficulty));
+    const analysis = data.reuse ? retainedAnalysis : analyzeRecording(data.samples, data.sampleRate);
+    if (data.reuse && !analysis) throw new Error("No retained analysis");
+    retainedAnalysis = data.retain || data.reuse ? analysis : null;
+    self.postMessage(makeChart(analysis, data.difficulty));
   } catch {
     self.postMessage({ error: "Не удалось построить дорожки для этого трека." });
   }
 });
 
-function makeChart(samples, sampleRate, difficulty) {
+function makeChart(analysis, difficulty) {
   const settings = difficultySettings[difficulty];
-  const analysis = analyzeRecording(samples, sampleRate);
   if (!analysis) return { notes: [], accents: [], climaxes: [] };
   const { duration, frameTime, energy, bodyEnergy, peakBody, peaks, maxStrength, bassTotal, trebleTotal } = analysis;
   const frames = energy.length;
