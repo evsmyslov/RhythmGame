@@ -1,0 +1,1519 @@
+{
+  "sampleRate": 16000,
+  "toleranceFrames": 800,
+  "developmentDrummers": [
+    "drummer1",
+    "drummer3",
+    "drummer5"
+  ],
+  "tuning": [
+    {
+      "radiusMs": 0,
+      "ratio": 0,
+      "macroF1": 0.44438831177578214,
+      "strongRecall": 0.9966555183946488
+    },
+    {
+      "radiusMs": 60,
+      "ratio": 0.25,
+      "macroF1": 0.48222538822260824,
+      "strongRecall": 0.9946488294314382
+    },
+    {
+      "radiusMs": 100,
+      "ratio": 0.25,
+      "macroF1": 0.4893578157630277,
+      "strongRecall": 0.9866220735785953
+    },
+    {
+      "radiusMs": 180,
+      "ratio": 0.25,
+      "macroF1": 0.4965723446866673,
+      "strongRecall": 0.9324414715719064
+    },
+    {
+      "radiusMs": 300,
+      "ratio": 0.25,
+      "macroF1": 0.503051066649916,
+      "strongRecall": 0.9043478260869565
+    },
+    {
+      "radiusMs": 60,
+      "ratio": 0.5,
+      "macroF1": 0.528096838672391,
+      "strongRecall": 0.9939799331103679
+    },
+    {
+      "radiusMs": 100,
+      "ratio": 0.5,
+      "macroF1": 0.5295245628164849,
+      "strongRecall": 0.9785953177257525
+    },
+    {
+      "radiusMs": 180,
+      "ratio": 0.5,
+      "macroF1": 0.5120531018427469,
+      "strongRecall": 0.8702341137123746
+    },
+    {
+      "radiusMs": 300,
+      "ratio": 0.5,
+      "macroF1": 0.4939291029779394,
+      "strongRecall": 0.820066889632107
+    },
+    {
+      "radiusMs": 60,
+      "ratio": 0.75,
+      "macroF1": 0.566221583048564,
+      "strongRecall": 0.9866220735785953
+    },
+    {
+      "radiusMs": 100,
+      "ratio": 0.75,
+      "macroF1": 0.5429098369740298,
+      "strongRecall": 0.9591973244147157
+    },
+    {
+      "radiusMs": 180,
+      "ratio": 0.75,
+      "macroF1": 0.4770305967353831,
+      "strongRecall": 0.7866220735785954
+    },
+    {
+      "radiusMs": 300,
+      "ratio": 0.75,
+      "macroF1": 0.40534411961089234,
+      "strongRecall": 0.6983277591973244
+    },
+    {
+      "radiusMs": 60,
+      "ratio": 1,
+      "macroF1": 0.5859561366997749,
+      "strongRecall": 0.979933110367893
+    },
+    {
+      "radiusMs": 100,
+      "ratio": 1,
+      "macroF1": 0.5265063551961908,
+      "strongRecall": 0.9431438127090301
+    },
+    {
+      "radiusMs": 180,
+      "ratio": 1,
+      "macroF1": 0.40172525453319774,
+      "strongRecall": 0.7110367892976589
+    },
+    {
+      "radiusMs": 300,
+      "ratio": 1,
+      "macroF1": 0.2903937182693747,
+      "strongRecall": 0.5719063545150501
+    }
+  ],
+  "chosen": {
+    "radiusMs": 60,
+    "ratio": 1
+  },
+  "result": {
+    "train": {
+      "before": {
+        "tracks": 15,
+        "hit": 16546,
+        "extra": 40533,
+        "missed": 625,
+        "f1": 0.4456835016835017,
+        "macroF1": 0.44438831177578214,
+        "strongHits": null,
+        "strongCount": null,
+        "strongRecall": null
+      },
+      "after": {
+        "tracks": 15,
+        "hit": 12664,
+        "extra": 12607,
+        "missed": 4507,
+        "f1": 0.5967673530936337,
+        "macroF1": 0.5859561366997749,
+        "strongHits": null,
+        "strongCount": null,
+        "strongRecall": null
+      },
+      "rows": [
+        {
+          "id": "musicnet/2506",
+          "before": {
+            "hit": 789,
+            "extra": 2429,
+            "missed": 59,
+            "f1": 0.3880964092474176,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 600,
+            "extra": 858,
+            "missed": 248,
+            "f1": 0.5203816131830009,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/2156",
+          "before": {
+            "hit": 973,
+            "extra": 2561,
+            "missed": 22,
+            "f1": 0.42967542503863987,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 758,
+            "extra": 748,
+            "missed": 237,
+            "f1": 0.6061575369852059,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/2283",
+          "before": {
+            "hit": 1161,
+            "extra": 2274,
+            "missed": 25,
+            "f1": 0.5024886388227656,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 932,
+            "extra": 644,
+            "missed": 254,
+            "f1": 0.6748732802317161,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/2167",
+          "before": {
+            "hit": 1696,
+            "extra": 2138,
+            "missed": 27,
+            "f1": 0.6104012956631276,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 1268,
+            "extra": 291,
+            "missed": 455,
+            "f1": 0.7726995734308348,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/2320",
+          "before": {
+            "hit": 845,
+            "extra": 3160,
+            "missed": 26,
+            "f1": 0.3465955701394586,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 686,
+            "extra": 1097,
+            "missed": 185,
+            "f1": 0.5169555388093444,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/2118",
+          "before": {
+            "hit": 982,
+            "extra": 3404,
+            "missed": 18,
+            "f1": 0.3646490902339398,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 776,
+            "extra": 1036,
+            "missed": 224,
+            "f1": 0.5519203413940256,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/2080",
+          "before": {
+            "hit": 1241,
+            "extra": 2208,
+            "missed": 106,
+            "f1": 0.5175145954962469,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 956,
+            "extra": 903,
+            "missed": 391,
+            "f1": 0.5963817841547099,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/2342",
+          "before": {
+            "hit": 1658,
+            "extra": 1710,
+            "missed": 76,
+            "f1": 0.6499411995295963,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 1231,
+            "extra": 331,
+            "missed": 503,
+            "f1": 0.7469660194174758,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/2507",
+          "before": {
+            "hit": 1119,
+            "extra": 2547,
+            "missed": 38,
+            "f1": 0.46402653949823763,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 848,
+            "extra": 821,
+            "missed": 309,
+            "f1": 0.6001415428167021,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/2285",
+          "before": {
+            "hit": 1490,
+            "extra": 2372,
+            "missed": 64,
+            "f1": 0.5502215657311669,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 1168,
+            "extra": 652,
+            "missed": 386,
+            "f1": 0.6923532898636633,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/2432",
+          "before": {
+            "hit": 1097,
+            "extra": 2158,
+            "missed": 76,
+            "f1": 0.495483288166215,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 778,
+            "extra": 732,
+            "missed": 395,
+            "f1": 0.5799478196049198,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/2572",
+          "before": {
+            "hit": 1330,
+            "extra": 2434,
+            "missed": 25,
+            "f1": 0.5196327407696816,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 962,
+            "extra": 681,
+            "missed": 393,
+            "f1": 0.6417611741160774,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/2284",
+          "before": {
+            "hit": 496,
+            "extra": 4261,
+            "missed": 4,
+            "f1": 0.18870077991249762,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 405,
+            "extra": 1413,
+            "missed": 95,
+            "f1": 0.34943917169974115,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/2415",
+          "before": {
+            "hit": 596,
+            "extra": 3474,
+            "missed": 19,
+            "f1": 0.2544290288153682,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 474,
+            "extra": 1347,
+            "missed": 141,
+            "f1": 0.3891625615763547,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/1835",
+          "before": {
+            "hit": 1073,
+            "extra": 3403,
+            "missed": 40,
+            "f1": 0.38396850957237433,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 822,
+            "extra": 1053,
+            "missed": 291,
+            "f1": 0.5502008032128514,
+            "strongHits": null,
+            "strongCount": null
+          }
+        }
+      ]
+    },
+    "previouslyEvaluated": {
+      "before": {
+        "tracks": 5,
+        "hit": 3093,
+        "extra": 9221,
+        "missed": 197,
+        "f1": 0.3964368110740836,
+        "macroF1": 0.4064161814185643,
+        "strongHits": null,
+        "strongCount": null,
+        "strongRecall": null
+      },
+      "after": {
+        "tracks": 5,
+        "hit": 2452,
+        "extra": 3609,
+        "missed": 838,
+        "f1": 0.5244358892097102,
+        "macroF1": 0.5336625872890602,
+        "strongHits": null,
+        "strongCount": null,
+        "strongRecall": null
+      },
+      "rows": [
+        {
+          "id": "musicnet/1819",
+          "before": {
+            "hit": 400,
+            "extra": 2158,
+            "missed": 22,
+            "f1": 0.2684563758389262,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 328,
+            "extra": 933,
+            "missed": 94,
+            "f1": 0.3897801544860368,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/2106",
+          "before": {
+            "hit": 812,
+            "extra": 2833,
+            "missed": 69,
+            "f1": 0.3588157313300928,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 615,
+            "extra": 1229,
+            "missed": 266,
+            "f1": 0.45137614678899085,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/2382",
+          "before": {
+            "hit": 750,
+            "extra": 960,
+            "missed": 69,
+            "f1": 0.5931198102016607,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 571,
+            "extra": 363,
+            "missed": 248,
+            "f1": 0.6514546491728466,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/2416",
+          "before": {
+            "hit": 530,
+            "extra": 1570,
+            "missed": 31,
+            "f1": 0.3983464862833521,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 429,
+            "extra": 597,
+            "missed": 132,
+            "f1": 0.5406427221172023,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/2628",
+          "before": {
+            "hit": 601,
+            "extra": 1700,
+            "missed": 6,
+            "f1": 0.41334250343878953,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 509,
+            "extra": 487,
+            "missed": 98,
+            "f1": 0.6350592638802246,
+            "strongHits": null,
+            "strongCount": null
+          }
+        }
+      ]
+    },
+    "drumTrain": {
+      "before": {
+        "tracks": 12,
+        "hit": 8919,
+        "extra": 7749,
+        "missed": 1190,
+        "f1": 0.6661687268924823,
+        "macroF1": 0.6504277246224968,
+        "strongHits": 1490,
+        "strongCount": 1495,
+        "strongRecall": 0.9966555183946488
+      },
+      "after": {
+        "tracks": 12,
+        "hit": 7555,
+        "extra": 1546,
+        "missed": 2554,
+        "f1": 0.786569495054659,
+        "macroF1": 0.7734440028308788,
+        "strongHits": 1465,
+        "strongCount": 1495,
+        "strongRecall": 0.979933110367893
+      },
+      "rows": [
+        {
+          "id": "drummer1/eval_session/1",
+          "before": {
+            "hit": 168,
+            "extra": 91,
+            "missed": 87,
+            "f1": 0.6536964980544747,
+            "strongHits": 30,
+            "strongCount": 30
+          },
+          "after": {
+            "hit": 145,
+            "extra": 33,
+            "missed": 110,
+            "f1": 0.6697459584295612,
+            "strongHits": 30,
+            "strongCount": 30
+          }
+        },
+        {
+          "id": "drummer5/eval_session/2",
+          "before": {
+            "hit": 174,
+            "extra": 126,
+            "missed": 67,
+            "f1": 0.6432532347504621,
+            "strongHits": 21,
+            "strongCount": 21
+          },
+          "after": {
+            "hit": 149,
+            "extra": 24,
+            "missed": 92,
+            "f1": 0.7198067632850241,
+            "strongHits": 21,
+            "strongCount": 21
+          }
+        },
+        {
+          "id": "drummer1/eval_session/3",
+          "before": {
+            "hit": 194,
+            "extra": 134,
+            "missed": 77,
+            "f1": 0.6477462437395659,
+            "strongHits": 11,
+            "strongCount": 11
+          },
+          "after": {
+            "hit": 185,
+            "extra": 77,
+            "missed": 86,
+            "f1": 0.6941838649155723,
+            "strongHits": 11,
+            "strongCount": 11
+          }
+        },
+        {
+          "id": "drummer5/eval_session/4",
+          "before": {
+            "hit": 169,
+            "extra": 100,
+            "missed": 16,
+            "f1": 0.7444933920704846,
+            "strongHits": 23,
+            "strongCount": 23
+          },
+          "after": {
+            "hit": 167,
+            "extra": 28,
+            "missed": 18,
+            "f1": 0.8789473684210526,
+            "strongHits": 23,
+            "strongCount": 23
+          }
+        },
+        {
+          "id": "drummer5/eval_session/6",
+          "before": {
+            "hit": 164,
+            "extra": 259,
+            "missed": 14,
+            "f1": 0.5457570715474209,
+            "strongHits": 14,
+            "strongCount": 14
+          },
+          "after": {
+            "hit": 155,
+            "extra": 62,
+            "missed": 23,
+            "f1": 0.7848101265822784,
+            "strongHits": 14,
+            "strongCount": 14
+          }
+        },
+        {
+          "id": "drummer3/session1/11",
+          "before": {
+            "hit": 97,
+            "extra": 167,
+            "missed": 14,
+            "f1": 0.5173333333333333,
+            "strongHits": 32,
+            "strongCount": 32
+          },
+          "after": {
+            "hit": 90,
+            "extra": 51,
+            "missed": 21,
+            "f1": 0.7142857142857143,
+            "strongHits": 31,
+            "strongCount": 32
+          }
+        },
+        {
+          "id": "drummer1/session1/28",
+          "before": {
+            "hit": 1808,
+            "extra": 1816,
+            "missed": 71,
+            "f1": 0.6570961293839723,
+            "strongHits": 165,
+            "strongCount": 165
+          },
+          "after": {
+            "hit": 1479,
+            "extra": 115,
+            "missed": 400,
+            "f1": 0.8517132162395623,
+            "strongHits": 158,
+            "strongCount": 165
+          }
+        },
+        {
+          "id": "drummer5/session1/12",
+          "before": {
+            "hit": 1808,
+            "extra": 2093,
+            "missed": 56,
+            "f1": 0.6272333044232438,
+            "strongHits": 346,
+            "strongCount": 346
+          },
+          "after": {
+            "hit": 1451,
+            "extra": 476,
+            "missed": 413,
+            "f1": 0.7654972302822475,
+            "strongHits": 336,
+            "strongCount": 346
+          }
+        },
+        {
+          "id": "drummer5/session1/7",
+          "before": {
+            "hit": 2095,
+            "extra": 1321,
+            "missed": 280,
+            "f1": 0.7235365221896045,
+            "strongHits": 386,
+            "strongCount": 389
+          },
+          "after": {
+            "hit": 1691,
+            "extra": 295,
+            "missed": 684,
+            "f1": 0.7755102040816326,
+            "strongHits": 381,
+            "strongCount": 389
+          }
+        },
+        {
+          "id": "drummer1/session1/4",
+          "before": {
+            "hit": 579,
+            "extra": 519,
+            "missed": 38,
+            "f1": 0.6752186588921283,
+            "strongHits": 107,
+            "strongCount": 109
+          },
+          "after": {
+            "hit": 505,
+            "extra": 50,
+            "missed": 112,
+            "f1": 0.8617747440273038,
+            "strongHits": 107,
+            "strongCount": 109
+          }
+        },
+        {
+          "id": "drummer1/session2/35",
+          "before": {
+            "hit": 743,
+            "extra": 473,
+            "missed": 65,
+            "f1": 0.7341897233201581,
+            "strongHits": 223,
+            "strongCount": 223
+          },
+          "after": {
+            "hit": 720,
+            "extra": 131,
+            "missed": 88,
+            "f1": 0.8679927667269439,
+            "strongHits": 223,
+            "strongCount": 223
+          }
+        },
+        {
+          "id": "drummer5/session2/4",
+          "before": {
+            "hit": 920,
+            "extra": 650,
+            "missed": 405,
+            "f1": 0.6355785837651122,
+            "strongHits": 132,
+            "strongCount": 132
+          },
+          "after": {
+            "hit": 818,
+            "extra": 204,
+            "missed": 507,
+            "f1": 0.6970600766936514,
+            "strongHits": 130,
+            "strongCount": 132
+          }
+        }
+      ]
+    },
+    "drumTest": {
+      "before": {
+        "tracks": 8,
+        "hit": 1685,
+        "extra": 1535,
+        "missed": 249,
+        "f1": 0.653861078773768,
+        "macroF1": 0.6590929367982553,
+        "strongHits": 689,
+        "strongCount": 696,
+        "strongRecall": 0.9899425287356322
+      },
+      "after": {
+        "tracks": 8,
+        "hit": 1578,
+        "extra": 623,
+        "missed": 356,
+        "f1": 0.7632406287787182,
+        "macroF1": 0.7664289996339895,
+        "strongHits": 680,
+        "strongCount": 696,
+        "strongRecall": 0.9770114942528736
+      },
+      "rows": [
+        {
+          "id": "drummer8/eval_session/5",
+          "before": {
+            "hit": 223,
+            "extra": 121,
+            "missed": 7,
+            "f1": 0.7770034843205574,
+            "strongHits": 96,
+            "strongCount": 97
+          },
+          "after": {
+            "hit": 223,
+            "extra": 65,
+            "missed": 7,
+            "f1": 0.861003861003861,
+            "strongHits": 96,
+            "strongCount": 97
+          }
+        },
+        {
+          "id": "drummer7/eval_session/10",
+          "before": {
+            "hit": 178,
+            "extra": 207,
+            "missed": 22,
+            "f1": 0.6085470085470085,
+            "strongHits": 50,
+            "strongCount": 51
+          },
+          "after": {
+            "hit": 160,
+            "extra": 59,
+            "missed": 40,
+            "f1": 0.7637231503579952,
+            "strongHits": 50,
+            "strongCount": 51
+          }
+        },
+        {
+          "id": "drummer7/session3/133",
+          "before": {
+            "hit": 326,
+            "extra": 335,
+            "missed": 38,
+            "f1": 0.6360975609756098,
+            "strongHits": 117,
+            "strongCount": 119
+          },
+          "after": {
+            "hit": 286,
+            "extra": 98,
+            "missed": 78,
+            "f1": 0.7647058823529411,
+            "strongHits": 116,
+            "strongCount": 119
+          }
+        },
+        {
+          "id": "drummer7/session1/16",
+          "before": {
+            "hit": 242,
+            "extra": 154,
+            "missed": 61,
+            "f1": 0.6924177396280401,
+            "strongHits": 89,
+            "strongCount": 90
+          },
+          "after": {
+            "hit": 223,
+            "extra": 55,
+            "missed": 80,
+            "f1": 0.7676419965576592,
+            "strongHits": 88,
+            "strongCount": 90
+          }
+        },
+        {
+          "id": "drummer8/eval_session/7",
+          "before": {
+            "hit": 119,
+            "extra": 102,
+            "missed": 7,
+            "f1": 0.6858789625360231,
+            "strongHits": 62,
+            "strongCount": 63
+          },
+          "after": {
+            "hit": 119,
+            "extra": 42,
+            "missed": 7,
+            "f1": 0.8292682926829268,
+            "strongHits": 62,
+            "strongCount": 63
+          }
+        },
+        {
+          "id": "drummer7/session2/53",
+          "before": {
+            "hit": 161,
+            "extra": 189,
+            "missed": 10,
+            "f1": 0.6180422264875239,
+            "strongHits": 65,
+            "strongCount": 66
+          },
+          "after": {
+            "hit": 146,
+            "extra": 96,
+            "missed": 25,
+            "f1": 0.7070217917675545,
+            "strongHits": 62,
+            "strongCount": 66
+          }
+        },
+        {
+          "id": "drummer9/session1/24",
+          "before": {
+            "hit": 267,
+            "extra": 323,
+            "missed": 26,
+            "f1": 0.6047565118912798,
+            "strongHits": 146,
+            "strongCount": 146
+          },
+          "after": {
+            "hit": 258,
+            "extra": 161,
+            "missed": 35,
+            "f1": 0.7247191011235955,
+            "strongHits": 142,
+            "strongCount": 146
+          }
+        },
+        {
+          "id": "drummer7/session2/112",
+          "before": {
+            "hit": 169,
+            "extra": 104,
+            "missed": 78,
+            "f1": 0.65,
+            "strongHits": 64,
+            "strongCount": 64
+          },
+          "after": {
+            "hit": 163,
+            "extra": 47,
+            "missed": 84,
+            "f1": 0.7133479212253829,
+            "strongHits": 64,
+            "strongCount": 64
+          }
+        }
+      ]
+    },
+    "newWorks": {
+      "before": {
+        "tracks": 6,
+        "hit": 7968,
+        "extra": 17691,
+        "missed": 327,
+        "f1": 0.4693408729457501,
+        "macroF1": 0.46718189385967945,
+        "strongHits": null,
+        "strongCount": null,
+        "strongRecall": null
+      },
+      "after": {
+        "tracks": 6,
+        "hit": 6162,
+        "extra": 5946,
+        "missed": 2133,
+        "f1": 0.6040288192912807,
+        "macroF1": 0.6013113805728681,
+        "strongHits": null,
+        "strongCount": null,
+        "strongRecall": null
+      },
+      "rows": [
+        {
+          "id": "musicnet/2420",
+          "before": {
+            "hit": 1375,
+            "extra": 2690,
+            "missed": 59,
+            "f1": 0.5000909256228405,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 1065,
+            "extra": 817,
+            "missed": 369,
+            "f1": 0.6423401688781665,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/2083",
+          "before": {
+            "hit": 1197,
+            "extra": 2386,
+            "missed": 93,
+            "f1": 0.49127847321978246,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 946,
+            "extra": 951,
+            "missed": 344,
+            "f1": 0.5936617508628804,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/1932",
+          "before": {
+            "hit": 1262,
+            "extra": 2848,
+            "missed": 61,
+            "f1": 0.46456837842812443,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 970,
+            "extra": 1010,
+            "missed": 353,
+            "f1": 0.587344838026037,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/1728",
+          "before": {
+            "hit": 1217,
+            "extra": 3030,
+            "missed": 52,
+            "f1": 0.4412617839013778,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 985,
+            "extra": 1017,
+            "missed": 284,
+            "f1": 0.6022623051054723,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/1828",
+          "before": {
+            "hit": 1054,
+            "extra": 3421,
+            "missed": 25,
+            "f1": 0.3795462729564278,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 838,
+            "extra": 1249,
+            "missed": 241,
+            "f1": 0.5293746051800379,
+            "strongHits": null,
+            "strongCount": null
+          }
+        },
+        {
+          "id": "musicnet/2131",
+          "before": {
+            "hit": 1863,
+            "extra": 3316,
+            "missed": 37,
+            "f1": 0.5263455290295239,
+            "strongHits": null,
+            "strongCount": null
+          },
+          "after": {
+            "hit": 1358,
+            "extra": 902,
+            "missed": 542,
+            "f1": 0.6528846153846154,
+            "strongHits": null,
+            "strongCount": null
+          }
+        }
+      ]
+    },
+    "synthetic": {
+      "before": {
+        "tracks": 8,
+        "hit": 137,
+        "extra": 0,
+        "missed": 0,
+        "f1": 1,
+        "macroF1": 1,
+        "strongHits": 35,
+        "strongCount": 35,
+        "strongRecall": 1
+      },
+      "after": {
+        "tracks": 8,
+        "hit": 137,
+        "extra": 0,
+        "missed": 0,
+        "f1": 1,
+        "macroF1": 1,
+        "strongHits": 35,
+        "strongCount": 35,
+        "strongRecall": 1
+      },
+      "rows": [
+        {
+          "id": "straight-76",
+          "before": {
+            "hit": 16,
+            "extra": 0,
+            "missed": 0,
+            "f1": 1,
+            "strongHits": 4,
+            "strongCount": 4
+          },
+          "after": {
+            "hit": 16,
+            "extra": 0,
+            "missed": 0,
+            "f1": 1,
+            "strongHits": 4,
+            "strongCount": 4
+          }
+        },
+        {
+          "id": "straight-196",
+          "before": {
+            "hit": 16,
+            "extra": 0,
+            "missed": 0,
+            "f1": 1,
+            "strongHits": 4,
+            "strongCount": 4
+          },
+          "after": {
+            "hit": 16,
+            "extra": 0,
+            "missed": 0,
+            "f1": 1,
+            "strongHits": 4,
+            "strongCount": 4
+          }
+        },
+        {
+          "id": "syncopated-120",
+          "before": {
+            "hit": 20,
+            "extra": 0,
+            "missed": 0,
+            "f1": 1,
+            "strongHits": 4,
+            "strongCount": 4
+          },
+          "after": {
+            "hit": 20,
+            "extra": 0,
+            "missed": 0,
+            "f1": 1,
+            "strongHits": 4,
+            "strongCount": 4
+          }
+        },
+        {
+          "id": "rests-102",
+          "before": {
+            "hit": 13,
+            "extra": 0,
+            "missed": 0,
+            "f1": 1,
+            "strongHits": 3,
+            "strongCount": 3
+          },
+          "after": {
+            "hit": 13,
+            "extra": 0,
+            "missed": 0,
+            "f1": 1,
+            "strongHits": 3,
+            "strongCount": 3
+          }
+        },
+        {
+          "id": "tempo-96-160",
+          "before": {
+            "hit": 32,
+            "extra": 0,
+            "missed": 0,
+            "f1": 1,
+            "strongHits": 8,
+            "strongCount": 8
+          },
+          "after": {
+            "hit": 32,
+            "extra": 0,
+            "missed": 0,
+            "f1": 1,
+            "strongHits": 8,
+            "strongCount": 8
+          }
+        },
+        {
+          "id": "half-time-160",
+          "before": {
+            "hit": 8,
+            "extra": 0,
+            "missed": 0,
+            "f1": 1,
+            "strongHits": 4,
+            "strongCount": 4
+          },
+          "after": {
+            "hit": 8,
+            "extra": 0,
+            "missed": 0,
+            "f1": 1,
+            "strongHits": 4,
+            "strongCount": 4
+          }
+        },
+        {
+          "id": "double-time-80",
+          "before": {
+            "hit": 32,
+            "extra": 0,
+            "missed": 0,
+            "f1": 1,
+            "strongHits": 8,
+            "strongCount": 8
+          },
+          "after": {
+            "hit": 32,
+            "extra": 0,
+            "missed": 0,
+            "f1": 1,
+            "strongHits": 8,
+            "strongCount": 8
+          }
+        },
+        {
+          "id": "silence",
+          "before": {
+            "hit": 0,
+            "extra": 0,
+            "missed": 0,
+            "f1": null,
+            "strongHits": 0,
+            "strongCount": 0
+          },
+          "after": {
+            "hit": 0,
+            "extra": 0,
+            "missed": 0,
+            "f1": null,
+            "strongHits": 0,
+            "strongCount": 0
+          }
+        }
+      ]
+    }
+  },
+  "doublets": [
+    {
+      "gapMs": 30,
+      "secondGain": 0.25,
+      "beforeHits": 2,
+      "afterHits": 1
+    },
+    {
+      "gapMs": 30,
+      "secondGain": 0.6,
+      "beforeHits": 2,
+      "afterHits": 1
+    },
+    {
+      "gapMs": 30,
+      "secondGain": 1,
+      "beforeHits": 2,
+      "afterHits": 1
+    },
+    {
+      "gapMs": 40,
+      "secondGain": 0.25,
+      "beforeHits": 2,
+      "afterHits": 1
+    },
+    {
+      "gapMs": 40,
+      "secondGain": 0.6,
+      "beforeHits": 2,
+      "afterHits": 1
+    },
+    {
+      "gapMs": 40,
+      "secondGain": 1,
+      "beforeHits": 2,
+      "afterHits": 1
+    },
+    {
+      "gapMs": 50,
+      "secondGain": 0.25,
+      "beforeHits": 2,
+      "afterHits": 1
+    },
+    {
+      "gapMs": 50,
+      "secondGain": 0.6,
+      "beforeHits": 2,
+      "afterHits": 1
+    },
+    {
+      "gapMs": 50,
+      "secondGain": 1,
+      "beforeHits": 2,
+      "afterHits": 1
+    },
+    {
+      "gapMs": 55,
+      "secondGain": 0.25,
+      "beforeHits": 2,
+      "afterHits": 1
+    },
+    {
+      "gapMs": 55,
+      "secondGain": 0.6,
+      "beforeHits": 2,
+      "afterHits": 1
+    },
+    {
+      "gapMs": 55,
+      "secondGain": 1,
+      "beforeHits": 2,
+      "afterHits": 1
+    },
+    {
+      "gapMs": 60,
+      "secondGain": 0.25,
+      "beforeHits": 2,
+      "afterHits": 1
+    },
+    {
+      "gapMs": 60,
+      "secondGain": 0.6,
+      "beforeHits": 2,
+      "afterHits": 1
+    },
+    {
+      "gapMs": 60,
+      "secondGain": 1,
+      "beforeHits": 2,
+      "afterHits": 1
+    },
+    {
+      "gapMs": 65,
+      "secondGain": 0.25,
+      "beforeHits": 2,
+      "afterHits": 1
+    },
+    {
+      "gapMs": 65,
+      "secondGain": 0.6,
+      "beforeHits": 2,
+      "afterHits": 1
+    },
+    {
+      "gapMs": 65,
+      "secondGain": 1,
+      "beforeHits": 2,
+      "afterHits": 1
+    },
+    {
+      "gapMs": 70,
+      "secondGain": 0.25,
+      "beforeHits": 2,
+      "afterHits": 2
+    },
+    {
+      "gapMs": 70,
+      "secondGain": 0.6,
+      "beforeHits": 2,
+      "afterHits": 2
+    },
+    {
+      "gapMs": 70,
+      "secondGain": 1,
+      "beforeHits": 2,
+      "afterHits": 2
+    },
+    {
+      "gapMs": 80,
+      "secondGain": 0.25,
+      "beforeHits": 2,
+      "afterHits": 2
+    },
+    {
+      "gapMs": 80,
+      "secondGain": 0.6,
+      "beforeHits": 2,
+      "afterHits": 2
+    },
+    {
+      "gapMs": 80,
+      "secondGain": 1,
+      "beforeHits": 2,
+      "afterHits": 2
+    },
+    {
+      "gapMs": 100,
+      "secondGain": 0.25,
+      "beforeHits": 2,
+      "afterHits": 2
+    },
+    {
+      "gapMs": 100,
+      "secondGain": 0.6,
+      "beforeHits": 2,
+      "afterHits": 2
+    },
+    {
+      "gapMs": 100,
+      "secondGain": 1,
+      "beforeHits": 2,
+      "afterHits": 2
+    },
+    {
+      "gapMs": 120,
+      "secondGain": 0.25,
+      "beforeHits": 2,
+      "afterHits": 2
+    },
+    {
+      "gapMs": 120,
+      "secondGain": 0.6,
+      "beforeHits": 2,
+      "afterHits": 2
+    },
+    {
+      "gapMs": 120,
+      "secondGain": 1,
+      "beforeHits": 2,
+      "afterHits": 2
+    },
+    {
+      "gapMs": 150,
+      "secondGain": 0.25,
+      "beforeHits": 2,
+      "afterHits": 2
+    },
+    {
+      "gapMs": 150,
+      "secondGain": 0.6,
+      "beforeHits": 2,
+      "afterHits": 2
+    },
+    {
+      "gapMs": 150,
+      "secondGain": 1,
+      "beforeHits": 2,
+      "afterHits": 2
+    },
+    {
+      "gapMs": 200,
+      "secondGain": 0.25,
+      "beforeHits": 2,
+      "afterHits": 2
+    },
+    {
+      "gapMs": 200,
+      "secondGain": 0.6,
+      "beforeHits": 2,
+      "afterHits": 2
+    },
+    {
+      "gapMs": 200,
+      "secondGain": 1,
+      "beforeHits": 2,
+      "afterHits": 2
+    }
+  ]
+}

@@ -54,13 +54,13 @@ def group_onsets(source_frames, pcm_frames):
     return groups, outside
 
 
-def prepare(directory, metadata_file, output, fetch):
+def prepare(directory, metadata_file, output, fetch, manifest):
     obtain(metadata_file, METADATA_SHA256, METADATA_URL, fetch)
     with metadata_file.open() as source:
         metadata = {row["id"]: row for row in csv.DictReader(source)}
     output.mkdir(parents=True, exist_ok=True)
     tracks = []
-    with MANIFEST.open() as selection:
+    with manifest.open() as selection:
         for selected in csv.DictReader(selection):
             ident, split = selected["id"], selected["split"]
             metadata_row = metadata[ident]
@@ -98,5 +98,6 @@ if __name__ == "__main__":
     parser.add_argument("metadata", type=Path, help="Official musicnet_metadata.csv")
     parser.add_argument("output", type=Path)
     parser.add_argument("--fetch", action="store_true", help="Fetch only missing pinned originals, then verify all hashes")
+    parser.add_argument("--manifest", type=Path, default=MANIFEST, help="Pinned selection of recording and label hashes")
     args = parser.parse_args()
-    prepare(args.directory, args.metadata, args.output, args.fetch)
+    prepare(args.directory, args.metadata, args.output, args.fetch, args.manifest)
