@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulsewake · Инспектор карт</title>
+<style>
+:root { color-scheme: dark; font: 16px/1.5 Inter, system-ui, sans-serif; background: #10151c; color: #edf2f8; }
+* { box-sizing: border-box; }
+body { margin: auto; max-width: 1120px; padding: clamp(16px,4vw,48px); }
+header { border-bottom: 1px solid #374453; margin-bottom: 24px; }
+h1 { font-size: clamp(26px,4vw,42px); line-height: 1.12; margin: 0 0 24px; }
+label, dt, th { color: #b0c0cf; font-size: .85rem; }
+label { display: grid; gap: 5px; }
+.controls, nav, dl { display: flex; align-items: end; flex-wrap: wrap; gap: 14px; }
+select, button { color: inherit; background: #1a2531; border: 1px solid #506175; border-radius: 5px; font: inherit; padding: 7px 12px; }
+select { max-width: 100%; }
+td button { white-space: nowrap; }
+button:not(:disabled), select { cursor: pointer; }
+:focus-visible { outline: 2px solid #82dfbd; outline-offset: 2px; }
+:disabled { opacity: .45; }
+dl { align-items: start; gap: 12px 34px; margin: 20px 0 12px; }
+dd { font-variant-numeric: tabular-nums; margin: 2px 0 0; }
+figure { margin: 0; }
+canvas { display: block; width: 100%; height: 318px; background: #141d27; border: 1px solid #374453; border-radius: 7px; }
+figcaption, #summary { color: #c8d4e0; font-size: .9rem; margin: 7px 0 12px; }
+nav { align-items: center; margin: 14px 0; }
+h2 { font-size: 1.15rem; margin: 20px 0 6px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 5px; text-align: left; border-bottom: 1px solid #34404e; }
+@media(max-width: 560px) { body { padding: 15px; } .controls > :first-child { flex-basis: 100%; } }
+</style>
+<header><h1>Pulsewake · Инспектор карт</h1></header>
+<main>
+<div class="controls">
+  <label>Запись<select id="track"></select></label>
+  <label>Сложность<select id="level"></select></label>
+  <label>Секция<select id="section"></select></label>
+</div>
+<dl>
+  <div><dt>Локальный темп</dt><dd id="bpm"></dd></div>
+  <div><dt>Оценка сетки</dt><dd id="score"></dd></div>
+  <div><dt>Средняя энергия / пик</dt><dd id="energy"></dd></div>
+  <div><dt>Отбор секции</dt><dd id="decision"></dd></div>
+</dl>
+<figure><canvas aria-label="Сетка долей, атаки, пики и жесты по четырём дорожкам"></canvas>
+<figcaption>Вертикальные линии показывают четверти разметки и пунктирную сетку игры. Длинные штрихи в строке атак отмечают сильные удары.</figcaption></figure>
+<p id="summary" aria-live="polite"></p>
+<nav aria-label="Навигация по времени"><button id="prev">← Раньше</button><button id="next">Позже →</button></nav>
+<h2>Контакты траекторий</h2>
+<p id="empty">Контактов на карте нет.</p>
+<table hidden id="conflicts"><thead><tr><th>Время</th><th>Контакт</th><th>Полосы и жесты</th></tr></thead><tbody></tbody></table>
+</main>
+<script id="data" type="application/json"><!--REPORT-DATA--></script>
+<script>
+const { sampleRate, tracks } = JSON.parse(document.querySelector("#data").textContent);
+const byId = id => document.getElementById(id);
+const trackSelect = byId("track"), level = byId("level"), section = byId("section");
+const canvas = document.querySelector("canvas");
+const fmt = (n, digits = 2) => n.toLocaleString("ru-RU", { maximumFractionDigits: digits, minimumFractionDigits: digits });
+const contactNames = { cross: "Пересечение", touch: "Касание", coincident: "Общий отрезок" };
+const reasons = { "no-peaks": "Нет пиков", "low-energy": "Низкая энергия" };
+let track, map, windows;
+function chooseTrack() {
+  track = tracks[Number(trackSelect.value)];
+  const previous = Number(level.value || 3);
+  level.replaceChildren(...track.maps.map((_, i) => new Option(track.maps.length === 1 ? "Контроль" : (i + 1) + "★", i + 1)));
+  level.value = String(Math.min(previous, track.maps.length));
+  windows = track.sections.length ? track.sections : Array.from({ length: Math.ceil(track.duration / 4) }, (_, i) =>
+    ({ start: i * 4, end: Math.min(track.duration, i * 4 + 4), skip: track.maps.length === 1 ? "control" : "no-peaks" }));
+  section.replaceChildren(...windows.map((w, i) => new Option(fmt(w.start, 1) + " – " + fmt(w.end, 1) + " с", i)));
+  chooseLevel();
+}
+function chooseLevel() {
+  map = track.maps[Number(level.value) - 1];
+  const body = document.querySelector("tbody");
+  body.replaceChildren();
+  for (const contact of map.contacts) {
+    const row = body.insertRow();
+    const jump = document.createElement("button");
+    jump.textContent = fmt(contact.time, 3) + " с";
+    jump.addEventListener("click", () => {
+      const i = windows.findIndex(w => w.end > contact.time);
+      section.value = String(i < 0 ? windows.length - 1 : i);
+      draw();
+    });
+    row.insertCell().append(jump);
+    row.insertCell().textContent = contactNames[contact.kind] + (contact.end == null ? "" : " до " + fmt(contact.end, 3) + " с");
+    row.insertCell().textContent = "x = " + fmt(contact.lane) + " (0–3), №" + (contact.first + 1) + " / №" + (contact.second + 1);
+  }
+  byId("conflicts").hidden = !map.contacts.length;
+  byId("empty").hidden = Boolean(map.contacts.length);
+  draw();
+}
+function draw() {
+  const index = Number(section.value);
+  const w = windows[index];
+  byId("prev").disabled = index === 0;
+  byId("next").disabled = index === windows.length - 1;
+  byId("bpm").textContent = w.bpm == null ? "—" : fmt(w.bpm) + " BPM";
+  byId("score").textContent = w.gridScore == null ? "—" : fmt(w.gridScore, 3);
+  byId("energy").textContent = w.intensity == null ? "—" : fmt(w.intensity, 5);
+  byId("decision").textContent = w.skip === "control" ? "Фикстура" : (reasons[w.skip] || "Допущена");
+  const width = canvas.clientWidth, height = canvas.clientHeight;
+  const scale = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(scale, scale);
+  const left = 61, right = width - 16;
+  const x = t => left + (t - w.start) / (w.end - w.start) * (right - left);
+  const laneY = lane => 132 + lane * 43;
+  const visible = t => w.start <= t && t < w.end;
+  function line(x1, y1, x2, y2, color, weight = 1) {
+    ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = weight;
+    ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+  ctx.font = "12px system-ui"; ctx.fillStyle = "#c8d4e0"; ctx.textBaseline = "middle";
+  ctx.fillText("Атаки", 8, 44); ctx.fillText("Пики", 8, 75);
+  for (let lane = 0; lane < 4; lane++) {
+    ctx.fillText("L" + lane, 8, laneY(lane));
+    line(left, laneY(lane), right, laneY(lane), "#3f5164");
+  }
+  ctx.textBaseline = "alphabetic"; ctx.fillText(fmt(w.start, 2) + " с", left, 301);
+  ctx.textAlign = "right"; ctx.fillText(fmt(w.end, 2) + " с", right, 301);
+  ctx.save(); ctx.beginPath(); ctx.rect(left - 3, 8, right - left + 6, 272); ctx.clip();
+  for (const frame of track.beats) {
+    const time = frame / sampleRate;
+    if (visible(time)) line(x(time), 20, x(time), 274, "#475574");
+  }
+  ctx.setLineDash([3, 5]);
+  for (const frame of track.gridFrames) {
+    const time = frame / sampleRate;
+    if (visible(time)) line(x(time), 12, x(time), 274, "#69c9e1", 1.4);
+  }
+  ctx.setLineDash([]);
+  const marks = (frames, y, amplitude, color) => {
+    let count = 0;
+    for (const frame of frames) {
+      const time = frame / sampleRate;
+      if (!visible(time)) continue;
+      line(x(time), y - amplitude, x(time), y + amplitude, color, 2);
+      count++;
+    }
+    return count;
+  };
+  const attacks = marks(track.truth, 44, 5, "#e8c072");
+  marks(track.accents, 44, 11, "#ffdc94");
+  const peaks = marks(track.peaks, 75, 6, "#af9bfa");
+  let heads = 0;
+  for (const note of map.notes) {
+    const path = note.path || [note];
+    if (path.at(-1).time < w.start || note.time >= w.end) continue;
+    for (let i = 1; i < path.length; i++) {
+      line(x(path[i-1].time), laneY(path[i-1].lane), x(path[i].time), laneY(path[i].lane), "#8edec2", 3);
+    }
+    if (!visible(note.time)) continue;
+    heads++;
+    ctx.beginPath(); ctx.fillStyle = "#8edec2"; ctx.arc(x(note.time), laneY(note.lane), 4.5, 0, Math.PI*2); ctx.fill();
+  }
+  for (const hit of map.contacts) {
+    if (!visible(hit.time)) continue;
+    const cx = x(hit.time), cy = laneY(hit.lane);
+    line(cx - 5, cy - 5, cx + 5, cy + 5, "#ff8585", 3); line(cx - 5, cy + 5, cx + 5, cy - 5, "#ff8585", 3);
+  }
+  ctx.restore();
+  byId("summary").textContent = "В секции · атак " + attacks + " · пиков " + peaks + " · голов по полосам " + heads +
+    ". На всей карте · позиций " + map.positions + " · голов " + map.notes.length + " · контактов " + map.contacts.length + ".";
+}
+trackSelect.replaceChildren(...tracks.map((t, i) => new Option(t.id, i)));
+trackSelect.onchange = chooseTrack; level.onchange = chooseLevel; section.onchange = draw;
+for (const [id, delta] of [["prev", -1], ["next", 1]]) {
+  byId(id).onclick = () => { section.value = String(Number(section.value) + delta); draw(); };
+}
+chooseTrack();
+new ResizeObserver(draw).observe(canvas);
+</script>
+</html>
