@@ -1,0 +1,32 @@
+--- a/dist/pcm-analysis.js
++++ b/dist/pcm-analysis.js
+@@ -98,5 +98,5 @@
+     while (cursor < peaks.length && peaks[cursor].time < end) candidates.push(peaks[cursor++]);
+     const intensity = relativeMeanEnergy(analysis, section, end);
+-    const skip = !candidates.length ? "no-peaks" : intensity < .015 ? "low-energy" : null;
++    const skip = !candidates.length ? "no-peaks" : null;
+     if (skip) {
+       yield { start: section, end, candidates, intensity, grid: null, skip };
+@@ -106,5 +106,22 @@
+     while (contextEnd < peaks.length && peaks[contextEnd].time < end + 4) contextEnd++;
+     const grid = estimateBeatGrid(peaks.slice(contextStart, contextEnd), frameTime);
++    if (intensity < .015 && !hasSparsePulse(candidates, grid, analysis.maxStrength)) {
++      yield { start: section, end, candidates, intensity, grid: null, skip: "low-energy" };
++      continue;
++    }
+     yield { start: section, end, candidates, intensity, grid, skip: null };
+   }
++}
++
++// Experiment for Core.3. Strong, meter-aligned onsets may survive the section energy floor.
++function hasSparsePulse(candidates, grid, maxStrength) {
++  if (!grid || grid.score < .65) return false;
++  let supporting = 0;
++  for (const peak of candidates) {
++    if (peak.strength < maxStrength * .15) continue;
++    const cycles = Math.round((peak.time - grid.phase) / grid.period);
++    const distance = Math.abs(peak.time - (grid.phase + cycles * grid.period));
++    if (distance <= .050 && ++supporting === 2) return true;
++  }
++  return false;
+ }
