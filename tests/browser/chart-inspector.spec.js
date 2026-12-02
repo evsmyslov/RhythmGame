@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 
 test("offline chart inspector explains skipped pulses, follows tempo changes and locates an interior crossing", async ({ page, context }, info) => {
   const output = info.outputPath("inspector.html");
@@ -34,6 +35,32 @@ test("offline chart inspector explains skipped pulses, follows tempo changes and
   await page.locator("#track").selectOption({ label: "silence" });
   await expect(page.locator("#summary")).toContainText("атак 0 · пиков 0 · голов по полосам 0");
   await expect(page.locator("#conflicts")).toBeHidden();
+  await page.locator("#track").selectOption({ label: "musicnet/1819 · 0–8 с" });
+  await expect(page.locator("#provenance")).toContainText("Soni Ventorum Wind Quintet");
+  await expect(page.locator("#section option")).toHaveCount(2);
+  await expect(page.locator("#summary")).toContainText("В отрывке");
   expect(requests).toEqual([]);
+  expect(await page.pageErrors()).toEqual([]);
+});
+
+test("missing musical references stay unscored in CSV and in the offline inspector", async ({ page }, info) => {
+  const directory = info.outputPath("musicnet-control");
+  await mkdir(directory, { recursive: true });
+  // A silent miniature with one score label exposes both absent references and an actual missed onset.
+  const track = { id: "musicnet/control", title: "Тест", source: "Тестовая фикстура", split: "test",
+    pcm: "test.f32le", frames: 48000, onsetFrames: [16000], accentFrames: null, beatFrames: null };
+  await writeFile(join(directory, track.pcm), Buffer.alloc(track.frames * 4));
+  await writeFile(join(directory, "index.json"), JSON.stringify({ corpus: "musicnet", sampleRate: 16000, tracks: [track] }));
+  const csv = execFileSync(process.execPath, ["scripts/measure-rhythm.js", directory, "--summary-csv"], { encoding: "utf8" });
+  const [header, values] = csv.trimEnd().split("\n").map(line => line.split(","));
+  const row = Object.fromEntries(header.map((key, i) => [key, values[i]]));
+  expect(row).toMatchObject({ peak_hits: "0", peak_missed: "1", grid_hits: "", grid_extra: "", grid_missed: "",
+    strong_ref: "", strong_peak_hits: "", strong_head3_hits: "" });
+  const output = info.outputPath("musicnet.html");
+  execFileSync(process.execPath, ["scripts/inspect-chart.js", output, directory]);
+  await page.setContent(await readFile(output, "utf8"));
+  await expect(page.locator("#provenance")).toContainText("Тестовая фикстура");
+  await expect(page.locator("#provenance")).toContainText("разметки нет");
+  await expect(page.locator("#summary")).toContainText("атак 1 · пиков 0");
   expect(await page.pageErrors()).toEqual([]);
 });

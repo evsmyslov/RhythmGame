@@ -16,6 +16,7 @@ select, button { color: inherit; background: #1a2531; border: 1px solid #506175;
 select { max-width: 100%; }
 td button { white-space: nowrap; }
 button:not(:disabled), select { cursor: pointer; }
+a { color: #90dbc8; }
 :focus-visible { outline: 2px solid #82dfbd; outline-offset: 2px; }
 :disabled { opacity: .45; }
 dl { align-items: start; gap: 12px 34px; margin: 20px 0 12px; }
@@ -36,6 +37,7 @@ th, td { padding: 7px 5px; text-align: left; border-bottom: 1px solid #34404e; }
   <label>Сложность<select id="level"></select></label>
   <label>Секция<select id="section"></select></label>
 </div>
+<p hidden id="provenance"></p>
 <dl>
   <div><dt>Локальный темп</dt><dd id="bpm"></dd></div>
   <div><dt>Оценка сетки</dt><dd id="score"></dd></div>
@@ -62,6 +64,18 @@ const reasons = { "no-peaks": "Нет пиков", "low-energy": "Низкая �
 let track, map, windows;
 function chooseTrack() {
   track = tracks[Number(trackSelect.value)];
+  const provenance = byId("provenance");
+  provenance.hidden = !track.corpus;
+  provenance.replaceChildren();
+  if (track.corpus) {
+    const source = document.createElement("a");
+    const isScore = track.corpus === "musicnet";
+    source.textContent = isScore ? "MusicNet" : "Groove MIDI Dataset";
+    source.href = isScore ? "https://zenodo.org/records/5120004" : "https://magenta.withgoogle.com/datasets/groove";
+    provenance.append(source, track.excerptOf ? " · первые " + track.duration + " с полной записи " + fmt(track.excerptOf, 1) + " с" : "", isScore ? " · " + track.title + " · " + track.source +
+      ". Разметка MusicNet: J. Thickstun, Z. Harchaoui, S. Kakade. Размечены начала нот. Для силы акцентов и непрерывной сетки четвертей разметки нет." :
+      " · Google LLC, CC BY 4.0. MIDI и WAV приведены к временной шкале анализа.");
+  }
   const previous = Number(level.value || 3);
   level.replaceChildren(...track.maps.map((_, i) => new Option(track.maps.length === 1 ? "Контроль" : (i + 1) + "★", i + 1)));
   level.value = String(Math.min(previous, track.maps.length));
@@ -123,7 +137,7 @@ function draw() {
   ctx.textBaseline = "alphabetic"; ctx.fillText(fmt(w.start, 2) + " с", left, 301);
   ctx.textAlign = "right"; ctx.fillText(fmt(w.end, 2) + " с", right, 301);
   ctx.save(); ctx.beginPath(); ctx.rect(left - 3, 8, right - left + 6, 272); ctx.clip();
-  for (const frame of track.beats) {
+  for (const frame of track.beats || []) {
     const time = frame / sampleRate;
     if (visible(time)) line(x(time), 20, x(time), 274, "#475574");
   }
@@ -144,7 +158,7 @@ function draw() {
     return count;
   };
   const attacks = marks(track.truth, 44, 5, "#e8c072");
-  marks(track.accents, 44, 11, "#ffdc94");
+  marks(track.accents || [], 44, 11, "#ffdc94");
   const peaks = marks(track.peaks, 75, 6, "#af9bfa");
   let heads = 0;
   for (const note of map.notes) {
@@ -164,9 +178,9 @@ function draw() {
   }
   ctx.restore();
   byId("summary").textContent = "В секции · атак " + attacks + " · пиков " + peaks + " · голов по полосам " + heads +
-    ". На всей карте · позиций " + map.positions + " · голов " + map.notes.length + " · контактов " + map.contacts.length + ".";
+    (track.excerptOf ? ". В отрывке · позиций " : ". На всей карте · позиций ") + map.positions + " · голов " + map.notes.length + " · контактов " + map.contacts.length + ".";
 }
-trackSelect.replaceChildren(...tracks.map((t, i) => new Option(t.id, i)));
+trackSelect.replaceChildren(...tracks.map((t, i) => new Option(t.excerptOf ? t.id + " · 0–" + t.duration + " с" : t.id, i)));
 trackSelect.onchange = chooseTrack; level.onchange = chooseLevel; section.onchange = draw;
 for (const [id, delta] of [["prev", -1], ["next", 1]]) {
   byId(id).onclick = () => { section.value = String(Number(section.value) + delta); draw(); };

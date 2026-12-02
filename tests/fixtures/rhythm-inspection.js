@@ -9,13 +9,26 @@ export async function* annotatedRecordings(directory) {
     const index = JSON.parse(await readFile(join(directory, "index.json"), "utf8"));
     if (index.sampleRate !== sampleRate) throw new Error("Unexpected corpus sample rate");
     for (const track of index.tracks) {
-      if (!Number.isSafeInteger(track.quarterUs) || track.quarterUs <= 0) {
-        throw new Error("Invalid MIDI quarter-note duration for " + track.id);
-      }
       const bytes = await readFile(join(directory, track.pcm));
       if (bytes.length !== track.frames * 4) throw new Error("PCM length mismatch for " + track.id);
       const samples = new Float32Array(track.frames);
       for (let i = 0; i < samples.length; i++) samples[i] = bytes.readFloatLE(i * 4);
+      if (index.corpus === "musicnet") {
+        if (!Array.isArray(track.onsetFrames) || track.accentFrames !== null || track.beatFrames !== null) {
+          throw new Error("Expected MusicNet score onsets with unannotated accents and beat times");
+        }
+        for (const [i, frame] of track.onsetFrames.entries()) {
+          if (!Number.isSafeInteger(frame) || frame < 0 || frame >= track.frames || (i && frame <= track.onsetFrames[i - 1])) {
+            throw new Error("Unordered or out-of-range MusicNet onset in " + track.id);
+          }
+        }
+        yield { id: track.id, samples, truth: track.onsetFrames, accents: null, beats: null,
+          corpus: "musicnet", title: track.title, source: track.source, split: track.split };
+        continue;
+      }
+      if (!Number.isSafeInteger(track.quarterUs) || track.quarterUs <= 0) {
+        throw new Error("Invalid MIDI quarter-note duration for " + track.id);
+      }
       const truth = track.attacks.map(([frame]) => frame);
       const accents = track.attacks.filter(([, velocity]) => velocity >= 100).map(([frame]) => frame);
       const beats = [];
@@ -24,7 +37,7 @@ export async function* annotatedRecordings(directory) {
         if (frame >= track.frames) break;
         beats.push(frame);
       }
-      yield { id: track.id, samples, truth, accents, beats };
+      yield { id: track.id, samples, truth, accents, beats, corpus: "groove" };
     }
   } else {
     for (const score of rhythmScores) {

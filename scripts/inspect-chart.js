@@ -6,8 +6,10 @@ import { inspectChart } from "../tests/fixtures/chart-contacts.js";
 import { crossing } from "../tests/fixtures/slide-segments.js";
 import { laneAt } from "../dist/game-field.js";
 
-const [output, directory] = process.argv.slice(2);
-if (!output) throw new Error("Usage: node scripts/inspect-chart.js OUTPUT.html [GROOVE_PCM_DIRECTORY]");
+const [output, directory, mode] = process.argv.slice(2);
+const excerpt = mode === "--musicnet-example";
+if (!output || (mode && !excerpt)) throw new Error("Usage: node scripts/inspect-chart.js OUTPUT [PCM_DIRECTORY [--musicnet-example]]");
+const exampleFile = new URL("../tests/fixtures/musicnet-1819-opening.json", import.meta.url);
 const generate = await chartHandler();
 function gestures(notes) {
   const { contacts } = inspectChart(notes);
@@ -19,16 +21,33 @@ function gestures(notes) {
 }
 
 const tracks = [];
-for await (const { id, samples, truth, accents, beats } of annotatedRecordings(directory)) {
+for await (const { id, samples, truth, accents, beats, corpus, title, source } of annotatedRecordings(directory)) {
+  if (excerpt && id !== "musicnet/1819") continue;
+  const fullDuration = samples.length / sampleRate;
+  const duration = excerpt ? 8 : fullDuration;
   const maps = [];
   for (let difficulty = 1; difficulty <= 5; difficulty++) {
-    maps.push(gestures(generate(samples, sampleRate, difficulty).notes));
+    const { notes } = generate(samples, sampleRate, difficulty);
+    const map = gestures(excerpt ? notes.filter(note => note.time < duration) : notes);
+    if (excerpt) map.contacts = map.contacts.filter(contact => contact.time < duration);
+    maps.push(map);
   }
-  tracks.push({ id, duration: samples.length / sampleRate, truth, accents, beats,
-    ...inspectSignal(samples), maps });
+  const { peaks, sections, gridFrames } = inspectSignal(samples);
+  const windowFrames = frames => excerpt && frames ? frames.filter(frame => frame < duration * sampleRate) : frames;
+  tracks.push({ id, duration, excerptOf: excerpt ? fullDuration : undefined, corpus, title, source,
+    truth: windowFrames(truth), accents: windowFrames(accents), beats: windowFrames(beats),
+    peaks: windowFrames(peaks), gridFrames: windowFrames(gridFrames),
+    sections: excerpt ? sections.filter(section => section.start < duration) : sections, maps });
+  if (excerpt) break;
 }
-tracks.push({ id: "PW-022 · контроль пересечения", duration: 4, truth: [], accents: [], beats: [],
-  peaks: [], sections: [], gridFrames: [], maps: [gestures(crossing)] });
-const template = await readFile(new URL("./chart-inspector.html", import.meta.url), "utf8");
-const data = JSON.stringify({ sampleRate, tracks }).replaceAll("<", "\\u003c");
-await writeFile(output, template.replace("<!--REPORT-DATA-->", () => data));
+if (excerpt) {
+  if (!tracks.length) throw new Error("Missing MusicNet 1819 in the supplied corpus");
+  await writeFile(output, JSON.stringify(tracks[0], null, 2) + "\n");
+} else {
+  if (!directory) tracks.push(JSON.parse(await readFile(exampleFile, "utf8")));
+  tracks.push({ id: "PW-022 · контроль пересечения", duration: 4, truth: [], accents: [], beats: [],
+    peaks: [], sections: [], gridFrames: [], maps: [gestures(crossing)] });
+  const template = await readFile(new URL("./chart-inspector.html", import.meta.url), "utf8");
+  const data = JSON.stringify({ sampleRate, tracks }).replaceAll("<", "\\u003c");
+  await writeFile(output, template.replace("<!--REPORT-DATA-->", () => data));
+}
