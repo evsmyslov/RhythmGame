@@ -57,11 +57,11 @@ jobs:
           export PULSEWAKE_STORE_PASS="$(openssl rand -hex 24)"
           keytool -genkeypair -alias pulsewake -dname "CN=Pulsewake QA" -keyalg RSA -keysize 2048 -validity 30 \
             -keystore "$PULSEWAKE_KEYSTORE" -storepass:env PULSEWAKE_STORE_PASS -keypass:env PULSEWAKE_STORE_PASS
-          bash android/build.sh Pulsewake-2.0.0-slice.3.apk
-          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c 4 Pulsewake-2.0.0-slice.3.apk
-          python3 scripts/verify-apk.py Pulsewake-2.0.0-slice.3.apk
+          bash android/build.sh Pulsewake-2.0.0-slice.4.apk
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c 4 Pulsewake-2.0.0-slice.4.apk
+          python3 scripts/verify-apk.py Pulsewake-2.0.0-slice.4.apk
       - uses: actions/upload-artifact@v7
         with:
           archive: false
-          path: Pulsewake-2.0.0-slice.3.apk
+          path: Pulsewake-2.0.0-slice.4.apk
           retention-days: 30

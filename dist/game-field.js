@@ -324,6 +324,14 @@ export class GameField {
       this.drawCelebration(now);
     }
     this.drawTargets(now, musicPlaying);
+    if (musicPlaying && slide) {
+      const path = slide.note.path;
+      const next = path[slide.checkpoint];
+      if (next && next.time <= time + approach) {
+        const direction = Math.sign(next.lane - path[slide.checkpoint - 1].lane);
+        if (direction) this.drawSlideDestination(next.lane, direction);
+      }
+    }
 
     ctx.save();
     ctx.beginPath();
@@ -444,6 +452,45 @@ export class GameField {
         ctx.globalAlpha = 1;
       }
     }
+  }
+
+  // Pin the arrow above the requested receptor. Upcoming note heads are drawn over it.
+  drawSlideDestination(lane, direction) {
+    const ctx = this.ctx;
+    const size = clamp(this.targetRadius * .26, 8, 14);
+    ctx.save();
+    ctx.translate(this.x(lane), this.strike - this.targetRadius * .58);
+    ctx.scale(direction * size, size);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-.30, -.32);
+    ctx.lineTo(-1.10, -.32);
+    ctx.lineTo(-1.28, -.51);
+    ctx.lineTo(-1.28, -1.64);
+    ctx.lineTo(-1.10, -1.83);
+    ctx.lineTo(1.10, -1.83);
+    ctx.lineTo(1.28, -1.64);
+    ctx.lineTo(1.28, -.51);
+    ctx.lineTo(1.10, -.32);
+    ctx.lineTo(.30, -.32);
+    ctx.closePath();
+    ctx.fillStyle = "#151827";
+    ctx.fill();
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 1.5 / size;
+    ctx.strokeStyle = "#fff3cf";
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-.66, -1.07);
+    ctx.lineTo(.64, -1.07);
+    ctx.moveTo(.22, -1.48);
+    ctx.lineTo(.64, -1.07);
+    ctx.lineTo(.22, -.66);
+    ctx.lineCap = "round";
+    ctx.lineWidth = .23;
+    ctx.stroke();
+    ctx.restore();
   }
 
   drawSlide(note, time, active, highlighted, charged = false, ribbonOnly = false) {
