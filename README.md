@@ -16,19 +16,21 @@ Serve `dist/` with a static HTTP server. GitHub Pages serves the contents on `gh
 
 ## Android
 
-Phase 2 build 2.0.0-core.4 uses versionCode 17 and package `app.pulsewake.mobile`. An in-place update from a compatible beta requires the matching signing identity. CI signs each test APK with a temporary QA key for installation on a clean test device. Requires Android 10 or later. To build, install a JDK, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME`, `PULSEWAKE_KEYSTORE` (keystore containing the alias `pulsewake`) and `PULSEWAKE_STORE_PASS`, then run:
+The first results-screen build, 2.0.0-slice.1, uses versionCode 18 and package `app.pulsewake.mobile`. An in-place update from a compatible beta requires the matching signing identity. CI signs each test APK with a temporary QA key for installation on a clean test device. Requires Android 10 or later. To build, install a JDK, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME`, `PULSEWAKE_KEYSTORE` (keystore containing the alias `pulsewake`) and `PULSEWAKE_STORE_PASS`, then run:
 
 ```sh
-bash android/build.sh Pulsewake-2.0.0-core.4.apk
+bash android/build.sh Pulsewake-2.0.0-slice.1.apk
 ```
 
-Core.4 reuses the analysis of the current recording when retrying at another difficulty. It keeps one idle analysis worker for up to 90 seconds while the page is visible.
+Slice.1 shows the completed track, difficulty, personal best and replay together. Built-in tracks use their album art. Players can open Diagnostics for the optional input log and frame timings.
+
+Since Core.4 the game reuses the analysis of the current recording when retrying at another difficulty. It keeps one idle analysis worker for up to 90 seconds while the page is visible.
 
 Choose General, Speaker, Wired headphones or Bluetooth in Settings → Calibration and save the offset for that output. The General profile inherits the existing offset.
 
 Enable “Measure frame and input timing” in Settings to compare the first and final thirds of a run on pause or in the results. Each value shows the mean WebView animation callback interval and percentage over 12.5 ms during playback. The Input timing log on pause and results exposes up to 64 recent presses as local CSV, including DOM delivery times and the accepted chart position. For a physical Android run, follow the [device scenarios and CSV export instructions](docs/TESTING.md#pw-010-тест-core1-на-физическом-android).
 
-For signing on another machine, use `bash android/build.sh --unsigned Pulsewake-2.0.0-core.4-unsigned.apk` and sign the aligned output with the release key.
+For signing on another machine, use `bash android/build.sh --unsigned Pulsewake-2.0.0-slice.1-unsigned.apk` and sign the aligned output with the release key.
 
 ## Scores
 

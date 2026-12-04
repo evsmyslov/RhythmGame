@@ -408,10 +408,6 @@ svg { width: 1.1em; height: 1.1em; flex: none; vertical-align: middle; fill: non
 .overlay-content .record-line { color: #c8f5e1; font-size: .88rem; font-weight: 750; }
 .overlay-content .record-improved { color: #ddff87; }
 .overlay-content .text-button { margin-top: 8px; }
-.result-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 14px 0 8px; }
-.result-metrics div { border-radius: 8px; border: 1px solid #523866; padding: 7px 3px; background: #291a3b; }
-.result-metrics dt { font-size: .72rem; color: #d3bde4; }
-.result-metrics dd { font-weight: 800; font-size: .96rem; margin: 2px 0 0; }
 .overlay-content .ready-hint { color: #e0ccef; font-size: .81rem; margin-top: -7px; }
 .hint-touch { display: none; }
 @media (pointer: coarse) {
@@ -750,7 +746,7 @@ body[data-menu]:not(.playing-view) :focus-visible { outline-color: #ffbf69; }
 .health-hud.critical .health-orb { filter:hue-rotate(174deg); }
 .run-failed .stage-overlay { background:rgba(3,6,14,.45); animation:defeat-dim .18s ease-out both; }
 .run-failed #results-screen { width:min(90%,340px); padding:clamp(10px,2.5vh,19px) 19px; background:#171a21f2; border:1px solid #777e845e; border-radius:12px; animation:defeat-enter .19s ease-out both; }
-.run-failed #results-screen .overlay-icon,.run-failed .result-metrics { display:none; }
+.run-failed :is(#result-track, #result-level, .result-metrics) { display:none; }
 .run-failed #results-screen h1 { font-size:clamp(1.35rem,4.5vh,1.9rem); }
 .run-failed #results-screen p { margin:5px 0 10px; color:#d4d9de; }
 .run-failed .stage-overlay { padding-block: max(44px,var(--safe-top)) max(7px,var(--safe-bottom)); }
@@ -799,3 +795,50 @@ body.editing-url #setup .track-controls { display:block; }
 @media (pointer:coarse) { .video-backdrop.light-effects :is(.stage-light,.stage-shade,.stage-bloom) { display:none; } }
 
 #input-timing-data { display: block; width: 100%; margin-top: .5rem; font: .8rem monospace; user-select: text; }
+
+/* The completed run uses the cover and accent of its track. */
+.game-layout:not(.run-failed) #results-screen {
+  width: min(100%, 540px);
+  min-width: 0;
+  margin-block: auto;
+  padding: clamp(14px, 3.1vh, 26px) clamp(14px, 3.4vw, 30px);
+  text-align: start;
+  border: 1px solid #56515f;
+  border-inline-start: 4px solid var(--track-accent, #a6f3db);
+  border-radius: 12px;
+  background: #1b1922f7;
+}
+.game-layout:not(.run-failed):has(#results-screen:not([hidden])) .game-toolbar :is(.scorebar, .health-hud, .progress, #pause-button) { visibility: hidden; }
+.result-heading { display: flex; align-items: center; gap: 12px; }
+.result-heading img { flex: none; object-fit: cover; border-radius: 4px; width: 48px; height: 48px; }
+.result-heading > div { flex: 1; min-width: 0; }
+.result-heading h1 { font: 650 .78rem/1.3 Manrope, sans-serif; letter-spacing: 0; margin: 0; color: #d4cfd8; }
+#result-track { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: clamp(1.15rem, 3vw, 1.65rem); line-height: 1.16; }
+#result-level { flex: 0 1 auto; max-width: 40%; font-size: .78rem; font-weight: 750; color: #e6dfcb; text-align: end; }
+.result-metrics {
+  display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
+  align-items: end; gap: 10px; margin: 12px 0 6px; padding-top: 10px; border-top: 1px solid #4a4652;
+}
+.result-metrics dt { font-size: .78rem; color: #d4cfd8; }
+.result-metrics dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; font-size: clamp(1.25rem, 3.5vw, 1.8rem); line-height: 1.16; }
+.result-points dd { font: italic 800 clamp(2.15rem, 6vw, 3.5rem)/1 "Barlow Condensed", Manrope, sans-serif; color: #fff1dc; }
+.game-layout:not(.run-failed) #results-screen p { margin: 3px 0; }
+#results-screen #result-hits { font-size: .8rem; color: #c7c1ce; }
+.result-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.result-actions button { flex: 1 1 135px; width: auto; min-height: 44px; margin: 0; }
+.game-layout:not(.run-failed) #replay-button { background: #ffc276; color: #24190c; border: 0; border-radius: 7px; box-shadow: none; }
+#result-back { border-radius: 7px; background: #312f3a; border: 1px solid #65616f; color: #f6f2f8; }
+#results-screen #result-board { min-height: 44px; margin: 0; padding-inline: 0; }
+.result-diagnostics { font-size: .8rem; color: #cac5d1; }
+.result-diagnostics summary { width: fit-content; padding-block: 12px; cursor: pointer; }
+#results-screen .result-diagnostics p { font-size: .8rem; }
+.run-failed .result-heading { justify-content: center; }
+.run-failed .result-heading h1 { color: inherit; font-weight: 800; }
+@media (max-height: 460px) and (orientation: landscape) {
+  .game-layout:not(.run-failed) #results-screen { padding-block: 10px; }
+  .result-heading img { width: 36px; height: 36px; }
+  .result-metrics { margin-top: 7px; padding-top: 5px; }
+  .result-points dd { font-size: 2.3rem; }
+  .result-actions { margin-top: 6px; }
+  .game-layout:not(.run-failed) #results-screen:has(#result-board:not([hidden])) .result-diagnostics { display: inline-block; margin-inline-start: 20px; }
+}

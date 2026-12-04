@@ -154,6 +154,8 @@ test("stream slide survives buffering, background interruption and two-beat resu
   await page.evaluate(() => { testSample.state = "ended"; });
   await expect(page.locator("#results-screen")).toBeVisible();
   expect(await page.evaluate(() => [testGame.phase, testGame.run.score, testGame.run.misses])).toEqual(["finished", 4522, 0]);
+  await expect(page.locator("#result-frames-input")).toBeHidden();
+  await page.locator("#result-diagnostics summary").click();
   await page.locator("#result-frames-input").click();
   await expect(page.locator("#input-timing-summary")).toContainText("n=7");
   expect(await page.pageErrors()).toEqual([]);

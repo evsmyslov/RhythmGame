@@ -1,6 +1,6 @@
-const currentCache = "ritm-v29";
+const currentCache = "ritm-v30";
 const files = [
-  "./", "./index.html", "./styles.css?v=26", "./app.js?v=29", "./audio.js?v=29", "./sound.js?v=22", "./game.js?v=29", "./core/run-state.js?v=1", "./core/stream-clock.js?v=2", "./core/input-timing.js?v=1", "./core/audio-clock.js?v=1",
+  "./", "./index.html", "./styles.css?v=30", "./app.js?v=30", "./audio.js?v=29", "./sound.js?v=22", "./game.js?v=30", "./core/run-state.js?v=1", "./core/stream-clock.js?v=2", "./core/input-timing.js?v=1", "./core/audio-clock.js?v=1",
   "./played-tracks.js?v=29", "./chart-spacing.js?v=22", "./settings.js?v=22", "./provider-import.js?v=22", "./mp3-export.js?v=22", "./mp3-worker.js?v=22", "./vendor/lamejs/lame.min.js",
   "./beat-start.js?v=22", "./assets/video-timing.json", "./assets/live-room.webp", "./assets/barlow-condensed-extrabold-italic.ttf",
   "./i18n.js?v=22", "./library.js?v=29", "./catalog.js?v=22",

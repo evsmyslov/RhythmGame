@@ -11,8 +11,8 @@
   <link rel="manifest" href="manifest.webmanifest?v=22">
   <link rel="icon" href="assets/icon-192.png?v=22">
   <link rel="apple-touch-icon" href="assets/icon-192.png?v=22">
-  <link rel="stylesheet" href="styles.css?v=26">
-  <script type="module" src="app.js?v=29"></script>
+  <link rel="stylesheet" href="styles.css?v=30">
+  <script type="module" src="app.js?v=30"></script>
 </head>
 <body data-menu="title">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -214,24 +214,35 @@
             </div>
           </div>
           <div class="overlay-content" id="results-screen" hidden>
-            <span class="overlay-icon"><svg><use href="#i-check"/></svg></span>
-            <h1 id="result-title">Трек завершён</h1>
+            <header class="result-heading">
+              <img id="result-art" alt="" width="52" height="52" hidden>
+              <div>
+                <h1 id="result-title">Трек завершён</h1>
+                <strong id="result-track" dir="auto"></strong>
+              </div>
+              <span id="result-level"></span>
+            </header>
             <dl class="result-metrics">
-              <div><dt>Счёт</dt><dd id="result-score">0</dd></div>
+              <div class="result-points"><dt>Счёт</dt><dd id="result-score">0</dd></div>
               <div><dt>Точность</dt><dd id="result-accuracy">0%</dd></div>
               <div><dt>Макс. комбо</dt><dd id="result-combo">0</dd></div>
             </dl>
-            <p id="result-hits"></p>
             <p class="record-line" id="result-record" hidden></p>
-            <p class="record-line" id="result-frames" hidden></p>
-            <button id="result-frames-input" class="text-button" type="button" data-en="Input timing log" hidden>Журнал ввода</button>
-            <button class="primary-button" id="replay-button" type="button"><svg><use href="#i-replay"/></svg>Сыграть снова</button>
+            <p id="result-hits"></p>
+            <div class="result-actions">
+              <button class="primary-button" id="replay-button" type="button"><svg><use href="#i-replay"/></svg>Сыграть снова</button>
+              <button class="secondary-button" id="result-back" type="button">Выбрать песню</button>
+            </div>
             <button class="text-button" id="result-board" type="button" hidden data-en="Map leaderboard">Рейтинг карты</button>
             <div id="defeat-actions" hidden>
               <button class="secondary-button" id="defeat-level-button" type="button" data-en="Change difficulty">Изменить сложность</button>
               <button class="text-button" id="defeat-home" type="button" data-en="Main menu">В главное меню</button>
             </div>
-            <button class="text-button" id="result-back" type="button">Выбрать песню</button>
+            <details class="result-diagnostics" id="result-diagnostics" hidden>
+              <summary data-en="Diagnostics">Диагностика</summary>
+              <p id="result-frames" hidden></p>
+              <button id="result-frames-input" class="text-button" type="button" data-en="Input timing log" hidden>Журнал ввода</button>
+            </details>
           </div>
         </div>
       </div>
