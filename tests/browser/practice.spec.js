@@ -93,3 +93,77 @@ test("the training countdown can be cancelled offline and the map still starts",
   await expect(page.locator("#countdown")).toBeVisible();
   await expect(page.locator("#practice-hint")).toBeHidden();
 });
+
+test.describe("calibration after practice", () => {
+  test.use({ locale: "ru-RU", viewport: { width: 812, height: 375 } });
+
+  test("save the speaker offset offline and apply it on the original song", async ({ page, context }, info) => {
+    await openAttempt(page, { practice: true });
+    await context.setOffline(true);
+    await page.evaluate(() => driver.advance(18000));
+    const launch = page.locator("#practice-calibrate");
+    await expect(launch).toBeInViewport({ ratio: 1 });
+    await launch.click();
+    await expect(page.locator("#settings-dialog")).toBeHidden();
+    await expect(page.locator("#timing-save")).toHaveText("Сохранить и продолжить");
+    for (const [width, height] of [[640, 320], [812, 375]]) {
+      await page.setViewportSize({ width, height });
+      for (const id of ["timing-profile", "timing-start", "timing-value", "timing-save"]) {
+        await expect(page.locator("#" + id)).toBeInViewport({ ratio: 1 });
+      }
+    }
+    await page.locator("#timing-profile").selectOption("speaker");
+    await page.locator("#timing-value").fill("32");
+    await page.evaluate(() => {
+      const create = AudioContext.prototype.createOscillator;
+      AudioContext.prototype.createOscillator = function (...args) {
+        window.metronomeContext = this;
+        return create.apply(this, args);
+      };
+    });
+    await page.locator("#timing-start").click();
+    await page.waitForFunction(() => window.metronomeContext?.state === "running");
+    expect(await page.evaluate(() => [window.attempt.source, document.getElementById("lobby-music").paused])).toEqual([null, true]);
+    await page.screenshot({ path: info.outputPath("practice-calibration-ru.jpg"), type: "jpeg", quality: 92 });
+    await page.locator("#timing-save").click();
+    await expect(page.locator("#ready-detail")).toContainText("34");
+    await expect(page.locator("#start-button")).toBeFocused();
+    await page.waitForFunction(() => window.metronomeContext.state === "closed");
+    expect(await page.evaluate(() => {
+      const game = window.attempt;
+      const prefs = JSON.parse(localStorage.getItem("pulsewake-timing-profiles-v1"));
+      return [game.phase, game.track.songId, game.timingOffset, game.source, prefs.active, prefs.offsets.speaker];
+    })).toEqual(["ready", "glass-ferry-v2", .032, null, "speaker", 32]);
+    // The lesson's virtual transport ended at 18 s. Start the full map at its own origin.
+    await page.evaluate(() => { window.attempt.playedTime = () => 0; });
+    await page.locator("#start-button").click();
+    await page.evaluate(() => { window.attempt.playedTime = () => 60 / 76 * 4 + .032; });
+    await page.keyboard.press("d");
+    await page.locator("#pause-button").click();
+    await page.locator("#ready-frames-input").click();
+    const [header, event] = (await page.locator("#input-timing-data").inputValue()).split("\n").map(row => row.split(","));
+    expect(Number(event[header.indexOf("offsetSec")])).toBe(.032);
+  });
+
+  test("back drops the edit, restores the lesson result and allows retry", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("ritm-timing-offset", "-19"));
+    await openAttempt(page, { practice: true });
+    await page.evaluate(() => driver.advance(18000));
+    const launch = page.locator("#practice-calibrate");
+    await launch.click();
+    await expect(page.locator("#timing-value")).toHaveValue("-19");
+    await page.locator("#timing-value").fill("110");
+    await page.locator("#timing-start").click();
+    expect(await page.evaluate(() => window.pulsewakeBack())).toBe(true);
+    await expect(launch).toBeFocused();
+    await expect(page.locator("#result-title")).toHaveText("Тренировка завершена");
+    await launch.click();
+    await expect(page.locator("#timing-tap")).toBeDisabled();
+    await expect(page.locator("#timing-value")).toHaveValue("-19");
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => { window.attempt.playedTime = () => 0; });
+    await page.locator("#replay-button").click();
+    await expect(page.locator("#practice-hint")).toBeVisible();
+    expect(await page.evaluate(() => [window.attempt.timingOffset, localStorage.getItem("pulsewake-timing-profiles-v1")])).toEqual([-.019, null]);
+  });
+});

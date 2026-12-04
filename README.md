@@ -4,7 +4,7 @@ This branch tracks the 2.0 reengineering effort. The baseline is commit `a412743
 
 A four-lane rhythm game for Android and the web. The five built-in maps range from Glass Ferry at 76 BPM to Ion Storm at 196 BPM. Audio files and downloadable media use onset analysis. Tracks start after four visible beats. Resuming uses two beats. Android requests a display mode near 120 Hz and notes render on each display callback. YouTube notes follow the embedded player clock. The game looks up the video ID in its bundled timing index, then checks for a linked recording with matching duration and beat data. Players can enter or tap a tempo for other clips. Timing data provenance is listed in `dist/assets/video-timing-source.txt`. Its video becomes a blurred backdrop during play. SoundCloud can import full recordings published in a creator’s feed. Spotify and Apple Music can offer previews, identified before play or MP3 export. Internet Archive recordings, direct media links and local files also support analysis and export when the audio is readable.
 
-On the Glass Ferry ready screen, choose **Practice gestures** for a 17-second lesson with taps, a hold, a slide and a two-lane chord. You can replay the lesson or go straight back to the full track. Practice runs work offline and leave personal bests and the library untouched.
+On the Glass Ferry ready screen, choose **Practice gestures** for a 17-second lesson with taps, a hold, a slide and a two-lane chord. You can replay the lesson, return to the full track, or choose **Calibrate audio timing**. Saving the output profile opens the original track ready to play. Closing calibration takes you back to the lesson result. Practice runs work offline and leave personal bests and the library untouched.
 
 While holding a slide, follow the arrow above the lane for the next turn. Straight holds use the ribbon alone.
 
@@ -20,10 +20,10 @@ Serve `dist/` with a static HTTP server. GitHub Pages serves the contents on `gh
 
 ## Android
 
-The gesture practice build, 2.0.0-slice.5, uses versionCode 22 and package `app.pulsewake.mobile`. An in-place update from a compatible beta requires the matching signing identity. CI signs each test APK with a temporary QA key for installation on a clean test device. Requires Android 10 or later. To build, install a JDK, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME`, `PULSEWAKE_KEYSTORE` (keystore containing the alias `pulsewake`) and `PULSEWAKE_STORE_PASS`, then run:
+The practice calibration build, 2.0.0-slice.6, uses versionCode 23 and package `app.pulsewake.mobile`. An in-place update from a compatible beta requires the matching signing identity. CI signs each test APK with a temporary QA key for installation on a clean test device. Requires Android 10 or later. To build, install a JDK, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME`, `PULSEWAKE_KEYSTORE` (keystore containing the alias `pulsewake`) and `PULSEWAKE_STORE_PASS`, then run:
 
 ```sh
-bash android/build.sh Pulsewake-2.0.0-slice.5.apk
+bash android/build.sh Pulsewake-2.0.0-slice.6.apk
 ```
 
 Slice.1 shows the completed track, difficulty, personal best and replay together. Built-in tracks use their album art. Players can open Diagnostics for the optional input log and frame timings.
@@ -36,7 +36,7 @@ Choose General, Speaker, Wired headphones or Bluetooth in Settings → Calibrati
 
 Enable “Measure frame and input timing” in Settings to compare the first and final thirds of a run on pause or in the results. Each value shows the mean WebView animation callback interval and percentage over 12.5 ms during playback. The Input timing log on pause and results exposes up to 64 recent presses as local CSV, including DOM delivery times and the accepted chart position. For a physical Android run, follow the [device scenarios and CSV export instructions](docs/TESTING.md#pw-010-тест-core1-на-физическом-android).
 
-For signing on another machine, use `bash android/build.sh --unsigned Pulsewake-2.0.0-slice.5-unsigned.apk` and sign the aligned output with the release key.
+For signing on another machine, use `bash android/build.sh --unsigned Pulsewake-2.0.0-slice.6-unsigned.apk` and sign the aligned output with the release key.
 
 ## Scores
 

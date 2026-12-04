@@ -64,6 +64,7 @@ export function bindCalibration(onOpen, onClose) {
   let firstBeat;
   let lastTap;
   let samples;
+  let visitOpen = false;
   let applied = readProfiles();
   let edits = {};
 
@@ -97,12 +98,13 @@ export function bindCalibration(onOpen, onClose) {
   item("timing-save").addEventListener("click", () => {
     edits[profile.value] = clamp(Number(slider.value));
     applied = saveProfiles(profile.value, edits);
-    dialog.close();
+    dialog.close("saved");
   });
 
-  const open = () => {
-    const resume = onOpen();
-    if (resume === false) return;
+  const open = event => {
+    if (visitOpen || onOpen(event.currentTarget) === false) return;
+    visitOpen = true;
+    dialog.returnValue = "";
     applied = readProfiles();
     edits = {};
     profile.value = applied.active;
@@ -110,10 +112,11 @@ export function bindCalibration(onOpen, onClose) {
     status.textContent = "";
     dialog.showModal();
   };
-  item("timing-button").addEventListener("click", open);
+  for (const button of document.querySelectorAll("[data-calibrate]")) button.addEventListener("click", open);
   dialog.addEventListener("close", () => {
     stop();
-    onClose((applied.offsets[applied.active] ?? applied.offsets.general) / 1000);
+    visitOpen = false;
+    onClose((applied.offsets[applied.active] ?? applied.offsets.general) / 1000, dialog.returnValue === "saved");
   });
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden || !context) return;

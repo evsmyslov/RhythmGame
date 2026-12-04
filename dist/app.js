@@ -4,9 +4,9 @@ import { bindLibrary, loadMap } from "./library.js?v=32";
 import { initLanguage, t } from "./i18n.js?v=22";
 import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=29";
 import { parseTrackLink, streamingReference } from "./track-links.js?v=22";
-import { RhythmGame } from "./game.js?v=34";
+import { RhythmGame } from "./game.js?v=35";
 import { LobbyMusic } from "./sound.js?v=32";
-import { bindCalibration } from "./timing.js?v=27";
+import { bindCalibration } from "./timing.js?v=35";
 
 import { bindSettings } from "./settings.js?v=22";
 import { providerReference, resolveProvider } from "./provider-import.js?v=22";
@@ -105,11 +105,22 @@ document.addEventListener("languagechange", () => {
   if (game.phase === "paused") game.showReady(true, false);
 });
 
-bindCalibration(() => {
-  if (job || (!gameScreen.hidden && game.phase !== "paused")) return false;
+let calibrationLesson;
+bindCalibration(button => {
+  const fromLesson = button.id === "practice-calibrate";
+  if (job) return false;
+  if (fromLesson) {
+    if (gameScreen.hidden || game.phase !== "finished" || !game.track?.practiceSource) return false;
+  } else if (!gameScreen.hidden && game.phase !== "paused") return false;
+  calibrationLesson = fromLesson ? game.track : null;
+  item("timing-save").textContent = fromLesson ? t("Сохранить и продолжить", "Save and continue") : t("Сохранить");
   lobbyMusic.setInLobby(false);
-}, offset => {
+}, (offset, saved) => {
   game.timingOffset = offset;
+  if (saved && calibrationLesson && game.track === calibrationLesson && game.phase === "finished") {
+    game.open(calibrationLesson.practiceSource);
+  }
+  calibrationLesson = null;
   if (gameScreen.hidden && !androidPaused) lobbyMusic.setInLobby(true);
 });
 

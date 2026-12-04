@@ -1,6 +1,6 @@
 // Use the game's DOM listeners, frame callback, scoring, finish and CSV writer.
 // The test controls delivery order, DOM/media clocks and chart, without sleeping.
-export async function openAttempt(page, { fps = 60, notes, mapTitle, duration = 3, offsetMs = 0, stream = false, practice = false }) {
+export async function openAttempt(page, { fps = 60, notes, mapTitle, duration = 3, offsetMs, stream = false, practice = false }) {
   await page.addInitScript(() => localStorage.setItem("pulsewake-settings", '{"frameStats":true}'));
   await page.goto("./");
   await page.evaluate(async ({ notes, duration, offsetMs }) => {
@@ -10,7 +10,7 @@ export async function openAttempt(page, { fps = 60, notes, mapTitle, duration = 
     RhythmGame.prototype.open = function (track) {
       window.attempt = this;
       this.countBeforePlay = async () => {};
-      this.timingOffset = offsetMs / 1000;
+      if (offsetMs !== undefined) this.timingOffset = offsetMs / 1000;
       return open.call(this, notes ? { ...track, id: null, songId: "pw-010-test", notes, duration, difficulty: 1 } : track);
     };
   }, { notes, duration, offsetMs });

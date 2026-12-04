@@ -11,8 +11,8 @@
   <link rel="manifest" href="manifest.webmanifest?v=22">
   <link rel="icon" href="assets/icon-192.png?v=22">
   <link rel="apple-touch-icon" href="assets/icon-192.png?v=22">
-  <link rel="stylesheet" href="styles.css?v=34">
-  <script type="module" src="app.js?v=34"></script>
+  <link rel="stylesheet" href="styles.css?v=35">
+  <script type="module" src="app.js?v=35"></script>
 </head>
 <body data-menu="title">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -251,6 +251,7 @@
               <button class="secondary-button" id="practice-track" type="button" hidden data-en="Play Glass Ferry">Играть Glass Ferry</button>
               <button class="secondary-button" id="result-back" type="button">Выбрать песню</button>
             </div>
+            <button class="text-button" id="practice-calibrate" type="button" data-calibrate hidden data-en="Calibrate audio timing">Настроить задержку звука</button>
             <button class="text-button" id="result-board" type="button" hidden data-en="Map leaderboard">Рейтинг карты</button>
             <div id="defeat-actions" hidden>
               <button class="secondary-button" id="defeat-level-button" type="button" data-en="Change difficulty">Изменить сложность</button>
@@ -288,7 +289,7 @@
     </div>
     <div class="settings-extras">
       <button class="quiet-button lobby-music-button" id="lobby-music-button" aria-pressed="false" type="button"><svg><use href="#i-volume-off"/></svg><span data-en="Menu music">Музыка в меню</span></button>
-      <button class="quiet-button" id="timing-button" aria-label="Калибровка" type="button"><svg><use href="#i-timing"/></svg><span>Калибровка</span></button>
+      <button class="quiet-button" id="timing-button" data-calibrate aria-label="Калибровка" type="button"><svg><use href="#i-timing"/></svg><span>Калибровка</span></button>
       <button class="quiet-button" id="install-button" type="button" hidden><svg><use href="#i-download"/></svg><span>Установить</span></button>
     </div>
   </dialog>
@@ -327,9 +328,11 @@
       <button class="secondary-button" id="timing-tap" type="button" disabled>Нажать в такт</button>
     </div>
     <p class="timing-status" id="timing-status" role="status"></p>
-    <label class="timing-label" for="timing-value">Смещение <output id="timing-output" for="timing-value">0 мс</output></label>
-    <input id="timing-value" type="range" min="-220" max="220" step="1" value="0" aria-describedby="timing-hint">
-    <p id="timing-hint" class="timing-hint">Если игра часто показывает «Поздно», сдвинь смещение вправо.</p>
+    <div class="timing-adjustment">
+      <label class="timing-label" for="timing-value">Смещение <output id="timing-output" for="timing-value">0 мс</output></label>
+      <input id="timing-value" type="range" min="-220" max="220" step="1" value="0" aria-describedby="timing-hint">
+      <p id="timing-hint" class="timing-hint">Если игра часто показывает «Поздно», сдвинь смещение вправо.</p>
+    </div>
     <div class="timing-actions">
       <button class="text-button" id="timing-reset" type="button">Сбросить</button>
       <button class="primary-button" id="timing-save" type="button">Сохранить</button>
