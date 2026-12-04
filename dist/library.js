@@ -26,7 +26,7 @@ function playerKey() {
   return token;
 }
 
-export function bindLibrary(play, exitGame) {
+export function bindLibrary(play, exitGame, lobbyMusic) {
   let selected = catalog[0];
   let tab = "title";
   let opening;
@@ -71,6 +71,7 @@ export function bindLibrary(play, exitGame) {
   function chooseMap(map) {
     if (!map) return;
     opening?.abort();
+    if (map !== selected) lobbyMusic.stopPreview();
     selected = map;
     select.value = map.id;
     renderMaps();
@@ -132,6 +133,7 @@ export function bindLibrary(play, exitGame) {
   function showTab(next) {
     tab = next;
     opening?.abort();
+    lobbyMusic.stopPreview();
     for (const button of document.querySelectorAll("[data-tab]")) button.setAttribute("aria-pressed", String(button.dataset.tab === tab));
     document.body.dataset.menu = tab;
     item("title-pane").hidden = tab !== "title";
@@ -155,11 +157,20 @@ export function bindLibrary(play, exitGame) {
     try { await leaderboard(true); } finally { sending = false; }
   };
   item("result-board").onclick = () => { exitGame(); select.value = item("result-board").dataset.map; showTab("scores"); };
+  item("map-preview").onclick = () => lobbyMusic.togglePreview(selected);
   item("play-map").onclick = async () => {
     const map = selected;
     const controller = opening = new AbortController();
     const button = item("play-map");
     button.disabled = true;
+    lobbyMusic.setMapLoading(true);
+    const done = () => {
+      if (opening !== controller) return;
+      opening = null;
+      button.disabled = false;
+      lobbyMusic.setMapLoading(false);
+    };
+    controller.signal.addEventListener("abort", done, { once: true });
     item("map-error").hidden = true;
     try {
       const track = await loadMap(map, controller.signal);
@@ -170,7 +181,7 @@ export function bindLibrary(play, exitGame) {
         item("map-error").hidden = false;
       }
     } finally {
-      if (opening === controller) { opening = null; button.disabled = false; }
+      done();
     }
   };
   document.addEventListener("languagechange", () => { renderMaps(); if (tab === "scores") leaderboard(); });

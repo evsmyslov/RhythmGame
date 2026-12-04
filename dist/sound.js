@@ -1,10 +1,16 @@
 import { t } from "./i18n.js?v=22";
+import { preferences } from "./settings.js?v=22";
+
+const previewSeconds = 12;
 const lobbyPreference = "ritm-lobby-music";
 
 export class LobbyMusic {
-  constructor(audio, button) {
+  constructor(audio, button, previewButton) {
     this.audio = audio;
     this.button = button;
+    this.previewButton = previewButton;
+    this.preview = null;
+    this.mapLoading = false;
     this.inLobby = true;
     this.activated = false;
     this.enabled = true;
@@ -31,20 +37,85 @@ export class LobbyMusic {
     };
     document.addEventListener("click", activate, true);
     document.addEventListener("keydown", activate, true);
-    document.addEventListener("languagechange", () => this.updateButton());
-    document.addEventListener("visibilitychange", () => this.sync());
-    window.addEventListener("pagehide", () => audio.pause());
+    document.addEventListener("languagechange", () => { this.updateButton(); this.updatePreviewButton(); });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) this.clearPreview();
+      this.sync();
+    });
+    window.addEventListener("pagehide", () => { this.clearPreview(); audio.pause(); });
     window.addEventListener("pageshow", () => this.sync());
     this.updateButton();
+    this.updatePreviewButton();
+  }
+
+  togglePreview(map) {
+    if (this.preview) { this.stopPreview(); return; }
+    if (!this.inLobby || this.mapLoading || document.hidden) return;
+    const clip = new Audio();
+    this.preview = clip;
+    document.getElementById("preview-error").hidden = true;
+    this.audio.pause();
+    this.updatePreviewButton();
+    const start = map.notes[0]?.time ?? 0;
+    const fail = () => {
+      if (this.preview !== clip) return;
+      this.stopPreview();
+      document.getElementById("preview-error").hidden = false;
+    };
+    clip.ontimeupdate = () => {
+      const elapsed = Math.max(0, clip.currentTime - start);
+      if (elapsed >= previewSeconds) this.stopPreview();
+      else this.previewButton.style.setProperty("--preview-played", String(elapsed / previewSeconds));
+    };
+    clip.onended = () => this.stopPreview();
+    clip.onerror = fail;
+    // A system pause can mean audio focus was lost. Wait for another user action.
+    clip.onpause = () => { if (this.preview === clip) this.clearPreview(); };
+    clip.volume = preferences.music / 100;
+    clip.src = map.url;
+    clip.currentTime = start;
+    clip.play().catch(fail);
+  }
+
+  clearPreview() {
+    const clip = this.preview;
+    if (!clip) return;
+    this.preview = null;
+    clip.onpause = clip.onended = clip.ontimeupdate = clip.onerror = null;
+    clip.pause();
+    clip.removeAttribute("src");
+    clip.load();
+    this.previewButton.style.removeProperty("--preview-played");
+    this.updatePreviewButton();
+  }
+
+  stopPreview() {
+    this.clearPreview();
+    document.getElementById("preview-error").hidden = true;
+    this.sync();
+  }
+
+  setMapLoading(value) {
+    this.mapLoading = value;
+    this.previewButton.disabled = value;
+    this.stopPreview();
+  }
+
+  updatePreviewButton() {
+    const active = Boolean(this.preview);
+    this.previewButton.setAttribute("aria-pressed", String(active));
+    this.previewButton.querySelector("use").setAttribute("href", active ? "#i-stop" : "#i-volume");
+    this.previewButton.querySelector("span").textContent = active ? t("Стоп", "Stop") : t("Слушать " + previewSeconds + " с", "Preview " + previewSeconds + "s");
   }
 
   setInLobby(value) {
     this.inLobby = value;
+    if (!value) this.clearPreview();
     this.sync();
   }
 
   sync() {
-    if (!this.inLobby || !this.enabled || document.hidden) {
+    if (!this.inLobby || !this.enabled || this.preview || this.mapLoading || document.hidden) {
       this.audio.pause();
     } else if (this.activated && this.audio.paused) {
       this.audio.play()?.catch(() => this.updateButton());

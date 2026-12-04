@@ -1,16 +1,15 @@
-const currentCache = "ritm-v31";
+const currentCache = "ritm-v32";
 const files = [
-  "./", "./index.html", "./styles.css?v=31", "./app.js?v=31", "./audio.js?v=29", "./sound.js?v=22", "./game.js?v=30", "./core/run-state.js?v=1", "./core/stream-clock.js?v=2", "./core/input-timing.js?v=1", "./core/audio-clock.js?v=1",
+  "./", "./index.html", "./styles.css?v=32", "./app.js?v=32", "./audio.js?v=29", "./sound.js?v=32", "./game.js?v=32", "./core/run-state.js?v=1", "./core/stream-clock.js?v=2", "./core/input-timing.js?v=1", "./core/audio-clock.js?v=1",
   "./played-tracks.js?v=31", "./chart-spacing.js?v=22", "./settings.js?v=22", "./provider-import.js?v=22", "./mp3-export.js?v=22", "./mp3-worker.js?v=22", "./vendor/lamejs/lame.min.js",
   "./beat-start.js?v=22", "./assets/video-timing.json", "./assets/live-room.webp", "./assets/barlow-condensed-extrabold-italic.ttf",
-  "./i18n.js?v=22", "./library.js?v=29", "./catalog.js?v=22",
+  "./i18n.js?v=22", "./library.js?v=32", "./catalog.js?v=22",
   ...["glass-ferry", "copper-wire", "night-market", "red-shift", "ion-storm"].flatMap(id => ["./assets/tracks/" + id + ".mp3", "./assets/covers/" + id + ".webp"]),
   "./stream-player.js?v=22", "./stream-level.js?v=29", "./track-links.js?v=22", "./palette.js?v=22", "./records.js?v=22", "./timing.js?v=27", "./game-field.js?v=22", "./lane-sprites.js?v=22", "./stage-effects.js?v=22", "./chart-worker.js?v=29", "./pcm-analysis.js?v=1", "./manifest.webmanifest?v=22",
   "./assets/aurora-stage.webp", "./assets/dusk-lake.webp", "./assets/spectral-bloom-alpha.webp", "./assets/bloom-low.webp", "./assets/neon-pulse.mp3", "./assets/night-circuit.mp3",
   "./assets/manrope-latin.woff2", "./assets/manrope-cyrillic.woff2",
   "./assets/icon-192.png?v=22", "./assets/icon-512.png?v=22", "./assets/icon-maskable.png?v=22"
 ];
-const lobbyTrack = new URL("./assets/night-circuit.mp3", self.registration.scope).href;
 const local = new Set(files.map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener("install", event => {
@@ -37,7 +36,7 @@ self.addEventListener("fetch", event => {
 async function cachedAsset(request) {
   const cached = await caches.match(request);
   if (!cached) return fetch(request);
-  if (request.url !== lobbyTrack || !request.headers.has("Range")) return cached;
+  if (!new URL(request.url).pathname.endsWith(".mp3") || !request.headers.has("Range")) return cached;
 
   const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("Range"));
   if (!range || (!range[1] && !range[2])) return fetch(request);

@@ -873,3 +873,18 @@ body.editing-url #setup .track-controls { display:block; }
 @media (min-width: 680px) and (max-width: 900px) {
   #title-pane:has(#recent-track:not([hidden])) .title-actions button:not(.play-title) { justify-content: center; gap: 5px; padding-inline: 4px; }
 }
+
+#maps-pane { padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
+.map-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+#map-preview { position: relative; overflow: hidden; min-width: 124px; min-height: 44px; padding-inline: 12px; color: #ffe5c1; background: #28231e; border: 1px solid #89765e; border-radius: 5px; box-shadow: none; }
+#map-preview[aria-pressed="true"] { color: #ffd18c; border-color: #ffbd60; background: #382b1d; }
+#map-preview[aria-pressed="true"]::after {
+  content: ""; position: absolute; inset: auto 0 0; height: 3px; background: #ffbd60;
+  transform: scaleX(var(--preview-played, 0)); transform-origin: left;
+}
+#map-preview svg { width: 16px; height: 16px; }
+@media (max-width: 520px) {
+  .map-footer { flex-wrap: wrap; }
+  .map-actions { flex: 1 1 100%; }
+  .map-actions button { flex: 1; }
+}

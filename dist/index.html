@@ -11,8 +11,8 @@
   <link rel="manifest" href="manifest.webmanifest?v=22">
   <link rel="icon" href="assets/icon-192.png?v=22">
   <link rel="apple-touch-icon" href="assets/icon-192.png?v=22">
-  <link rel="stylesheet" href="styles.css?v=31">
-  <script type="module" src="app.js?v=31"></script>
+  <link rel="stylesheet" href="styles.css?v=32">
+  <script type="module" src="app.js?v=32"></script>
 </head>
 <body data-menu="title">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -33,6 +33,7 @@
     <symbol id="i-replay" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></symbol>
     <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
     <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zm12 0a5 5 0 0 1 0 6m2-8a8 8 0 0 1 0 10"/></symbol>
     <symbol id="i-volume-off" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zm12 1 4 4m0-4-4 4"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
@@ -73,8 +74,12 @@
       </div></div>
       <div id="map-list" class="album-deck"></div>
       <div class="map-footer"><div><strong id="map-title">Glass Ferry</strong><p id="map-info"></p></div>
-        <button class="primary-button" id="play-map" type="button"><svg><use href="#i-play"/></svg><span data-en="Start">Начать</span></button>
+        <div class="map-actions">
+          <button class="quiet-button" id="map-preview" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-volume"/></svg><span>Слушать 12 с</span></button>
+          <button class="primary-button" id="play-map" type="button"><svg><use href="#i-play"/></svg><span data-en="Start">Начать</span></button>
+        </div>
       </div>
+      <p id="preview-error" class="field-error" role="status" hidden data-en="Could not play the preview. Try again.">Не удалось воспроизвести фрагмент. Попробуй ещё раз.</p>
       <p id="map-error" class="field-error" role="status" hidden></p>
     </section>
     <section id="played-pane" class="score-panel history-panel" hidden>
