@@ -1,6 +1,6 @@
 // Use the game's DOM listeners, frame callback, scoring, finish and CSV writer.
 // The test controls delivery order, DOM/media clocks and chart, without sleeping.
-export async function openAttempt(page, { fps = 60, notes, mapTitle, duration = 3, offsetMs = 0, stream = false }) {
+export async function openAttempt(page, { fps = 60, notes, mapTitle, duration = 3, offsetMs = 0, stream = false, practice = false }) {
   await page.addInitScript(() => localStorage.setItem("pulsewake-settings", '{"frameStats":true}'));
   await page.goto("./");
   await page.evaluate(async ({ notes, duration, offsetMs }) => {
@@ -18,6 +18,10 @@ export async function openAttempt(page, { fps = 60, notes, mapTitle, duration = 
   if (mapTitle) await page.locator("#map-list button").filter({ hasText: mapTitle }).click();
   await page.locator("#play-map").click();
   await page.waitForFunction(() => window.attempt?.phase === "ready");
+  if (practice) {
+    await page.locator("#practice-button").click();
+    await page.waitForFunction(() => window.attempt.phase === "playing");
+  }
   await page.evaluate(async ({ fps, stream }) => {
     const game = window.attempt;
     const origin = 10000;
@@ -26,7 +30,7 @@ export async function openAttempt(page, { fps = 60, notes, mapTitle, duration = 
     performance.now = () => origin + wallMs;
     const media = { state: "playing", time: 0 };
     game.playedTime = () => wallMs / 1000;
-    await game.start();
+    if (game.phase !== "playing") await game.start();
     cancelAnimationFrame(game.animation);
     if (stream) {
       const url = performance.getEntriesByType("resource").find(e => new URL(e.name).pathname.endsWith("/stream-clock.js")).name;

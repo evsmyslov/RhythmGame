@@ -888,3 +888,12 @@ body.editing-url #setup .track-controls { display:block; }
   .map-actions { flex: 1 1 100%; }
   .map-actions button { flex: 1; }
 }
+
+#practice-hint {
+  position: absolute; top: calc(56px + var(--safe-top)); left: max(12px, var(--safe-left));
+  z-index: 1; max-width: min(32%, 222px); padding: 7px 10px; margin: 0;
+  border-inline-start: 3px solid #ffd18c; border-radius: 3px;
+  color: #fff5e5; background: #141522ed; font-size: clamp(.76rem, 2.8vh, .94rem);
+  line-height: 1.32; font-weight: 650; pointer-events: none;
+}
+#practice-button { min-height: 44px; }

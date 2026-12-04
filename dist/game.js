@@ -6,6 +6,7 @@ import { formatNumber, t } from "./i18n.js?v=22";
 import { StreamLevel, tempoChart } from "./stream-level.js?v=29";
 import { catalog } from "./catalog.js?v=22";
 import { difficulties } from "./audio.js?v=29";
+import { gesturePractice } from "./practice.js?v=1";
 import { GameField, laneAt } from "./game-field.js?v=33";
 import { HitSounds } from "./sound.js?v=32";
 import { audibleTime, timingOffset } from "./timing.js?v=27";
@@ -40,6 +41,7 @@ export class RhythmGame {
     this.timingOffset = timingOffset();
     this.phase = "idle";
     this.stage = item("stage");
+    this.practiceHint = item("practice-hint");
     this.progressBar = item("game-progress");
     this.healthMeter = item("health-meter");
     this.healthFill = item("health-fill");
@@ -58,6 +60,16 @@ export class RhythmGame {
     item("start-button").addEventListener("click", () => this.start());
     item("replay-button").addEventListener("click", () => this.start());
     item("restart-button").addEventListener("click", () => { if (this.phase === "paused") this.start(true); });
+    item("practice-button").addEventListener("click", () => {
+      if ((this.phase === "paused" || this.phase === "ready") && this.track.practiceSource) this.open(this.track.practiceSource);
+      else if (this.phase === "ready" && this.track.id === "glass-ferry") {
+        this.open(gesturePractice(this.track));
+        this.start();
+      }
+    });
+    item("practice-track").addEventListener("click", () => {
+      if (this.track?.practiceSource && this.phase === "finished") this.open(this.track.practiceSource);
+    });
     item("pause-button").addEventListener("click", () => this.pause());
     const diagnostics = item("input-timing-dialog");
     for (const id of ["ready-frames-input", "result-frames-input"]) {
@@ -242,6 +254,12 @@ export class RhythmGame {
     item("tempo-controls").hidden = paused;
     item("ready-hint").hidden = paused || !this.slideCount;
     item("resume-hint").hidden = !paused || !this.slide;
+    this.currentPracticeCue = null;
+    this.practiceHint.hidden = true;
+    if (!paused && this.track.practiceSource) item("ready-title").textContent = t("Тренировка жестов", "Gesture practice");
+    const practiceButton = item("practice-button");
+    practiceButton.hidden = !this.track.practiceSource && (paused || this.track.id !== "glass-ferry");
+    practiceButton.textContent = this.track.practiceSource ? t("К треку Glass Ferry", "Back to Glass Ferry") : t("Пройти тренировку", "Practice gestures");
     item("start-button").querySelector("span").textContent = t(paused ? "Продолжить" : "Начать игру");
     const best = paused || !this.track.songId ? null : readBest(this.track);
     const record = item("ready-record");
@@ -485,7 +503,7 @@ export class RhythmGame {
     if (preferences.frameStats && Number.isFinite(frameTime)) this.sampleFrame(time, frameTime);
     if (!this.recordedPlay) {
       this.recordedPlay = true;
-      this.onPlayed?.(this.track, this.stream);
+      if (!this.track.practiceSource) this.onPlayed?.(this.track, this.stream);
     }
     const chartTime = time - this.timingOffset;
     this.updateSlide(chartTime);
@@ -902,16 +920,18 @@ export class RhythmGame {
     item("stage-overlay").hidden = false;
     item("results-screen").hidden = false;
     item("defeat-actions").hidden = !failed;
-    item("result-back").hidden = failed;
+    item("result-back").hidden = failed || Boolean(this.track.practiceSource);
+    item("practice-track").hidden = failed || !this.track.practiceSource;
     this.showFrameStats("result-frames", true);
     item("result-score").textContent = formatNumber(this.run.score);
     item("result-accuracy").textContent = this.accuracy();
     item("result-combo").textContent = formatNumber(this.run.maxCombo);
     item("result-title").textContent = failed ? t("Поражение", "Track failed") : t("Трек завершён");
+    if (this.track.practiceSource) item("result-title").textContent = t("Тренировка завершена", "Practice complete");
     const title = this.track.title || this.track.historyEntry?.title || this.track.reference?.title || "";
     item("result-track").textContent = title;
     item("result-track").hidden = !title;
-    item("result-level").textContent = this.settings.stars + " · " + t(this.settings.name);
+    item("result-level").textContent = this.track.practiceSource ? t("Без рекорда", "Unranked") : this.settings.stars + " · " + t(this.settings.name);
     const map = catalog.find(entry => entry.id === (this.track.id || this.track.historyEntry?.map));
     const art = item("result-art");
     art.hidden = failed || !map;
@@ -920,7 +940,7 @@ export class RhythmGame {
     details.open = false;
     details.hidden = item("result-frames-input").hidden && item("result-frames").hidden;
     item("result-board").hidden = failed || !this.track.id;
-    if (failed) item("result-record").hidden = true;
+    if (failed || this.track.practiceSource) item("result-record").hidden = true;
     else this.showRecord();
     item("result-hits").textContent = failed
       ? t("Пройдено ", "Reached ") + Math.round(time / this.track.duration * 100) + "% · " + t("Промахи ", "Misses ") + this.run.misses
@@ -952,6 +972,16 @@ export class RhythmGame {
   }
 
   draw(time) {
-    this.field.draw(this.notes, this.missCursor, time - this.timingOffset, this.settings, this.slide, this.phase === "playing");
+    const chartTime = time - this.timingOffset;
+    const cues = this.track?.practiceCues;
+    if (cues) {
+      const cue = this.phase === "playing" ? cues.find(step => chartTime < step.until) : null;
+      if (cue !== this.currentPracticeCue) {
+        this.currentPracticeCue = cue;
+        this.practiceHint.hidden = !cue;
+        if (cue) this.practiceHint.textContent = t(cue.ru, cue.en);
+      }
+    }
+    this.field.draw(this.notes, this.missCursor, chartTime, this.settings, this.slide, this.phase === "playing");
   }
 }

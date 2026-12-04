@@ -1,7 +1,7 @@
-const currentCache = "ritm-v33";
+const currentCache = "ritm-v34";
 const files = [
-  "./", "./index.html", "./styles.css?v=32", "./app.js?v=33", "./audio.js?v=29", "./sound.js?v=32", "./game.js?v=33", "./core/run-state.js?v=1", "./core/stream-clock.js?v=2", "./core/input-timing.js?v=1", "./core/audio-clock.js?v=1",
-  "./played-tracks.js?v=31", "./chart-spacing.js?v=22", "./settings.js?v=22", "./provider-import.js?v=22", "./mp3-export.js?v=22", "./mp3-worker.js?v=22", "./vendor/lamejs/lame.min.js",
+  "./", "./index.html", "./styles.css?v=34", "./app.js?v=34", "./audio.js?v=29", "./sound.js?v=32", "./game.js?v=34", "./core/run-state.js?v=1", "./core/stream-clock.js?v=2", "./core/input-timing.js?v=1", "./core/audio-clock.js?v=1",
+  "./practice.js?v=1", "./played-tracks.js?v=31", "./chart-spacing.js?v=22", "./settings.js?v=22", "./provider-import.js?v=22", "./mp3-export.js?v=22", "./mp3-worker.js?v=22", "./vendor/lamejs/lame.min.js",
   "./beat-start.js?v=22", "./assets/video-timing.json", "./assets/live-room.webp", "./assets/barlow-condensed-extrabold-italic.ttf",
   "./i18n.js?v=22", "./library.js?v=32", "./catalog.js?v=22",
   ...["glass-ferry", "copper-wire", "night-market", "red-shift", "ion-storm"].flatMap(id => ["./assets/tracks/" + id + ".mp3", "./assets/covers/" + id + ".webp"]),

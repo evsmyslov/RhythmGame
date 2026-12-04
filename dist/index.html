@@ -11,8 +11,8 @@
   <link rel="manifest" href="manifest.webmanifest?v=22">
   <link rel="icon" href="assets/icon-192.png?v=22">
   <link rel="apple-touch-icon" href="assets/icon-192.png?v=22">
-  <link rel="stylesheet" href="styles.css?v=32">
-  <script type="module" src="app.js?v=33"></script>
+  <link rel="stylesheet" href="styles.css?v=34">
+  <script type="module" src="app.js?v=34"></script>
 </head>
 <body data-menu="title">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -202,6 +202,7 @@
           <button class="lane-control" type="button" data-lane="2" aria-label="Дорожка 3, клавиша J"><span>J</span></button>
           <button class="lane-control" type="button" data-lane="3" aria-label="Дорожка 4, клавиша K"><span>K</span></button>
         </div>
+        <p id="practice-hint" role="status" hidden></p>
         <div class="hit-feedback">
           <div class="judgement-message" id="judgement-message" aria-hidden="true">
             <div class="judgement" id="judgement"></div>
@@ -222,6 +223,7 @@
             <p class="ready-hint" id="resume-hint" hidden>Чтобы продолжить слайд, удерживай его подсвеченную ноту.</p>
             <p class="play-error" id="play-error" role="alert" hidden></p>
             <button class="primary-button" id="start-button" type="button"><svg><use href="#i-play"/></svg><span>Начать игру</span></button>
+            <button class="text-button" id="practice-button" type="button" hidden data-en="Practice gestures">Пройти тренировку</button>
             <div id="pause-actions" class="pause-actions" hidden>
               <button class="secondary-button" id="restart-button" type="button"><svg><use href="#i-replay"/></svg><span data-en="Restart">Начать заново</span></button>
               <button class="text-button" id="pause-settings" type="button" data-en="Settings">Настройки</button>
@@ -246,6 +248,7 @@
             <p id="result-hits"></p>
             <div class="result-actions">
               <button class="primary-button" id="replay-button" type="button"><svg><use href="#i-replay"/></svg>Сыграть снова</button>
+              <button class="secondary-button" id="practice-track" type="button" hidden data-en="Play Glass Ferry">Играть Glass Ferry</button>
               <button class="secondary-button" id="result-back" type="button">Выбрать песню</button>
             </div>
             <button class="text-button" id="result-board" type="button" hidden data-en="Map leaderboard">Рейтинг карты</button>
