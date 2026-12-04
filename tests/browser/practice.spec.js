@@ -94,6 +94,12 @@ test("the training countdown can be cancelled offline and the map still starts",
   await expect(page.locator("#practice-hint")).toBeHidden();
 });
 
+async function expectCalibrationControlsInView(page) {
+  for (const id of ["timing-profile", "timing-start", "timing-value", "timing-save"]) {
+    await expect(page.locator("#" + id)).toBeInViewport({ ratio: 1 });
+  }
+}
+
 test.describe("calibration after practice", () => {
   test.use({ locale: "ru-RU", viewport: { width: 812, height: 375 } });
 
@@ -106,12 +112,7 @@ test.describe("calibration after practice", () => {
     await launch.click();
     await expect(page.locator("#settings-dialog")).toBeHidden();
     await expect(page.locator("#timing-save")).toHaveText("Сохранить и продолжить");
-    for (const [width, height] of [[640, 320], [812, 375]]) {
-      await page.setViewportSize({ width, height });
-      for (const id of ["timing-profile", "timing-start", "timing-value", "timing-save"]) {
-        await expect(page.locator("#" + id)).toBeInViewport({ ratio: 1 });
-      }
-    }
+    await expectCalibrationControlsInView(page);
     await page.locator("#timing-profile").selectOption("speaker");
     await page.locator("#timing-value").fill("32");
     await page.evaluate(() => {
@@ -146,11 +147,13 @@ test.describe("calibration after practice", () => {
   });
 
   test("back drops the edit, restores the lesson result and allows retry", async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 320 });
     await page.addInitScript(() => localStorage.setItem("ritm-timing-offset", "-19"));
     await openAttempt(page, { practice: true });
     await page.evaluate(() => driver.advance(18000));
     const launch = page.locator("#practice-calibrate");
     await launch.click();
+    await expectCalibrationControlsInView(page);
     await expect(page.locator("#timing-value")).toHaveValue("-19");
     await page.locator("#timing-value").fill("110");
     await page.locator("#timing-start").click();
