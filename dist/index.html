@@ -11,8 +11,8 @@
   <link rel="manifest" href="manifest.webmanifest?v=22">
   <link rel="icon" href="assets/icon-192.png?v=22">
   <link rel="apple-touch-icon" href="assets/icon-192.png?v=22">
-  <link rel="stylesheet" href="styles.css?v=30">
-  <script type="module" src="app.js?v=30"></script>
+  <link rel="stylesheet" href="styles.css?v=31">
+  <script type="module" src="app.js?v=31"></script>
 </head>
 <body data-menu="title">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -51,6 +51,14 @@
   <main class="home page-width" id="home">
     <section id="title-pane" aria-label="Pulsewake">
       <h1 class="wordmark">PULSEWAKE</h1>
+      <div id="recent-track" hidden>
+        <button type="button" id="recent-play">
+          <span class="recent-art"><svg aria-hidden="true"><use href="#i-music"/></svg><img id="recent-cover" alt="" width="64" height="64" hidden></span>
+          <span class="recent-label"><small data-en="Play last track">Повторить последний трек</small><strong id="recent-title" dir="auto"></strong><span id="recent-detail"></span></span>
+          <svg class="recent-replay" aria-hidden="true"><use href="#i-replay"/></svg>
+        </button>
+        <p id="recent-status" role="status"></p>
+      </div>
       <nav class="title-actions" aria-label="Меню" data-en-aria-label="Menu">
         <button class="play-title" type="button" data-tab="maps"><svg><use href="#i-play"/></svg><span data-en="Play">Играть</span></button>
         <button type="button" data-tab="custom"><svg><use href="#i-music"/></svg><span data-en="My music">Своя музыка</span></button>
@@ -72,6 +80,8 @@
     <section id="played-pane" class="score-panel history-panel" hidden>
       <div class="board-heading"><h2 data-en="Your library">Библиотека игрока</h2>
         <button type="button" class="text-button" data-tab="custom" data-en="Add a track">Добавить трек</button></div>
+      <label id="played-search" hidden><span data-en="Find a track">Найти трек</span><input id="played-query" type="search" autocomplete="off" aria-controls="played-list"></label>
+      <p id="played-no-match" role="status" data-en="No matching tracks" hidden>Треки не найдены</p>
       <p id="played-status" role="status"></p><ul id="played-list"></ul>
     </section>
     <section id="scores-pane" class="score-panel" hidden>

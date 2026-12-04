@@ -6,7 +6,7 @@ A four-lane rhythm game for Android and the web. The five built-in maps range fr
 
 Pause to resume, restart or change settings. Track, menu and hit volume, effects quality, calibration, vibration and language are saved on the device. The game includes English and Russian. Built-in maps work offline in the APK. The Records tab shows a public leaderboard for each built-in map. Players can submit their local best under a nickname.
 
-The player library lives on the device. Played files and readable audio links are stored for offline replay. Streaming links retain their tempo, beat offset and difficulty. The library also includes played built-in maps and the demo. Removing an entry leaves personal scores intact.
+The title screen can replay the last played track at its saved difficulty. The library supports searching by track name or source when it holds multiple entries. The player library lives on the device. Played files and readable audio links are stored for offline replay. Streaming links retain their tempo, beat offset and difficulty. The library also includes played built-in maps and the demo. Removing an entry leaves personal scores intact.
 
 Runs start with 100 health. During playable passages health drains by 0.6 to 1.4 points per second depending on difficulty. The meter eases toward its current value. Pauses, buffering, count-ins and long rests suspend drain. A missed note or broken slide costs 12.5, a good hit restores 3 and a perfect hit restores 5. At zero health the music stops and the dimmed field offers retry, difficulty selection and return to the main menu. Only completed runs can set a record. The library lets players select a difficulty on every replay. Alternate difficulties of built-in tracks use generated charts and separate local scores. The published map leaderboard uses the authored difficulty.
 
@@ -16,10 +16,10 @@ Serve `dist/` with a static HTTP server. GitHub Pages serves the contents on `gh
 
 ## Android
 
-The first results-screen build, 2.0.0-slice.1, uses versionCode 18 and package `app.pulsewake.mobile`. An in-place update from a compatible beta requires the matching signing identity. CI signs each test APK with a temporary QA key for installation on a clean test device. Requires Android 10 or later. To build, install a JDK, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME`, `PULSEWAKE_KEYSTORE` (keystore containing the alias `pulsewake`) and `PULSEWAKE_STORE_PASS`, then run:
+The library and replay build, 2.0.0-slice.2, uses versionCode 19 and package `app.pulsewake.mobile`. An in-place update from a compatible beta requires the matching signing identity. CI signs each test APK with a temporary QA key for installation on a clean test device. Requires Android 10 or later. To build, install a JDK, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME`, `PULSEWAKE_KEYSTORE` (keystore containing the alias `pulsewake`) and `PULSEWAKE_STORE_PASS`, then run:
 
 ```sh
-bash android/build.sh Pulsewake-2.0.0-slice.1.apk
+bash android/build.sh Pulsewake-2.0.0-slice.2.apk
 ```
 
 Slice.1 shows the completed track, difficulty, personal best and replay together. Built-in tracks use their album art. Players can open Diagnostics for the optional input log and frame timings.
@@ -30,7 +30,7 @@ Choose General, Speaker, Wired headphones or Bluetooth in Settings → Calibrati
 
 Enable “Measure frame and input timing” in Settings to compare the first and final thirds of a run on pause or in the results. Each value shows the mean WebView animation callback interval and percentage over 12.5 ms during playback. The Input timing log on pause and results exposes up to 64 recent presses as local CSV, including DOM delivery times and the accepted chart position. For a physical Android run, follow the [device scenarios and CSV export instructions](docs/TESTING.md#pw-010-тест-core1-на-физическом-android).
 
-For signing on another machine, use `bash android/build.sh --unsigned Pulsewake-2.0.0-slice.1-unsigned.apk` and sign the aligned output with the release key.
+For signing on another machine, use `bash android/build.sh --unsigned Pulsewake-2.0.0-slice.2-unsigned.apk` and sign the aligned output with the release key.
 
 ## Scores
 

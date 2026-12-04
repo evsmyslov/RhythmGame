@@ -85,6 +85,10 @@ export const readPlayedAudio = key => read("audio", key);
 export function bindPlayedTracks(openTrack) {
   const list = item("played-list");
   const status = item("played-status");
+  const recent = item("recent-track");
+  const recentPlay = item("recent-play");
+  const search = item("played-query");
+  let lastTrack = null;
   let generation = 0;
   let opening = null;
   let saveFailed = false;
@@ -96,13 +100,72 @@ export function bindPlayedTracks(openTrack) {
     return entry.provider || t("На устройстве", "On device");
   }
 
+  async function openEntry(entry, button, message, select) {
+    opening?.abort();
+    const controller = opening = new AbortController();
+    button.disabled = true;
+    if (select) select.disabled = true;
+    message.textContent = t("Загрузка…", "Loading…");
+    try {
+      await openTrack(entry, controller.signal, button);
+      if (!controller.signal.aborted) message.textContent = "";
+    } catch {
+      if (!controller.signal.aborted) message.textContent = t("Не удалось открыть трек. Попробуй ещё раз.", "Could not open the track. Try again.");
+    } finally {
+      if (opening === controller) opening = null;
+      button.disabled = false;
+      if (select) select.disabled = false;
+    }
+  }
+
+  function filterLibrary() {
+    const query = search.value.trim().toLocaleLowerCase();
+    let matched = false;
+    for (const row of list.children) {
+      row.hidden = !row.dataset.search.includes(query);
+      if (!row.hidden) matched = true;
+    }
+    item("played-no-match").hidden = !query || matched;
+  }
+  search.oninput = filterLibrary;
+  recentPlay.onclick = () => { if (lastTrack) openEntry(lastTrack, recentPlay, item("recent-status")); };
+
+  function showRecent(entry) {
+    lastTrack = entry;
+    recent.hidden = !entry;
+    if (!entry) return;
+    item("recent-title").textContent = entry.title;
+    const difficulty = difficulties[entry.difficulty];
+    item("recent-detail").textContent = [sourceLabel(entry), entry.preview ? t("Фрагмент", "Preview") : "",
+      difficulty && difficulty.stars + " · " + t(difficulty.name)].filter(Boolean).join(" · ");
+    const map = entry.kind === "map" && catalog.find(track => track.id === entry.map);
+    const cover = item("recent-cover");
+    cover.hidden = !map;
+    if (map) cover.src = "./assets/covers/" + map.id + ".webp";
+  }
+
   async function refresh() {
     const current = ++generation;
-    if (document.body.dataset.menu !== "history" || !item("game").hidden) return;
+    const menu = document.body.dataset.menu;
+    if ((menu !== "title" && menu !== "history") || !item("game").hidden) return;
     try {
+      // A fresh main menu has no last play. Let the usual first write or library
+      // visit create IndexedDB and import scores from older versions.
+      if (menu === "title" && !connection && indexedDB.databases) {
+        const databases = await indexedDB.databases().catch(() => null);
+        if (databases && !databases.some(db => db.name === "pulsewake-played")) {
+          if (current === generation) showRecent(null);
+          return;
+        }
+      }
       const entries = await read("entries");
       if (current !== generation || !item("game").hidden) return;
       entries.sort((a, b) => b.lastPlayed - a.lastPlayed || a.title.localeCompare(b.title));
+      if (menu === "title") {
+        // Migrated score-only entries have no chronological play information.
+        showRecent(entries.find(entry => Number.isFinite(entry.lastPlayed) && entry.lastPlayed > 0) || null);
+        return;
+      }
       const content = document.createDocumentFragment();
       for (const entry of entries) {
         const row = document.createElement("li");
@@ -126,23 +189,8 @@ export function bindPlayedTracks(openTrack) {
         }
         select.value = String(entry.difficulty);
         level.append(caption, select);
-        play.onclick = async () => {
-          opening?.abort();
-          const controller = opening = new AbortController();
-          play.disabled = true;
-          select.disabled = true;
-          status.textContent = t("Загрузка…", "Loading…");
-          try {
-            await openTrack({ ...entry, difficulty: Number(select.value) }, controller.signal, play);
-            if (!controller.signal.aborted) status.textContent = "";
-          } catch {
-            if (!controller.signal.aborted) status.textContent = t("Не удалось открыть трек. Попробуй ещё раз.", "Could not open the track. Try again.");
-          } finally {
-            if (opening === controller) opening = null;
-            play.disabled = false;
-            select.disabled = false;
-          }
-        };
+        row.dataset.search = (entry.title + " " + detail.textContent).toLocaleLowerCase();
+        play.onclick = () => openEntry({ ...entry, difficulty: Number(select.value) }, play, status, select);
         const remove = document.createElement("button");
         remove.type = "button";
         remove.className = "history-remove";
@@ -160,14 +208,25 @@ export function bindPlayedTracks(openTrack) {
         content.append(row);
       }
       list.replaceChildren(content);
+      item("played-search").hidden = entries.length < 2;
+      if (entries.length < 2) search.value = "";
+      filterLibrary();
       status.textContent = saveFailed ? t("Не удалось сохранить последний трек. Проверь свободное место.", "Could not save the last track. Check your free storage.")
         : entries.length ? "" : t("Здесь появятся треки, в которые ты сыграешь.", "Tracks you play will appear here.");
     } catch {
-      if (current === generation) status.textContent = t("Хранилище библиотеки недоступно.", "Library storage is unavailable.");
+      if (current !== generation) return;
+      if (menu === "title") showRecent(null);
+      else status.textContent = t("Хранилище библиотеки недоступно.", "Library storage is unavailable.");
     }
   }
 
-  document.addEventListener("pulsewake-menu", () => { opening?.abort(); refresh(); });
+  document.addEventListener("pulsewake-menu", () => {
+    opening?.abort();
+    item("recent-status").textContent = "";
+    if (document.body.dataset.menu !== "title") showRecent(null);
+    search.value = "";
+    refresh();
+  });
   document.addEventListener("languagechange", () => { list.replaceChildren(); refresh(); });
   return async (track, stream) => {
     try {

@@ -842,3 +842,34 @@ body.editing-url #setup .track-controls { display:block; }
   .result-actions { margin-top: 6px; }
   .game-layout:not(.run-failed) #results-screen:has(#result-board:not([hidden])) .result-diagnostics { display: inline-block; margin-inline-start: 20px; }
 }
+
+#recent-track { width: min(100%, 405px); margin-bottom: 12px; }
+#recent-play {
+  display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px;
+  border: 1px solid #827262; border-radius: 8px; text-align: start;
+  background: #211f1cf2; color: #fff4e6; box-shadow: 0 5px 22px #100c0747;
+}
+#recent-play:hover { border-color: #ffbf69; }
+.recent-art { display: grid; place-items: center; flex: none; width: 60px; height: 60px; overflow: hidden; border-radius: 4px; background: #44372c; color: #ffcd8f; }
+.recent-art > * { grid-area: 1 / 1; }
+.recent-art svg { width: 24px; height: 24px; }
+.recent-art img { width: 100%; height: 100%; object-fit: cover; }
+.recent-label { min-width: 0; flex: 1; }
+.recent-label > * { display: block; }
+.recent-label small { font-weight: 700; font-size: .75rem; color: #ffca86; }
+.recent-label strong { font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#recent-detail { color: #dfd4c5; font-size: .77rem; }
+#recent-play .recent-replay { flex: none; width: 22px; height: 22px; margin-inline-end: 4px; }
+#recent-status { margin: 4px 0; color: #fff0da; }
+#recent-status:empty { display: none; }
+#played-search { display: grid; gap: 4px; margin: 10px 0; font-size: .82rem; color: #e4d9c8; }
+#played-query { width: 100%; min-height: 44px; padding: 7px 12px; border: 1px solid #796b5c; border-radius: 5px; background: #181715; color: #fff4e6; font: inherit; font-size: 1rem; }
+@media (min-width: 680px) {
+  #title-pane:has(#recent-track:not([hidden])) { display: grid; grid-template-columns: minmax(0,min(55%,505px)) minmax(0,370px); column-gap: clamp(14px,3vw,42px); align-items: end; }
+  #title-pane .wordmark { grid-column: 1 / -1; }
+  #recent-track { grid-area: 2 / 2; margin-bottom: 0; }
+  #title-pane .title-actions { grid-area: 2 / 1; }
+}
+@media (min-width: 680px) and (max-width: 900px) {
+  #title-pane:has(#recent-track:not([hidden])) .title-actions button:not(.play-title) { justify-content: center; gap: 5px; padding-inline: 4px; }
+}

@@ -1,5 +1,5 @@
 import { catalog } from "./catalog.js?v=22";
-import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=29";
+import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=31";
 import { bindLibrary, loadMap } from "./library.js?v=29";
 import { initLanguage, t } from "./i18n.js?v=22";
 import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=29";

@@ -65,6 +65,17 @@ test("an imported WAV completes, reopens from IndexedDB offline and exports as M
   await entry.locator("select").selectOption("5");
   await entry.locator(".history-play").click();
   await expect(page.locator("#ready-detail")).toContainText("★★★★★");
+  await page.locator("#start-button").click();
+  await expect(page.locator("#result-back")).toBeVisible({ timeout: 15000 });
+  await page.locator("#result-back").click();
+  await page.reload();
+  await expect(page.locator("#recent-title")).toHaveText("test-pulses.wav");
+  await expect(page.locator("#recent-detail")).toContainText("★★★★★");
+  await expect(page.locator("#recent-cover")).toBeHidden();
+  await page.locator("#recent-play").click();
+  await expect(page.locator("#ready-detail")).toContainText("★★★★★");
+  await page.locator("#start-button").click();
+  await expect(page.locator("#countdown")).toBeVisible();
 });
 
 test("playback starts after count-in, pauses, resumes and restarts at full health", async ({ page }) => {
