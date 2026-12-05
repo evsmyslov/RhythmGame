@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
-async function openGame(page, stream = false) {
-  await page.goto("./");
+async function openGame(page, stream = false, url = "./") {
+  await page.goto(url);
   await page.evaluate(async useStream => {
     const moduleFor = name => import(performance.getEntriesByType("resource")
       .find(e => new URL(e.name).pathname.endsWith("/" + name + ".js")).name);
@@ -94,9 +94,16 @@ test("provider jitter, buffering and seek share one accepted position with input
   expect(await page.evaluate(() => [testGame.phase, testGame.offset, playCommands.length])).toEqual(["paused", .95, 1]);
   await begin(page);
   expect(await page.evaluate(() => playCommands)).toEqual([[0, false], [.95, true]]);
-  await page.evaluate(() => { testSample.state = "ended"; });
+  // The provider ends between frames, just as the player taps Exit.
+  await page.evaluate(() => {
+    testSample.state = "ended";
+    document.getElementById("back-button").click();
+  });
   await expect(page.locator("#results-screen")).toBeVisible();
+  await expect(page.locator("#exit-dialog")).toBeHidden();
   expect(await page.evaluate(() => [testGame.phase, testGame.run.misses])).toEqual(["finished", 4]);
+  await page.locator("#result-back").click();
+  await expect(page.locator("#generate-button")).toBeFocused();
   expect(await page.pageErrors()).toEqual([]);
 });
 
@@ -233,12 +240,21 @@ test("100 local pause and resume cycles preserve the attempt and own exactly one
     expect(paused.position).toBeGreaterThanOrEqual(offsets.at(-1));
     expect(paused.position).toBeLessThanOrEqual(offsets.at(-1) + (paused.contextTime - clock.anchor) + .001);
     if (cause === "button") expect(paused.position).toBeGreaterThanOrEqual(clock.played - .005);
+    if (cycle === 0) {
+      await page.locator("#pause-exit").click();
+      await page.getByRole("button", { name: "Stay" }).click();
+      await expect(page.locator("#pause-exit")).toBeFocused();
+      expect(await page.evaluate(() => [testGame.offset, runSnapshot(), testGame.source]))
+        .toEqual([paused.position, baseline, null]);
+    }
     offsets.push(paused.position);
     await begin(page);
     expect(await page.evaluate(() => runSnapshot())).toEqual(baseline);
   }
   // Leave the last source through the normal exit path as well.
   await page.locator("#back-button").click();
+  await page.locator("#confirm-exit").click();
+  await expect(page.locator("#home")).toBeVisible();
   const calls = await page.evaluate(() => musicCalls);
   const expected = offsets.flatMap((offset, id) => [
     { id, method: "connect", offset: null }, { id, method: "start", offset },
@@ -273,6 +289,7 @@ test("a cancelled resume settling during another track's countdown cannot take o
     return game.track.id;
   });
   await page.locator("#back-button").click();
+  await page.locator("#confirm-exit").click();
   await page.locator("#map-list button").nth(1).click();
   await page.locator("#play-map").click();
   await expect(page.locator("#ready-screen")).toBeVisible();
@@ -295,3 +312,97 @@ test("a cancelled resume settling during another track's countdown cannot take o
   }))).toEqual({ track: settling.track, ownBuffer: true, offset: 0, score: 0 });
   expect(await page.pageErrors()).toEqual([]);
 });
+
+test("exit during the first count-in asks before discarding the track", async ({ page }) => {
+  await openGame(page);
+  await page.locator("#start-button").click();
+  await expect(page.locator("#countdown")).toHaveText("4");
+  await page.locator("#back-button").click();
+  const dialog = page.getByRole("dialog", { name: "Leave this track?" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Stay" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#start-button")).toHaveText("Start");
+  expect(await page.evaluate(() => [testGame.phase, testGame.offset, testGame.source, testGame.pendingStart]))
+    .toEqual(["ready", 0, null, null]);
+  await page.locator("#start-button").click();
+  await expect(page.locator("#countdown")).toHaveText("4");
+  await page.locator("#back-button").click();
+  await dialog.getByRole("button", { name: "Leave track" }).click();
+  await expect(page.locator("#play-map")).toBeFocused();
+  await expect(page).not.toHaveURL(/#play$/);
+  expect(await page.evaluate(() => [testGame.track, testGame.source])).toEqual([null, null]);
+});
+
+for (const native of [false, true]) {
+  const control = native ? "Android Back bridge" : "browser history Back";
+  test(control + " pauses, asks, and cancels without losing the playback position", async ({ page, baseURL }, info) => {
+    let url = "./";
+    if (native) {
+      await page.setViewportSize({ width: 640, height: 320 });
+      await page.addInitScript(() => localStorage.setItem("pulsewake-language", "ru"));
+      // Exercise the WebView origin and its JS entry points with the same packaged assets.
+      url = "https://appassets.androidplatform.net/index.html";
+      await page.route("https://appassets.androidplatform.net/**", async route => {
+        const { pathname, search } = new URL(route.request().url());
+        const response = await route.fetch({ url: new URL(pathname + search, baseURL).href });
+        await route.fulfill({ response });
+      });
+    }
+    await openGame(page, false, url);
+    const historyLength = await page.evaluate(() => history.length);
+    await page.evaluate(() => {
+      const start = AudioBufferSourceNode.prototype.start;
+      window.songOffsets = [];
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        if (this.buffer === testGame.track?.buffer) songOffsets.push(args[1]);
+        return start.apply(this, args);
+      };
+    });
+    async function back() {
+      if (native) expect(await page.evaluate(() => window.pulsewakeBack())).toBe(true);
+      else await page.evaluate(() => history.back());
+    }
+    await begin(page);
+    await page.waitForFunction(() => testGame.playedTime() > .35);
+    await back();
+    await expect(page.locator("#pause-exit")).toBeVisible();
+    const offset = await page.evaluate(() => testGame.offset);
+    expect(offset).toBeGreaterThan(0);
+    await back();
+    const dialog = page.getByRole("dialog", { name: native ? "Выйти из трека?" : "Leave this track?" });
+    const stay = dialog.getByRole("button", { name: native ? "Остаться" : "Stay" });
+    await expect(stay).toBeFocused();
+    await expect(stay).toBeInViewport({ ratio: 1 });
+    await expect(dialog.locator("#confirm-exit")).toBeInViewport({ ratio: 1 });
+    if (native) {
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event("pulsewake-pause"));
+        window.dispatchEvent(new Event("pulsewake-resume"));
+      });
+      await page.screenshot({ path: info.outputPath("exit-prompt-ru.jpg"), type: "jpeg", quality: 90 });
+    }
+    await back();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/#play$/);
+    expect(await page.evaluate(() => [testGame.phase, testGame.offset, testGame.source, history.length]))
+      .toEqual(["paused", offset, null, historyLength]);
+
+    await page.locator("#start-button").click();
+    await expect(page.locator("#countdown")).toHaveText("2");
+    await page.locator("#back-button").click();
+    await stay.click();
+    expect(await page.evaluate(() => [testGame.phase, testGame.offset, testGame.source, songOffsets]))
+      .toEqual(["paused", offset, null, [0]]);
+    await begin(page);
+    expect(await page.evaluate(() => songOffsets)).toEqual([0, offset]);
+    await page.locator("#back-button").click();
+    await dialog.locator("#confirm-exit").click();
+    await expect(page.locator("#play-map")).toBeFocused();
+    await expect(page).not.toHaveURL(/#play$/);
+    expect(await page.evaluate(() => [testGame.track, testGame.source, localStorage.getItem("ritm-best-v1:glass-ferry-v2:1")]))
+      .toEqual([null, null, null]);
+    expect(await page.pageErrors()).toEqual([]);
+  });
+}

@@ -420,14 +420,33 @@ function exitGame() {
   if (history.state?.rhythmGame) history.back();
 }
 
-item("back-button").addEventListener("click", exitGame);
+const exitDialog = item("exit-dialog");
+function requestGameExit() {
+  if (game.phase === "starting" || game.phase === "playing") {
+    game.pause();
+    // A pause at the end of the song can produce the result screen.
+    if (game.phase === "finished" || game.phase === "failed") return;
+  } else if (game.phase !== "paused") {
+    exitGame();
+    return;
+  }
+  exitDialog.showModal();
+}
+
+item("confirm-exit").onclick = () => {
+  exitDialog.close();
+  exitGame();
+};
+item("back-button").addEventListener("click", requestGameExit);
 item("result-back").addEventListener("click", exitGame);
-item("pause-exit").onclick = exitGame;
+item("pause-exit").onclick = requestGameExit;
 window.addEventListener("popstate", () => {
   if (location.hash === "#play" && gameScreen.hidden) {
     history.replaceState(null, "", location.pathname + location.search + homeHash);
-  } else if (location.hash !== "#play") {
-    showHome();
+  } else if (location.hash !== "#play" && !gameScreen.hidden) {
+    // Back already traversed to the menu entry. Restore #play while the track is open.
+    if (handleGameBack()) history.pushState({ rhythmGame: true }, "", "#play");
+    else showHome();
   }
 });
 
@@ -526,12 +545,19 @@ item("retry-level").onclick = async () => {
   }
 };
 
-window.pulsewakeBack = () => {
+function handleGameBack() {
   const dialog = Array.from(document.querySelectorAll("dialog[open]")).pop();
-  if (dialog) { dialog.close(); return true; }
+  if (dialog) dialog.close();
+  else if (game.phase === "starting" || game.phase === "playing") game.pause();
+  else if (game.phase === "paused") requestGameExit();
+  else return false;
+  return true;
+}
+
+window.pulsewakeBack = () => {
+  if (handleGameBack()) return true;
   if (!gameScreen.hidden) {
-    if (["starting", "playing"].includes(game.phase)) game.pause();
-    else exitGame();
+    exitGame();
     return true;
   }
   if (job) { cancelJob(); return true; }

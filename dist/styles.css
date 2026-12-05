@@ -753,6 +753,9 @@ body[data-menu]:not(.playing-view) :focus-visible { outline-color: #ffbf69; }
 #defeat-actions { display:grid; gap:2px; margin-top:5px; }
 #defeat-actions .secondary-button { width:100%; min-height:36px; background:#282e37; color:#e8edef; border:1px solid #68727a; box-shadow:none; }
 #defeat-actions .text-button { justify-self:center; min-height:34px; margin:0; color:#cdd8db; }
+#exit-dialog h2 { margin: 0; font-size: 1.4rem; }
+.exit-actions { display: flex; gap: 12px; align-items: center; }
+.exit-actions button { flex: 1; min-height: 44px; margin: 0; }
 .defeat-level select { display:block; margin:7px 0 12px; width:100%; min-height:42px; padding:6px 10px; font:inherit; color:inherit; background:#22262e; border:1px solid #777e84; border-radius:5px; }
 #defeat-level-status:empty { display:none; }
 @keyframes defeat-dim { from { background-color:rgba(3,6,14,0); } }

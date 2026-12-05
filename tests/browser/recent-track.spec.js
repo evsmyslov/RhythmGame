@@ -29,6 +29,7 @@ test("find an old map, replay it from the title and remove it without losing the
   await page.locator("#start-button").click();
   await expect(page.locator("#game-progress")).not.toHaveAttribute("aria-valuenow", "0", { timeout: 10000 });
   await page.locator("#back-button").click();
+  await page.locator("#confirm-exit").click();
   await page.locator("#menu-back").click();
   await expect(page.locator("#recent-title")).toHaveText("Copper Wire");
   await expect(page.locator("#recent-detail")).toContainText("★★");
