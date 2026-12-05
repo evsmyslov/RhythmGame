@@ -16,6 +16,8 @@ const slideTick = .18;
 const slideLaneTolerance = .59;
 const feedbackDuration = 560;
 const keyLanes = { KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3 };
+// Match the millisecond precision shown on the field for both signs.
+const hitOffsetMs = deltaSec => Math.sign(deltaSec) * Math.round(Math.abs(deltaSec) * 1000);
 const percent = value => Math.round(value * 100) + "%";
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const item = id => document.getElementById(id);
@@ -219,6 +221,8 @@ export class RhythmGame {
     this.recentMisses = [-Infinity, -Infinity, -Infinity, -Infinity];
     this.displayProgress = -1;
     this.run = new RunState(this.notes, this.track.difficulty);
+    this.earlyHits = 0;
+    this.lateHits = 0;
     this.frameSamples = Array.from({ length: 3 }, () => ({ count: 0, total: 0, late: 0 }));
     this.lastSample = null;
     this.inputTiming = null;
@@ -578,7 +582,7 @@ export class RhythmGame {
       const late = time - this.recentMisses[lane];
       if (late < Math.abs(delta)) delta = late;
       if (closest || late < feedbackWindow) {
-        this.feedback(delta < 0 ? "Рано" : "Поздно", "#ffceb9", this.timingText(delta, false));
+        this.feedback(delta < 0 ? "Рано" : "Поздно", "#ffceb9", this.timingText(hitOffsetMs(delta), false));
       } else if (otherLane) this.feedback("Другая дорожка", "#ffceb9");
       return;
     }
@@ -712,11 +716,14 @@ export class RhythmGame {
     if (preferences.vibration) navigator.vibrate?.(perfect ? 12 : 8);
     note.judged = true;
     this.run.hit(perfect, Boolean(note.path));
+    const offsetMs = hitOffsetMs(delta);
+    if (offsetMs < 0) this.earlyHits++;
+    if (offsetMs > 0) this.lateHits++;
     this.celebrateCombo(lane);
     this.renderHealth();
     this.field.illuminate(lane, note.path ? 25 : perfect ? 19 : 10);
     this.feedback(perfect ? "Идеально" : "Хорошо", perfect ? "#ffa9dc" : "#9decf5",
-      this.timingText(delta));
+      this.timingText(offsetMs));
     this.updateScores();
   }
 
@@ -775,10 +782,9 @@ export class RhythmGame {
     }
   }
 
-  timingText(delta, withDirection = true) {
-    const milliseconds = Math.round(Math.abs(delta) * 1000);
-    const side = t(delta < 0 ? "Рано" : "Поздно");
-    return (withDirection && milliseconds ? side + " · " : "") + milliseconds + t(" мс", " ms");
+  timingText(offsetMs, withDirection = true) {
+    const side = t(offsetMs < 0 ? "Рано" : "Поздно");
+    return (withDirection && offsetMs ? side + " · " : "") + Math.abs(offsetMs) + t(" мс", " ms");
   }
 
   clearFeedback() {
@@ -944,9 +950,14 @@ export class RhythmGame {
     item("result-board").hidden = failed || !this.track.id;
     if (failed || this.track.practiceSource) item("result-record").hidden = true;
     else this.showRecord();
+    const hits = this.run.perfect + this.run.good;
+    item("result-hit-timing").hidden = hits === 0;
+    item("result-early").textContent = formatNumber(this.earlyHits);
+    item("result-zero").textContent = formatNumber(hits - this.earlyHits - this.lateHits);
+    item("result-late").textContent = formatNumber(this.lateHits);
     item("result-hits").textContent = failed
       ? t("Пройдено ", "Reached ") + Math.round(time / this.track.duration * 100) + "% · " + t("Промахи ", "Misses ") + this.run.misses
-      : t("Попадания — ", "Hits — ") + formatNumber(this.run.perfect + this.run.good) + t(" из ", " of ") + formatNumber(this.notes.length);
+      : t("Попадания — ", "Hits — ") + formatNumber(hits) + t(" из ", " of ") + formatNumber(this.notes.length);
     this.draw(time);
     item("replay-button").focus({ preventScroll: true });
   }

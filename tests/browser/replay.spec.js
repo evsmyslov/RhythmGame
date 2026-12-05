@@ -41,6 +41,7 @@ test("a deterministic keyboard replay gives the beta score and best", async ({ p
   await finishGlassFerry(page);
   const summary = await Promise.all(["result-score", "result-accuracy", "result-combo"].map(id => page.locator("#" + id).textContent()));
   expect(summary).toEqual(["42,550", "96%", "85"]);
+  await expect(page.locator("#result-hit-timing dd")).toHaveText(["0", "32", "1"]);
   await expect(page.locator("#result-track")).toHaveText("Glass Ferry");
   await expect(page.locator("#result-level")).toContainText("Easy");
   await expect(page.locator("#result-art")).toBeVisible();
@@ -67,6 +68,8 @@ test.describe("Russian touch layout", () => {
     await finishGlassFerry(page);
     await expect(page.locator("#result-record")).toContainText("Новый личный рекорд");
     await expect(page.locator("#result-level")).toContainText("Легко");
+    await expect(page.locator("#result-hit-timing dt")).toHaveText(["Рано", "0 мс", "Поздно"]);
+    await expect(page.locator("#result-hit-timing")).toBeInViewport({ ratio: 1 });
     await expect(page.locator("#result-diagnostics summary")).toHaveText("Диагностика");
     await expect(page.locator("#result-frames-input")).toBeHidden();
     await expect(page.locator("#replay-button")).toBeFocused();

@@ -824,6 +824,13 @@ body.editing-url #setup .track-controls { display:block; }
 .result-points dd { font: italic 800 clamp(2.15rem, 6vw, 3.5rem)/1 "Barlow Condensed", Manrope, sans-serif; color: #fff1dc; }
 .game-layout:not(.run-failed) #results-screen p { margin: 3px 0; }
 #results-screen #result-hits { font-size: .8rem; color: #c7c1ce; }
+.result-hit-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 12px; }
+#result-hit-timing { display: flex; margin: 0; line-height: 1.18; }
+#result-hit-timing > div { min-width: 50px; padding-inline: 9px; }
+#result-hit-timing > div + div { border-inline-start: 1px solid #514b56; }
+#result-hit-timing dt { font-size: .76rem; color: #c7c1ce; }
+#result-hit-timing dd { margin: 1px 0 0; font-size: .94rem; font-weight: 750; font-variant-numeric: tabular-nums; color: #fff1dc; }
+.run-failed .result-hit-row { justify-content: center; }
 .result-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .result-actions button { flex: 1 1 135px; width: auto; min-height: 44px; margin: 0; }
 .game-layout:not(.run-failed) #replay-button { background: #ffc276; color: #24190c; border: 0; border-radius: 7px; box-shadow: none; }
