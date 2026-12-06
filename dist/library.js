@@ -1,6 +1,6 @@
 import { catalog } from "./catalog.js?v=22";
 import { difficulties } from "./audio.js?v=29";
-import { t, formatNumber } from "./i18n.js?v=22";
+import { t, formatNumber } from "./i18n.js?v=38";
 import { readBest } from "./records.js?v=22";
 
 const item = id => document.getElementById(id);

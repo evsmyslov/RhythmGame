@@ -1,16 +1,16 @@
 import { catalog } from "./catalog.js?v=22";
-import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=31";
-import { bindLibrary, loadMap } from "./library.js?v=32";
-import { initLanguage, t } from "./i18n.js?v=22";
+import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=38";
+import { bindLibrary, loadMap } from "./library.js?v=38";
+import { initLanguage, t } from "./i18n.js?v=38";
 import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=29";
 import { parseTrackLink, streamingReference } from "./track-links.js?v=22";
-import { RhythmGame } from "./game.js?v=36";
-import { LobbyMusic } from "./sound.js?v=32";
-import { bindCalibration } from "./timing.js?v=35";
+import { RhythmGame } from "./game.js?v=38";
+import { LobbyMusic } from "./sound.js?v=38";
+import { bindCalibration } from "./timing.js?v=38";
 
 import { bindSettings } from "./settings.js?v=22";
 import { providerReference, resolveProvider } from "./provider-import.js?v=22";
-import { exportMp3 } from "./mp3-export.js?v=22";
+import { exportMp3 } from "./mp3-export.js?v=38";
 
 initLanguage();
 

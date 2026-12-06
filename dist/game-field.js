@@ -4,8 +4,6 @@ import { buildLaneSprites, drawLaneSprite } from "./lane-sprites.js?v=22";
 import { trackPalette } from "./palette.js?v=22";
 
 const laneCount = 4;
-const longArrowPositions = [.38, .69];
-const shortArrowPositions = [.53];
 const tau = Math.PI * 2;
 const clamp = (number, min, max) => Math.max(min, Math.min(max, number));
 const celebrationLengths = [0, 350, 480, 620, 780];
@@ -60,7 +58,6 @@ export class GameField {
     this.ribbonPoints = [];
     this.ribbonSections = [];
     this.ribbonCorners = [];
-    this.ribbonArrows = [];
     this.setEffectsMode("auto");
     this.reset();
   }
@@ -298,16 +295,12 @@ export class GameField {
     }
     let nearby = 0;
     const activeNote = slide?.note;
-    let nextTransition = activeNote;
     let end = cursor;
     while (end < notes.length && notes[end].time <= time + approach) {
       const note = notes[end++];
       if (note.judged) continue;
       const until = note.time - time;
       if (until <= .97) nearby += note.path ? 1.6 : 1;
-      if (note.path && !nextTransition && until < 1.15 && note.path.some(point => point.lane !== note.lane)) {
-        nextTransition = note;
-      }
     }
     const load = musicPlaying ? Math.max(activeNote ? .60 : 0, clamp((nearby - 2) / 4, 0, 1)) : 0;
     this.visualLoad += (load - this.visualLoad) * .15;
@@ -324,15 +317,6 @@ export class GameField {
       this.drawCelebration(now);
     }
     this.drawTargets(now, musicPlaying);
-    if (musicPlaying && slide) {
-      const path = slide.note.path;
-      const next = path[slide.checkpoint];
-      if (next && next.time <= time + approach) {
-        const direction = Math.sign(next.lane - path[slide.checkpoint - 1].lane);
-        if (direction) this.drawSlideDestination(next.lane, direction);
-      }
-    }
-
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, this.spawn, width, height - this.spawn);
@@ -345,7 +329,7 @@ export class GameField {
       ctx.globalAlpha = remaining ** 2 * .30;
       this.frameTime = stamp;
       // Fade only the ribbon. Repainting a completed slide head can cover the next note.
-      this.drawSlide(note, stamp, active, false, false, true);
+      this.drawSlide(note, stamp, active, false, true);
     }
     ctx.globalAlpha = 1;
     this.frameTime = time;
@@ -353,7 +337,7 @@ export class GameField {
       const note = notes[i];
       if (note.judged) continue;
       const active = activeNote === note;
-      if (note.path) this.drawSlide(note, time, active, nextTransition === note, active && musicPlaying && slide.holding);
+      if (note.path) this.drawSlide(note, time, active, active && musicPlaying && slide.holding);
       else this.drawTimedHead(note.lane, note.time);
     }
     ctx.restore();
@@ -454,53 +438,14 @@ export class GameField {
     }
   }
 
-  // Pin the arrow above the requested receptor. Upcoming note heads are drawn over it.
-  drawSlideDestination(lane, direction) {
-    const ctx = this.ctx;
-    const size = clamp(this.targetRadius * .26, 8, 14);
-    ctx.save();
-    ctx.translate(this.x(lane), this.strike - this.targetRadius * .58);
-    ctx.scale(direction * size, size);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(-.30, -.32);
-    ctx.lineTo(-1.10, -.32);
-    ctx.lineTo(-1.28, -.51);
-    ctx.lineTo(-1.28, -1.64);
-    ctx.lineTo(-1.10, -1.83);
-    ctx.lineTo(1.10, -1.83);
-    ctx.lineTo(1.28, -1.64);
-    ctx.lineTo(1.28, -.51);
-    ctx.lineTo(1.10, -.32);
-    ctx.lineTo(.30, -.32);
-    ctx.closePath();
-    ctx.fillStyle = "#151827";
-    ctx.fill();
-    ctx.lineJoin = "round";
-    ctx.lineWidth = 1.5 / size;
-    ctx.strokeStyle = "#fff3cf";
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(-.66, -1.07);
-    ctx.lineTo(.64, -1.07);
-    ctx.moveTo(.22, -1.48);
-    ctx.lineTo(.64, -1.07);
-    ctx.lineTo(.22, -.66);
-    ctx.lineCap = "round";
-    ctx.lineWidth = .23;
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  drawSlide(note, time, active, highlighted, charged = false, ribbonOnly = false) {
+  drawSlide(note, time, active, charged = false, ribbonOnly = false) {
     const head = active ? { time, lane: laneAt(note.path, Math.min(time, note.path.at(-1).time)) } : note.path[0];
     const tail = note.path.at(-1);
     const headY = this.noteY(head.time);
     if (headY < this.spawn) return;
 
     if (tail.time > head.time) {
-      this.drawSlideRibbon(note.path, head, this.laneSprites[note.lane].slideColor, charged, highlighted);
+      this.drawSlideRibbon(note.path, head, this.laneSprites[note.lane].slideColor, charged);
       const tailY = this.noteY(tail.time);
       const dx = this.x(tail.lane, tailY) - this.x(head.lane, headY);
       const dy = tailY - headY;
@@ -529,13 +474,12 @@ export class GameField {
     return point;
   }
 
-  drawSlideRibbon(path, head, color, charged, highlighted) {
+  drawSlideRibbon(path, head, color, charged) {
     const ctx = this.ctx;
     this.ribbonPointCount = 0;
     const sections = this.ribbonSections;
     const corners = this.ribbonCorners;
-    const arrows = this.ribbonArrows;
-    sections.length = corners.length = arrows.length = 0;
+    sections.length = corners.length = 0;
     sections.push(this.ribbonPoint(head.time, head.lane));
     let previous = head;
     for (const point of path) {
@@ -558,16 +502,6 @@ export class GameField {
         end.time = point.time;
         corners.push(end);
       }
-      if (Math.abs(shift) > .2 && length > 37) {
-        const angle = Math.atan2(dy, dx);
-        for (const ratio of length > 115 ? longArrowPositions : shortArrowPositions) {
-          const marker = this.ribbonPoint(previous.time + duration * ratio, previous.lane + shift * ratio);
-          if (marker.y >= this.spawn) {
-            marker.angle = angle;
-            arrows.push(marker);
-          }
-        }
-      }
       previous = point;
     }
 
@@ -576,22 +510,6 @@ export class GameField {
     for (const end of corners) {
       const radius = this.spacedRadius(end.lane, end.time, end.y, end.radius);
       drawLaneSprite(ctx, this.laneSprites[path[0].lane].slide, end.x, end.y, radius);
-    }
-    for (const { x, y, radius, angle } of arrows) {
-      const size = clamp(radius * (highlighted ? .51 : .42), 2.8, highlighted ? 11 : 8.5);
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(angle);
-      ctx.beginPath();
-      ctx.moveTo(-size * .62, -size);
-      ctx.lineTo(size * .60, 0);
-      ctx.lineTo(-size * .62, size);
-      ctx.strokeStyle = charged ? "#112638" : "#edfff5ef";
-      ctx.lineJoin = "round";
-      ctx.lineCap = "round";
-      ctx.lineWidth = clamp(size * .36, 1.3, 3);
-      ctx.stroke();
-      ctx.restore();
     }
   }
 

@@ -1,5 +1,5 @@
 import { estimateAudibleTime } from "./core/audio-clock.js?v=1";
-import { t } from "./i18n.js?v=22";
+import { t } from "./i18n.js?v=38";
 const legacyKey = "ritm-timing-offset";
 const profilesKey = "pulsewake-timing-profiles-v1";
 const profileIds = ["general", "speaker", "wired", "bluetooth"];

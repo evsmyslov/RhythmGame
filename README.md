@@ -6,7 +6,7 @@ A four-lane rhythm game for Android and the web. The five built-in maps range fr
 
 On the Glass Ferry ready screen, choose **Practice gestures** for a 17-second lesson with taps, a hold, a slide and a two-lane chord. You can replay the lesson, return to the full track, or choose **Calibrate audio timing**. Saving the output profile opens the original track ready to play. Closing calibration takes you back to the lesson result. Practice runs work offline and leave personal bests and the library untouched.
 
-While holding a slide, follow the arrow above the lane for the next turn. Straight holds use the ribbon alone.
+Hold the start of a slide and follow the coloured ribbon as it bends across lanes.
 
 Pause to resume, restart or change settings. Leaving an unfinished track asks for confirmation. Choose **Stay**, then **Resume** to play from the saved position after two beats. Back during play opens the pause screen. Track, menu and hit volume, effects quality, calibration, vibration and language are saved on the device. The game includes English and Russian. Built-in maps work offline in the APK. The Records tab shows a public leaderboard for each built-in map. Players can submit their local best under a nickname.
 
@@ -20,10 +20,10 @@ Serve `dist/` with a static HTTP server. GitHub Pages serves the contents on `gh
 
 ## Android
 
-The exit confirmation build, 2.0.0-slice.8, uses versionCode 25 and package `app.pulsewake.mobile`. An in-place update from a compatible beta requires the matching signing identity. CI signs each test APK with a temporary QA key for installation on a clean test device. Requires Android 10 or later. To build, install a JDK, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME`, `PULSEWAKE_KEYSTORE` (keystore containing the alias `pulsewake`) and `PULSEWAKE_STORE_PASS`, then run:
+The ribbon-only slide build, 2.0.0-slice.9, uses versionCode 26 and package `app.pulsewake.mobile`. An in-place update from a compatible beta requires the matching signing identity. CI signs each test APK with a temporary QA key for installation on a clean test device. Requires Android 10 or later. To build, install a JDK, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME`, `PULSEWAKE_KEYSTORE` (keystore containing the alias `pulsewake`) and `PULSEWAKE_STORE_PASS`, then run:
 
 ```sh
-bash android/build.sh Pulsewake-2.0.0-slice.8.apk
+bash android/build.sh Pulsewake-2.0.0-slice.9.apk
 ```
 
 Slice.1 shows the completed track, difficulty, personal best and replay together. Built-in tracks use their album art. The results show how many accepted notes were early, late, or displayed as 0 ms. A completed slide counts once, using its start. Players can open Diagnostics for the optional input log and frame timings.
@@ -36,7 +36,7 @@ Choose General, Speaker, Wired headphones or Bluetooth in Settings → Calibrati
 
 Enable “Measure frame and input timing” in Settings to compare the first and final thirds of a run on pause or in the results. Each value shows the mean WebView animation callback interval and percentage over 12.5 ms during playback. The Input timing log on pause and results exposes up to 64 recent presses as local CSV, including DOM delivery times and the accepted chart position. For a physical Android run, follow the [device scenarios and CSV export instructions](docs/TESTING.md#pw-010-тест-core1-на-физическом-android).
 
-For signing on another machine, use `bash android/build.sh --unsigned Pulsewake-2.0.0-slice.8-unsigned.apk` and sign the aligned output with the release key.
+For signing on another machine, use `bash android/build.sh --unsigned Pulsewake-2.0.0-slice.9-unsigned.apk` and sign the aligned output with the release key.
 
 ## Scores
 

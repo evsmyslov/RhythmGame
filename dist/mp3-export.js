@@ -1,4 +1,4 @@
-import { t } from "./i18n.js?v=22";
+import { t } from "./i18n.js?v=38";
 
 function conversionError() {
   return new Error(t("Не удалось преобразовать трек в MP3.", "Could not convert this track to MP3."));

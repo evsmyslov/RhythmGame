@@ -23,7 +23,7 @@ test("four gestures on the real field, then the original Glass Ferry with its be
     driver.advance(14 * beat); driver.send(driver.pointer("pointerdown", 1, 17));
     driver.advance(15.3 * beat);
   });
-  await expect(hint).toContainText("follow the arrow right");
+  await expect(hint).toContainText("from lane two to lane three");
   await expect(hint).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath("practice-slide-en.jpg"), type: "jpeg", quality: 92 });
   await page.evaluate(() => {
