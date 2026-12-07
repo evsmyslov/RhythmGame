@@ -19,6 +19,7 @@ button:not(:disabled), select { cursor: pointer; }
 a { color: #90dbc8; }
 :focus-visible { outline: 2px solid #82dfbd; outline-offset: 2px; }
 :disabled { opacity: .45; }
+[hidden] { display: none !important; }
 dl { align-items: start; gap: 12px 34px; margin: 20px 0 12px; }
 dd { font-variant-numeric: tabular-nums; margin: 2px 0 0; }
 figure { margin: 0; }
@@ -28,7 +29,7 @@ nav { align-items: center; margin: 14px 0; }
 h2 { font-size: 1.15rem; margin: 20px 0 6px; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th, td { padding: 7px 5px; text-align: left; border-bottom: 1px solid #34404e; }
-@media(max-width: 560px) { body { padding: 15px; } .controls > :first-child { flex-basis: 100%; } }
+@media(max-width: 560px) { #patterns th, #patterns td { font-size: .78rem; padding: 6px 2px; } body { padding: 15px; } .controls > :first-child { flex-basis: 100%; } }
 </style>
 <header><h1>Pulsewake · Инспектор карт</h1></header>
 <main>
@@ -38,16 +39,22 @@ th, td { padding: 7px 5px; text-align: left; border-bottom: 1px solid #34404e; }
   <label>Секция<select id="section"></select></label>
 </div>
 <p hidden id="provenance"></p>
-<dl>
+<dl id="analysis">
   <div><dt>Локальный темп</dt><dd id="bpm"></dd></div>
   <div><dt>Оценка сетки</dt><dd id="score"></dd></div>
   <div><dt>Средняя энергия / пик</dt><dd id="energy"></dd></div>
   <div><dt>Отбор секции</dt><dd id="decision"></dd></div>
 </dl>
 <figure><canvas aria-label="Сетка долей, атаки, пики и жесты по четырём дорожкам"></canvas>
-<figcaption>Вертикальные линии показывают четверти разметки и пунктирную сетку игры. Длинные штрихи в строке атак отмечают сильные удары.</figcaption></figure>
+<figcaption id="legend">Вертикальные линии показывают четверти разметки и пунктирную сетку игры. Длинные штрихи в строке атак отмечают сильные удары.</figcaption></figure>
 <p id="summary" aria-live="polite"></p>
+<button id="listen" type="button" hidden>Послушать секцию</button>
+<span id="audio-status" role="status"></span>
 <nav aria-label="Навигация по времени"><button id="prev">← Раньше</button><button id="next">Позже →</button></nav>
+<section id="patterns" hidden>
+<h2>Удержания и слайды по сложности</h2>
+<table><thead><tr><th>Уровень</th><th>Голов</th><th>Удерж.</th><th>Слайды</th><th>Доля обоих</th><th>Ориентир</th></tr></thead><tbody id="mix"></tbody></table>
+</section>
 <h2>Контакты траекторий</h2>
 <p id="empty">Контактов на карте нет.</p>
 <table hidden id="conflicts"><thead><tr><th>Время</th><th>Контакт</th><th>Полосы и жесты</th></tr></thead><tbody></tbody></table>
@@ -62,8 +69,77 @@ const fmt = (n, digits = 2) => n.toLocaleString("ru-RU", { maximumFractionDigits
 const contactNames = { cross: "Пересечение", touch: "Касание", coincident: "Общий отрезок" };
 const reasons = { "no-peaks": "Нет пиков", "low-energy": "Низкая энергия" };
 let track, map, windows;
+const listen = byId("listen");
+const ranges = ["5–10%", "10–18%", "15–25%", "18–28%", "18–28%"];
+let audioContext, decodedAudio, source, playRequest = 0;
+
+function stopListening() {
+  playRequest++;
+  if (source) {
+    source.onended = null;
+    source.stop();
+    source.disconnect();
+    source = null;
+  }
+  listen.textContent = "Послушать секцию";
+  listen.setAttribute("aria-pressed", "false");
+  byId("audio-status").textContent = "";
+}
+listen.onclick = async () => {
+  if (listen.getAttribute("aria-pressed") === "true") { stopListening(); return; }
+  const request = ++playRequest;
+  const w = windows[Number(section.value)];
+  listen.textContent = "Остановить";
+  listen.setAttribute("aria-pressed", "true");
+  byId("audio-status").textContent = "";
+  try {
+    audioContext ??= new AudioContext();
+    await audioContext.resume();
+    if (request !== playRequest) return;
+    decodedAudio ??= audioContext.decodeAudioData(Uint8Array.from(atob(track.audio), c => c.charCodeAt(0)).buffer);
+    const buffer = await decodedAudio;
+    if (request !== playRequest) return;
+    source = audioContext.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audioContext.destination);
+    source.onended = stopListening;
+    source.start(0, w.start, w.end - w.start);
+  } catch {
+    if (request !== playRequest) return;
+    decodedAudio = null;
+    stopListening();
+    byId("audio-status").textContent = "Не удалось воспроизвести секцию.";
+  }
+};
+function gestureCounts(notes) {
+  let holds = 0, slides = 0;
+  for (const note of notes) {
+    if (!note.path) continue;
+    if (note.path.some(point => point.lane !== note.lane)) slides++;
+    else holds++;
+  }
+  return { holds, slides };
+}
+function showPatterns() {
+  byId("patterns").hidden = !track.audio;
+  const body = byId("mix");
+  body.replaceChildren();
+  if (!track.audio) return;
+  for (const [i, { notes }] of track.maps.entries()) {
+    const { holds, slides } = gestureCounts(notes);
+    const share = notes.length ? fmt(100 * (holds + slides) / notes.length, 1) + "%" : "—";
+    const row = body.insertRow();
+    for (const value of [(i + 1) + "★", notes.length, holds, slides, share, ranges[i]]) row.insertCell().textContent = value;
+  }
+}
 function chooseTrack() {
+  stopListening();
+  decodedAudio = null;
   track = tracks[Number(trackSelect.value)];
+  listen.hidden = !track.audio;
+  byId("analysis").hidden = Boolean(track.audio);
+  byId("legend").hidden = Boolean(track.audio);
+  showPatterns();
   const provenance = byId("provenance");
   provenance.hidden = !track.corpus;
   provenance.replaceChildren();
@@ -85,8 +161,9 @@ function chooseTrack() {
   chooseLevel();
 }
 function chooseLevel() {
+  stopListening();
   map = track.maps[Number(level.value) - 1];
-  const body = document.querySelector("tbody");
+  const body = document.querySelector("#conflicts tbody");
   body.replaceChildren();
   for (const contact of map.contacts) {
     const row = body.insertRow();
@@ -94,6 +171,7 @@ function chooseLevel() {
     jump.textContent = fmt(contact.time, 3) + " с";
     jump.addEventListener("click", () => {
       const i = windows.findIndex(w => w.end > contact.time);
+      stopListening();
       section.value = String(i < 0 ? windows.length - 1 : i);
       draw();
     });
@@ -129,7 +207,7 @@ function draw() {
     ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
   }
   ctx.font = "12px system-ui"; ctx.fillStyle = "#c8d4e0"; ctx.textBaseline = "middle";
-  ctx.fillText("Атаки", 8, 44); ctx.fillText("Пики", 8, 75);
+  if (!track.audio) { ctx.fillText("Атаки", 8, 44); ctx.fillText("Пики", 8, 75); }
   for (let lane = 0; lane < 4; lane++) {
     ctx.fillText("L" + lane, 8, laneY(lane));
     line(left, laneY(lane), right, laneY(lane), "#3f5164");
@@ -157,7 +235,7 @@ function draw() {
     }
     return count;
   };
-  const attacks = marks(track.truth, 44, 5, "#e8c072");
+  const attacks = marks(track.truth || [], 44, 5, "#e8c072");
   marks(track.accents || [], 44, 11, "#ffdc94");
   const peaks = marks(track.peaks, 75, 6, "#af9bfa");
   let heads = 0;
@@ -177,13 +255,15 @@ function draw() {
     line(cx - 5, cy - 5, cx + 5, cy + 5, "#ff8585", 3); line(cx - 5, cy + 5, cx + 5, cy - 5, "#ff8585", 3);
   }
   ctx.restore();
-  byId("summary").textContent = "В секции · атак " + attacks + " · пиков " + peaks + " · голов по полосам " + heads +
+  const { holds, slides } = gestureCounts(map.notes.filter(note => visible(note.time)));
+  const signals = track.audio ? "" : "атак " + attacks + " · пиков " + peaks + " · ";
+  byId("summary").textContent = "В секции · " + signals + "голов по полосам " + heads + " · удержаний " + holds + " · слайдов " + slides +
     (track.excerptOf ? ". В отрывке · позиций " : ". На всей карте · позиций ") + map.positions + " · голов " + map.notes.length + " · контактов " + map.contacts.length + ".";
 }
 trackSelect.replaceChildren(...tracks.map((t, i) => new Option(t.excerptOf ? t.id + " · 0–" + t.duration + " с" : t.id, i)));
-trackSelect.onchange = chooseTrack; level.onchange = chooseLevel; section.onchange = draw;
+trackSelect.onchange = chooseTrack; level.onchange = chooseLevel; section.onchange = () => { stopListening(); draw(); };
 for (const [id, delta] of [["prev", -1], ["next", 1]]) {
-  byId(id).onclick = () => { section.value = String(Number(section.value) + delta); draw(); };
+  byId(id).onclick = () => { stopListening(); section.value = String(Number(section.value) + delta); draw(); };
 }
 chooseTrack();
 new ResizeObserver(draw).observe(canvas);

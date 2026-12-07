@@ -4,11 +4,16 @@ import { annotatedRecordings, inspectSignal } from "../tests/fixtures/rhythm-ins
 import { chartHandler } from "../tests/fixtures/chart-harness.js";
 import { inspectChart } from "../tests/fixtures/chart-contacts.js";
 import { crossing } from "../tests/fixtures/slide-segments.js";
+import { catalog } from "../dist/catalog.js";
 import { laneAt } from "../dist/game-field.js";
 
-const [output, directory, mode] = process.argv.slice(2);
-const excerpt = mode === "--musicnet-example";
-if (!output || (mode && !excerpt)) throw new Error("Usage: node scripts/inspect-chart.js OUTPUT [PCM_DIRECTORY [--musicnet-example]]");
+const [output, input, mode] = process.argv.slice(2);
+const bundled = input === "--bundled-maps";
+const directory = bundled ? undefined : input;
+const excerpt = !bundled && mode === "--musicnet-example";
+if (!output || (bundled ? !mode : mode && !excerpt)) {
+  throw new Error("Usage: node scripts/inspect-chart.js OUTPUT [PCM_DIRECTORY [--musicnet-example] | --bundled-maps JSON]");
+}
 const exampleFile = new URL("../tests/fixtures/musicnet-1819-opening.json", import.meta.url);
 const generate = await chartHandler();
 function gestures(notes) {
@@ -47,6 +52,18 @@ if (excerpt) {
   if (!directory) tracks.push(JSON.parse(await readFile(exampleFile, "utf8")));
   tracks.push({ id: "PW-022 · контроль пересечения", duration: 4, truth: [], accents: [], beats: [],
     peaks: [], sections: [], gridFrames: [], maps: [gestures(crossing)] });
+  if (bundled) {
+    const charts = JSON.parse(await readFile(mode, "utf8"));
+    for (const song of catalog) {
+      const levels = charts.filter(chart => chart.id === song.id && chart.source === "pcm").sort((a, b) => a.difficulty - b.difficulty);
+      if (levels.length !== 5 || levels.some((chart, i) => chart.difficulty !== i + 1 || !(chart.duration > 0))) {
+        throw new Error("Incomplete difficulty comparison for " + song.id);
+      }
+      const audio = await readFile(new URL("../dist/" + song.url, import.meta.url));
+      tracks.push({ id: song.title + " · PCM", duration: levels[0].duration, audio: audio.toString("base64"),
+        truth: null, peaks: [], sections: [], gridFrames: [], maps: levels.map(({ notes }) => gestures(notes)) });
+    }
+  }
   const template = await readFile(new URL("./chart-inspector.html", import.meta.url), "utf8");
   const data = JSON.stringify({ sampleRate, tracks }).replaceAll("<", "\\u003c");
   await writeFile(output, template.replace("<!--REPORT-DATA-->", () => data));
