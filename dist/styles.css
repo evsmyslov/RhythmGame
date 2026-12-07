@@ -753,6 +753,9 @@ body[data-menu]:not(.playing-view) :focus-visible { outline-color: #ffbf69; }
 #defeat-actions { display:grid; gap:2px; margin-top:5px; }
 #defeat-actions .secondary-button { width:100%; min-height:36px; background:#282e37; color:#e8edef; border:1px solid #68727a; box-shadow:none; }
 #defeat-actions .text-button { justify-self:center; min-height:34px; margin:0; color:#cdd8db; }
+#frame-report-dialog { max-height: 90dvh; overflow: auto; }
+#frame-report-data { resize: vertical; max-height: 45dvh; padding: .5rem; }
+#frame-copy-status { margin-inline-start: .5rem; }
 #exit-dialog h2 { margin: 0; font-size: 1.4rem; }
 .exit-actions { display: flex; gap: 12px; align-items: center; }
 .exit-actions button { flex: 1; min-height: 44px; margin: 0; }
@@ -797,7 +800,7 @@ body.editing-url #setup .track-controls { display:block; }
 
 @media (pointer:coarse) { .video-backdrop.light-effects :is(.stage-light,.stage-shade,.stage-bloom) { display:none; } }
 
-#input-timing-data { display: block; width: 100%; margin-top: .5rem; font: .8rem monospace; user-select: text; }
+#frame-report-data, #input-timing-data { display: block; width: 100%; margin-top: .5rem; font: .8rem monospace; user-select: text; }
 
 /* The completed run uses the cover and accent of its track. */
 .game-layout:not(.run-failed) #results-screen {

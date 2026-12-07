@@ -1,3 +1,4 @@
+import { FrameIntervals } from "./core/frame-intervals.js?v=1";
 import { InputTimingLog } from "./core/input-timing.js?v=1";
 import { StreamClock } from "./core/stream-clock.js?v=2";
 import { RunState } from "./core/run-state.js?v=1";
@@ -73,6 +74,30 @@ export class RhythmGame {
       if (this.track?.practiceSource && this.phase === "finished") this.open(this.track.practiceSource);
     });
     item("pause-button").addEventListener("click", () => this.pause());
+    const frameDialog = item("frame-report-dialog");
+    for (const id of ["ready-frames", "result-frames"]) {
+      item(id).onclick = () => {
+        item("frame-report-data").value = this.frameReportText();
+        item("frame-copy-status").textContent = "";
+        frameDialog.showModal();
+      };
+    }
+    item("copy-frame-report").onclick = async () => {
+      const data = item("frame-report-data");
+      try {
+        await navigator.clipboard.writeText(data.value);
+        item("frame-copy-status").textContent = t("Скопировано", "Copied");
+      } catch {
+        if (!frameDialog.open) return;
+        data.focus();
+        data.select();
+        item("frame-copy-status").textContent = t("Выделенный отчёт можно скопировать вручную.", "Copy the selected report manually.");
+      }
+    };
+    frameDialog.addEventListener("close", () => {
+      item("frame-report-data").value = "";
+      item("frame-copy-status").textContent = "";
+    });
     const diagnostics = item("input-timing-dialog");
     for (const id of ["ready-frames-input", "result-frames-input"]) {
       item(id).addEventListener("click", () => {
@@ -223,7 +248,7 @@ export class RhythmGame {
     this.run = new RunState(this.notes, this.track.difficulty);
     this.earlyHits = 0;
     this.lateHits = 0;
-    this.frameSamples = Array.from({ length: 3 }, () => ({ count: 0, total: 0, late: 0 }));
+    this.frameSamples = [];
     this.lastSample = null;
     this.inputTiming = null;
     this.healthMeter.classList.add("reset-health");
@@ -291,7 +316,10 @@ export class RhythmGame {
     if (this.hitSounds) this.hitSounds.output.gain.value = preferences.hits / 100;
     this.stream?.player?.setVolume?.(preferences.music / 100);
     this.field.setEffectsMode(preferences.effects);
-    if (!preferences.frameStats) this.inputTiming = null;
+    if (!preferences.frameStats) {
+      this.inputTiming = null;
+      this.lastSample = null;
+    }
     if (this.phase === "paused") this.showFrameStats("ready-frames", true);
   }
 
@@ -334,6 +362,7 @@ export class RhythmGame {
       controller.signal.throwIfAborted();
       this.setVideoBackdrop(true);
       item("stage-overlay").hidden = true;
+      item("results-screen").hidden = true;
       item("pause-button").disabled = false;
       item("combo").hidden = true;
       this.draw(resuming ? this.offset : 0);
@@ -344,7 +373,6 @@ export class RhythmGame {
         const phase = this.stream.phase;
         item("tempo-controls").hidden = true;
         item("ready-screen").hidden = false;
-        item("results-screen").hidden = true;
         item("ready-detail").textContent = t("Запускаем трек…", "Starting track…");
         const clock = await this.stream.play(resuming ? this.offset : 0, resuming, controller.signal);
         if (controller.signal.aborted) return;
@@ -864,11 +892,8 @@ export class RhythmGame {
   sampleFrame(time, now) {
     const third = clamp(Math.floor(3 * time / this.track.duration), 0, 2);
     if (this.lastSample !== null && third === this.sampleThird) {
-      const delta = now - this.lastSample;
-      const sample = this.frameSamples[third];
-      sample.count++;
-      sample.total += delta;
-      if (delta > 12.5) sample.late++;
+      const sample = this.frameSamples[third] ??= new FrameIntervals();
+      sample.add(now - this.lastSample);
     }
     this.frameMediaTime = time;
     this.sampleThird = third;
@@ -877,14 +902,25 @@ export class RhythmGame {
 
   showFrameStats(id, visible) {
     item(id + "-input").hidden = !visible || !preferences.frameStats || !this.inputTiming;
-    const label = item(id);
-    label.hidden = !visible || !preferences.frameStats || !this.frameSamples?.some(s => s.count);
-    if (label.hidden) return;
-    const describe = s => s.count
-      ? (s.total / s.count).toFixed(1) + t(" мс", " ms") + " (" + Math.round(100 * s.late / s.count) + "% >12.5 ms)"
-      : "—";
-    label.textContent = t("Первая треть", "First third") + " " + describe(this.frameSamples[0]) +
-      " · " + t("Последняя треть", "Last third") + " " + describe(this.frameSamples[2]);
+    item(id).hidden = !visible || !preferences.frameStats || !this.frameSamples?.some(sample => sample.count);
+  }
+
+  frameReportText() {
+    const thirds = [t("Первая треть", "First third"), t("Средняя треть", "Middle third"), t("Последняя треть", "Last third")];
+    const number = value => formatNumber(Math.round(value * 10) / 10);
+    const ms = t(" мс", " ms");
+    const title = this.track.title || this.track.historyEntry?.title || this.track.reference?.title;
+    const position = this.phase === "paused" ? this.offset : this.endTime;
+    const lines = [[title, this.settings.stars, number(position) + t(" с", " s")].filter(Boolean).join(" · ")];
+    this.frameSamples.forEach((sample, third) => {
+      const r = sample.report();
+      if (!r) return;
+      lines.push("", thirds[third] + " · n=" + r.count,
+        t("Среднее ", "Mean ") + number(r.mean) + ms + " · P95 " + number(r.p95) + ms + " · P99 " + number(r.p99) + ms,
+        t("Макс. ", "Max ") + number(r.max) + ms + " · >" + number(12.5) + ms + " " + number(100 * r.above12_5ms / r.count) +
+        "% · >33" + ms + " " + number(100 * r.above33ms / r.count) + "%");
+    });
+    return lines.join("\n");
   }
 
   updateProgress(time) {
