@@ -3,6 +3,7 @@ import { sampleRate } from "../tests/fixtures/click-track.js";
 import { annotatedRecordings, inspectSignal } from "../tests/fixtures/rhythm-inspection.js";
 import { chartHandler } from "../tests/fixtures/chart-harness.js";
 import { inspectChart } from "../tests/fixtures/chart-contacts.js";
+import { easyPatternVariants } from "../tests/experiments/easy-patterns.js";
 import { crossing } from "../tests/fixtures/slide-segments.js";
 import { catalog } from "../dist/catalog.js";
 import { laneAt } from "../dist/game-field.js";
@@ -60,7 +61,10 @@ if (excerpt) {
         throw new Error("Incomplete difficulty comparison for " + song.id);
       }
       const audio = await readFile(new URL("../dist/" + song.url, import.meta.url));
-      tracks.push({ id: song.title + " · PCM", duration: levels[0].duration, audio: audio.toString("base64"),
+      const easy = levels[0];
+      const variants = Object.fromEntries(Object.entries(easyPatternVariants(easy.notes, easy.bodyRms))
+        .map(([id, notes]) => [id, gestures(notes)]));
+      tracks.push({ variants, id: song.title + " · PCM", duration: levels[0].duration, audio: audio.toString("base64"),
         truth: null, peaks: [], sections: [], gridFrames: [], maps: levels.map(({ notes }) => gestures(notes)) });
     }
   }

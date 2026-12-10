@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
+import { checkChart } from "../fixtures/chart-invariants.js";
 import { inspectChart } from "../fixtures/chart-contacts.js";
 import { fingerDemandReport, measureFingerDemand } from "../fixtures/finger-demand.js";
 
@@ -12,6 +13,16 @@ test("PW-022/023 inspects shipped tracks and plays their generated patterns offl
     const { decodeTrack, chartTrack } = await import("./audio.js");
     const signal = new AbortController().signal;
     const update = () => {};
+    function sustainRms(buffer, note) {
+      const end = Math.min(buffer.length, Math.ceil(note.path.at(-1).time * buffer.sampleRate));
+      const start = Math.min(end, Math.ceil((note.time + .1) * buffer.sampleRate));
+      let power = 0;
+      for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+        const samples = buffer.getChannelData(channel);
+        for (let i = start; i < end; i++) power += samples[i] * samples[i];
+      }
+      return Math.sqrt(power / Math.max(1, (end - start) * buffer.numberOfChannels));
+    }
     const charts = [];
     for (const map of [...catalog, null]) {
       const decoded = map ? await loadMap(map, signal) : await decodeTrack({ demo: true }, signal, update);
@@ -19,7 +30,8 @@ test("PW-022/023 inspects shipped tracks and plays their generated patterns offl
       if (map) charts.push({ id, source: "authored", difficulty: map.difficulty, notes: map.notes });
       for (let difficulty = 1; difficulty <= 5; difficulty++) {
         const { notes } = await chartTrack(decoded, difficulty, signal, update);
-        charts.push({ id, source: "pcm", difficulty, duration: decoded.duration, notes });
+        const bodyRms = map && difficulty === 1 ? notes.filter(note => note.path).map(note => sustainRms(decoded.buffer, note)) : undefined;
+        charts.push({ id, source: "pcm", difficulty, duration: decoded.duration, notes, bodyRms });
       }
     }
     return charts;
@@ -58,6 +70,22 @@ test("PW-022/023 inspects shipped tracks and plays their generated patterns offl
   await context.setOffline(true);
   await report.setViewportSize({ width: 360, height: 740 });
   await report.setContent(await readFile(reportFile, "utf8"));
+  const comparisons = await report.locator("#data").evaluate(el =>
+    JSON.parse(el.textContent).tracks.filter(track => track.variants).map(({ id, duration, maps, variants }) =>
+      ({ id, duration, original: maps[0].notes, variants })));
+  expect(comparisons).toHaveLength(5);
+  for (const { id, duration, original, variants } of comparisons) {
+    for (const [name, { notes }] of Object.entries(variants)) {
+      const label = id + " " + name;
+      checkChart(notes, duration);
+      expect(notes.map(({ time, lane }) => [time, lane]), label).toEqual(original.map(({ time, lane }) => [time, lane]));
+      for (const [i, note] of notes.entries()) {
+        if (note.path) expect(note.path, label).toEqual(original[i].path);
+      }
+      expect(inspectChart(notes).contacts, label).toEqual([]);
+      expect(measureFingerDemand(notes, { id, difficulty: 1 }).peakIncludingTails, label).toBeLessThanOrEqual(2);
+    }
+  }
   await report.locator("#track").selectOption({ label: "Glass Ferry · PCM" });
   const rows = report.locator("#mix tr");
   await expect(rows).toHaveCount(5);
@@ -80,6 +108,28 @@ test("PW-022/023 inspects shipped tracks and plays their generated patterns offl
     window.sectionPlayback.duration, window.sectionPlayback.source.context.state])).toEqual([4, 4, "running"]);
   await report.locator("#next").click();
   await expect(report.locator("#listen")).toHaveAttribute("aria-pressed", "false");
+  await report.locator("#track").selectOption({ label: "Red Shift · PCM" });
+  await report.locator("#level").selectOption("1");
+  await report.locator("#section").selectOption("1");
+  await expect(report.locator("#summary")).toContainText("слайдов 1");
+  await report.locator("#listen").click();
+  await expect(report.locator("#playhead")).toBeVisible();
+  await expect.poll(() => report.locator("#playhead").evaluate(el => parseFloat(el.style.left))).toBeGreaterThan(0);
+  await report.locator("#variant").selectOption("spaced");
+  await expect(report.locator("#playhead")).toBeHidden();
+  await expect(report.locator("#listen")).toHaveAttribute("aria-pressed", "false");
+  await expect(report.locator("#section")).toHaveValue("1");
+  await expect(report.locator("#summary")).toContainText("слайдов 0 · превращено в одиночные 1");
+  await expect(rows.first().locator("td")).toHaveText(["1★", "45", "5", "0", "11,1%", "5–10%"]);
+  await report.locator("#variant").selectOption("paired");
+  await expect(report.locator("#summary")).toContainText("слайдов 1 · превращено в одиночные 0");
+  await expect(rows.first().locator("td")).toHaveText(["1★", "45", "3", "3", "13,3%", "5–10%"]);
+  await report.locator("#listen").click();
+  await expect.poll(() => report.evaluate(() => window.sectionPlayback.offset)).toBe(4);
+  await report.locator("#level").selectOption("2");
+  await expect(report.locator("#variant")).toBeHidden();
+  await expect(report.locator("#playhead")).toBeHidden();
+  await expect(rows.first().locator("td")).toHaveText(["1★", "45", "5", "5", "22,2%", "5–10%"]);
   await report.locator("#track").selectOption({ label: "silence" });
   await expect(report.locator("#listen")).toBeHidden();
   expect(await report.pageErrors()).toEqual([]);

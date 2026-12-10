@@ -23,6 +23,9 @@ a { color: #90dbc8; }
 dl { align-items: start; gap: 12px 34px; margin: 20px 0 12px; }
 dd { font-variant-numeric: tabular-nums; margin: 2px 0 0; }
 figure { margin: 0; }
+.timeline { position: relative; }
+.cursor-track { position: absolute; inset: 8px 16px auto 61px; height: 270px; pointer-events: none; }
+#playhead { position: absolute; border-left: 2px solid #ffdc94; height: 100%; }
 canvas { display: block; width: 100%; height: 318px; background: #141d27; border: 1px solid #374453; border-radius: 7px; }
 figcaption, #summary { color: #c8d4e0; font-size: .9rem; margin: 7px 0 12px; }
 nav { align-items: center; margin: 14px 0; }
@@ -37,6 +40,7 @@ th, td { padding: 7px 5px; text-align: left; border-bottom: 1px solid #34404e; }
   <label>Запись<select id="track"></select></label>
   <label>Сложность<select id="level"></select></label>
   <label>Секция<select id="section"></select></label>
+  <label id="variant-control" hidden>Вариант карты 1★<select id="variant"></select></label>
 </div>
 <p hidden id="provenance"></p>
 <dl id="analysis">
@@ -45,7 +49,7 @@ th, td { padding: 7px 5px; text-align: left; border-bottom: 1px solid #34404e; }
   <div><dt>Средняя энергия / пик</dt><dd id="energy"></dd></div>
   <div><dt>Отбор секции</dt><dd id="decision"></dd></div>
 </dl>
-<figure><canvas aria-label="Сетка долей, атаки, пики и жесты по четырём дорожкам"></canvas>
+<figure><div class="timeline"><canvas aria-label="Сетка долей, атаки, пики и жесты по четырём дорожкам"></canvas><div class="cursor-track" aria-hidden="true"><span id="playhead" hidden></span></div></div>
 <figcaption id="legend">Вертикальные линии показывают четверти разметки и пунктирную сетку игры. Длинные штрихи в строке атак отмечают сильные удары.</figcaption></figure>
 <p id="summary" aria-live="polite"></p>
 <button id="listen" type="button" hidden>Послушать секцию</button>
@@ -71,10 +75,14 @@ const reasons = { "no-peaks": "Нет пиков", "low-energy": "Низкая �
 let track, map, windows;
 const listen = byId("listen");
 const ranges = ["5–10%", "10–18%", "15–25%", "18–28%", "18–28%"];
-let audioContext, decodedAudio, source, playRequest = 0;
+const variantNames = { original: "Исходная карта", spaced: "Пауза от хвоста 7,2 с", paired: "Пары по звучанию" };
+const variant = byId("variant"), playhead = byId("playhead");
+let audioContext, decodedAudio, source, playRequest = 0, animation;
 
 function stopListening() {
   playRequest++;
+  cancelAnimationFrame(animation);
+  playhead.hidden = true;
   if (source) {
     source.onended = null;
     source.stop();
@@ -103,7 +111,16 @@ listen.onclick = async () => {
     source.buffer = buffer;
     source.connect(audioContext.destination);
     source.onended = stopListening;
-    source.start(0, w.start, w.end - w.start);
+    const start = audioContext.currentTime;
+    const duration = w.end - w.start;
+    source.start(start, w.start, duration);
+    playhead.hidden = false;
+    function moveCursor() {
+      const fraction = Math.min(1, (audioContext.currentTime - start) / duration);
+      playhead.style.left = (100 * fraction) + "%";
+      animation = requestAnimationFrame(moveCursor);
+    }
+    moveCursor();
   } catch {
     if (request !== playRequest) return;
     decodedAudio = null;
@@ -120,12 +137,17 @@ function gestureCounts(notes) {
   }
   return { holds, slides };
 }
+function selectedMap(index) {
+  if (index === 0 && level.value === "1") return track.variants?.[variant.value] ?? track.maps[0];
+  return track.maps[index];
+}
 function showPatterns() {
   byId("patterns").hidden = !track.audio;
   const body = byId("mix");
   body.replaceChildren();
   if (!track.audio) return;
-  for (const [i, { notes }] of track.maps.entries()) {
+  for (const i of track.maps.keys()) {
+    const { notes } = selectedMap(i);
     const { holds, slides } = gestureCounts(notes);
     const share = notes.length ? fmt(100 * (holds + slides) / notes.length, 1) + "%" : "—";
     const row = body.insertRow();
@@ -139,7 +161,7 @@ function chooseTrack() {
   listen.hidden = !track.audio;
   byId("analysis").hidden = Boolean(track.audio);
   byId("legend").hidden = Boolean(track.audio);
-  showPatterns();
+  variant.replaceChildren(...["original", ...Object.keys(track.variants ?? {})].map(id => new Option(variantNames[id], id)));
   const provenance = byId("provenance");
   provenance.hidden = !track.corpus;
   provenance.replaceChildren();
@@ -162,7 +184,9 @@ function chooseTrack() {
 }
 function chooseLevel() {
   stopListening();
-  map = track.maps[Number(level.value) - 1];
+  byId("variant-control").hidden = level.value !== "1" || !track.variants;
+  map = selectedMap(Number(level.value) - 1);
+  showPatterns();
   const body = document.querySelector("#conflicts tbody");
   body.replaceChildren();
   for (const contact of map.contacts) {
@@ -256,12 +280,16 @@ function draw() {
   }
   ctx.restore();
   const { holds, slides } = gestureCounts(map.notes.filter(note => visible(note.time)));
+  const original = track.maps[0];
+  const converted = map === original || level.value !== "1" ? 0 : original.notes.filter((note, i) =>
+    note.path && visible(note.time) && !map.notes[i].path).length;
   const signals = track.audio ? "" : "атак " + attacks + " · пиков " + peaks + " · ";
   byId("summary").textContent = "В секции · " + signals + "голов по полосам " + heads + " · удержаний " + holds + " · слайдов " + slides +
+    (map !== original && level.value === "1" ? " · превращено в одиночные " + converted : "") +
     (track.excerptOf ? ". В отрывке · позиций " : ". На всей карте · позиций ") + map.positions + " · голов " + map.notes.length + " · контактов " + map.contacts.length + ".";
 }
 trackSelect.replaceChildren(...tracks.map((t, i) => new Option(t.excerptOf ? t.id + " · 0–" + t.duration + " с" : t.id, i)));
-trackSelect.onchange = chooseTrack; level.onchange = chooseLevel; section.onchange = () => { stopListening(); draw(); };
+trackSelect.onchange = chooseTrack; level.onchange = chooseLevel; variant.onchange = chooseLevel; section.onchange = () => { stopListening(); draw(); };
 for (const [id, delta] of [["prev", -1], ["next", 1]]) {
   byId(id).onclick = () => { stopListening(); section.value = String(Number(section.value) + delta); draw(); };
 }
