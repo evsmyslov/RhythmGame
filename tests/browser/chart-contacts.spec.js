@@ -94,6 +94,13 @@ test("PW-022/023 inspects shipped tracks and plays their generated patterns offl
   const holds = paths.filter(note => new Set(note.path.map(point => point.lane)).size === 1);
   await expect(rows.first().locator("td")).toHaveText(["1★", String(easy.notes.length), String(holds.length),
     String(paths.length - holds.length), (100 * paths.length / easy.notes.length).toLocaleString("ru-RU", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%", "5–10%"]);
+  // Exercise the wider Linux fallback as well as the default font. All six columns
+  // must fit without swiping at a typical narrow phone width.
+  await report.setViewportSize({ width: 320, height: 740 });
+  await report.addStyleTag({ content: ":root { font-family: 'DejaVu Sans', system-ui; }" });
+  await report.locator("#patterns").scrollIntoViewIfNeeded();
+  await expect(report.locator("#patterns th").last()).toBeInViewport({ ratio: 1 });
+  expect(await report.locator(".pattern-table").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   expect(await report.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await report.evaluate(() => {
     const start = AudioBufferSourceNode.prototype.start;

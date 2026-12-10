@@ -30,6 +30,7 @@ canvas { display: block; width: 100%; height: 318px; background: #141d27; border
 figcaption, #summary { color: #c8d4e0; font-size: .9rem; margin: 7px 0 12px; }
 nav { align-items: center; margin: 14px 0; }
 h2 { font-size: 1.15rem; margin: 20px 0 6px; }
+.pattern-table { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th, td { padding: 7px 5px; text-align: left; border-bottom: 1px solid #34404e; }
 @media(max-width: 560px) { #patterns th, #patterns td { font-size: .78rem; padding: 6px 2px; } body { padding: 15px; } .controls > :first-child { flex-basis: 100%; } }
@@ -57,7 +58,7 @@ th, td { padding: 7px 5px; text-align: left; border-bottom: 1px solid #34404e; }
 <nav aria-label="Навигация по времени"><button id="prev">← Раньше</button><button id="next">Позже →</button></nav>
 <section id="patterns" hidden>
 <h2>Удержания и слайды по сложности</h2>
-<table><thead><tr><th>Уровень</th><th>Голов</th><th>Удерж.</th><th>Слайды</th><th>Доля обоих</th><th>Ориентир</th></tr></thead><tbody id="mix"></tbody></table>
+<div class="pattern-table"><table><thead><tr><th scope="col" aria-label="Сложность">★</th><th scope="col">Голов</th><th scope="col" aria-label="Удержания">Удерж.</th><th scope="col">Слайды</th><th scope="col" aria-label="Доля удержаний и слайдов">Доля</th><th scope="col" aria-label="Целевая доля">Цель</th></tr></thead><tbody id="mix"></tbody></table></div>
 </section>
 <h2>Контакты траекторий</h2>
 <p id="empty">Контактов на карте нет.</p>
