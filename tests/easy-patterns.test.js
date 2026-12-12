@@ -23,3 +23,21 @@ test("RMS pairs compare gestures of the same kind, keep earlier ties and the odd
   assert.deepEqual(easyPatternVariants([], []), { spaced: [], paired: [] });
   assert.throws(() => easyPatternVariants(notes, []), /one nonnegative RMS/);
 });
+
+test("local contrast preserves quiet accents, heads and both gestures under a shared cap", () => {
+  const gestures = [path(0, 0, 0), path(4, 1, 2), path(8, 2, 2), path(12, 3, 2)];
+  const taps = Array.from({ length: 16 }, (_, i) => ({ time: 16 + i, lane: i % 4 }));
+  const notes = [...gestures, ...taps];
+  const body = [.04, .2, .3, .01];
+  const { local } = easyPatternVariants(notes, body, [.02, .25, .6, .01]);
+  assert.deepEqual(local, [gestures[0], { time: 4, lane: 1 }, { time: 8, lane: 2 }, gestures[3], ...taps]);
+  assert.deepEqual(easyPatternVariants(notes, [.4, .2, .3, .01], [.2, .25, .6, .01]).local, local);
+  assert.deepEqual(easyPatternVariants(local, [.04, .01], [.02, .01]).local, local);
+  assert.throws(() => easyPatternVariants(notes, body, [0, NaN, 0, 0]), /section RMS/);
+});
+
+test("tiny charts keep a gesture even on a silent tie and single-kind charts stay valid", () => {
+  const holds = [path(1, 0, 0), path(5, 1, 1)];
+  assert.deepEqual(easyPatternVariants(holds, [0, 0], [0, 0]).local, [holds[0], { time: 5, lane: 1 }]);
+  assert.deepEqual(easyPatternVariants([], [], []).local, []);
+});

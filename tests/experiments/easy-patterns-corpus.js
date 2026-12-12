@@ -16,12 +16,12 @@ function rms(samples, from, to) {
   return Math.sqrt(power / Math.max(1, end - start));
 }
 
-function countGroups(sections) {
+function countGroups(sections, variant) {
   return {
     sections: sections.length,
     original: sections.reduce((sum, s) => sum + s.original, 0),
-    kept: sections.reduce((sum, s) => sum + s.kept, 0),
-    emptied: sections.filter(s => !s.kept).length
+    kept: sections.reduce((sum, s) => sum + s[variant], 0),
+    emptied: sections.filter(s => !s[variant]).length
   };
 }
 
@@ -31,24 +31,37 @@ for (const directory of directories) {
     const { notes } = generate(samples, sampleRate, 1);
     const paths = notes.filter(n => n.path);
     const levels = paths.map(n => rms(samples, n.time + .1, n.path.at(-1).time));
-    const { paired } = easyPatternVariants(notes, levels);
     const bySection = new Map();
-    for (const [i, note] of notes.entries()) {
-      assert.equal(paired[i].time, note.time);
-      assert.equal(paired[i].lane, note.lane);
-      if (!note.path) continue;
+    const sectionLevels = paths.map(note => {
       const start = 4 * Math.floor(note.time / 4);
-      if (!bySection.has(start)) bySection.set(start, { level: rms(samples, start, start + 4), original: 0, kept: 0 });
+      if (!bySection.has(start)) {
+        bySection.set(start, { level: rms(samples, start, start + 4), original: 0, paired: 0, local: 0 });
+      }
       const section = bySection.get(start);
       section.original++;
-      if (paired[i].path) section.kept++;
+      return section.level;
+    });
+    const { paired, local } = easyPatternVariants(notes, levels, sectionLevels);
+    for (const [i, note] of notes.entries()) {
+      for (const candidate of [paired, local]) {
+        assert.equal(candidate[i].time, note.time);
+        assert.equal(candidate[i].lane, note.lane);
+        if (candidate[i].path) assert.deepEqual(candidate[i].path, note.path);
+      }
+      if (!note.path) continue;
+      const section = bySection.get(4 * Math.floor(note.time / 4));
+      if (paired[i].path) section.paired++;
+      if (local[i].path) section.local++;
     }
     const sections = [...bySection.values()].sort((a, b) => a.level - b.level);
     const split = Math.floor(sections.length / 2);
+    const inRange = count => notes.length > 0 && count * 100 >= 5 * notes.length && count * 100 <= 10 * notes.length;
     const kept = paired.filter(n => n.path).length;
-    rows.push({ id, heads: notes.length, original: paths.length, paired: kept,
-      inRange: notes.length > 0 && kept * 100 >= 5 * notes.length && kept * 100 <= 10 * notes.length,
-      quiet: countGroups(sections.slice(0, split)), loud: countGroups(sections.slice(split)) });
+    const localKept = local.filter(n => n.path).length;
+    rows.push({ id, heads: notes.length, original: paths.length, paired: kept, inRange: inRange(kept),
+      quiet: countGroups(sections.slice(0, split), "paired"), loud: countGroups(sections.slice(split), "paired"),
+      local: { kept: localKept, inRange: inRange(localKept),
+        quiet: countGroups(sections.slice(0, split), "local"), loud: countGroups(sections.slice(split), "local") } });
   }
   console.log(JSON.stringify(rows));
 }

@@ -62,7 +62,7 @@ if (excerpt) {
       }
       const audio = await readFile(new URL("../dist/" + song.url, import.meta.url));
       const easy = levels[0];
-      const variants = Object.fromEntries(Object.entries(easyPatternVariants(easy.notes, easy.bodyRms))
+      const variants = Object.fromEntries(Object.entries(easyPatternVariants(easy.notes, easy.bodyRms, easy.sectionRms))
         .map(([id, notes]) => [id, gestures(notes)]));
       tracks.push({ variants, id: song.title + " · PCM", duration: levels[0].duration, audio: audio.toString("base64"),
         truth: null, peaks: [], sections: [], gridFrames: [], maps: levels.map(({ notes }) => gestures(notes)) });

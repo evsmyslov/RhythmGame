@@ -13,9 +13,9 @@ test("PW-022/023 inspects shipped tracks and plays their generated patterns offl
     const { decodeTrack, chartTrack } = await import("./audio.js");
     const signal = new AbortController().signal;
     const update = () => {};
-    function sustainRms(buffer, note) {
-      const end = Math.min(buffer.length, Math.ceil(note.path.at(-1).time * buffer.sampleRate));
-      const start = Math.min(end, Math.ceil((note.time + .1) * buffer.sampleRate));
+    function rms(buffer, from, to) {
+      const end = Math.min(buffer.length, Math.ceil(to * buffer.sampleRate));
+      const start = Math.min(end, Math.ceil(from * buffer.sampleRate));
       let power = 0;
       for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
         const samples = buffer.getChannelData(channel);
@@ -30,8 +30,13 @@ test("PW-022/023 inspects shipped tracks and plays their generated patterns offl
       if (map) charts.push({ id, source: "authored", difficulty: map.difficulty, notes: map.notes });
       for (let difficulty = 1; difficulty <= 5; difficulty++) {
         const { notes } = await chartTrack(decoded, difficulty, signal, update);
-        const bodyRms = map && difficulty === 1 ? notes.filter(note => note.path).map(note => sustainRms(decoded.buffer, note)) : undefined;
-        charts.push({ id, source: "pcm", difficulty, duration: decoded.duration, notes, bodyRms });
+        const paths = map && difficulty === 1 ? notes.filter(note => note.path) : null;
+        const bodyRms = paths?.map(note => rms(decoded.buffer, note.time + .1, note.path.at(-1).time));
+        const sectionRms = paths?.map(note => {
+          const start = 4 * Math.floor(note.time / 4);
+          return rms(decoded.buffer, start, start + 4);
+        });
+        charts.push({ id, source: "pcm", difficulty, duration: decoded.duration, notes, bodyRms, sectionRms });
       }
     }
     return charts;
@@ -133,6 +138,11 @@ test("PW-022/023 inspects shipped tracks and plays their generated patterns offl
   await expect(rows.first().locator("td")).toHaveText(["1★", "45", "3", "3", "13,3%", "5–10%"]);
   await report.locator("#listen").click();
   await expect.poll(() => report.evaluate(() => window.sectionPlayback.offset)).toBe(4);
+  await report.locator("#variant").selectOption("local");
+  await expect(report.locator("#summary")).toContainText("слайдов 1 · превращено в одиночные 0");
+  await expect(rows.first().locator("td")).toHaveText(["1★", "45", "2", "2", "8,9%", "5–10%"]);
+  await report.locator("#section").selectOption("4");
+  await expect(report.locator("#summary")).toContainText("слайдов 0 · превращено в одиночные 1");
   await report.locator("#level").selectOption("2");
   await expect(report.locator("#variant")).toBeHidden();
   await expect(report.locator("#playhead")).toBeHidden();
