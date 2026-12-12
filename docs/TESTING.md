@@ -14,6 +14,8 @@ sh leaderboard/build.sh
 node --check leaderboard/dist/server/index.js
 ```
 
+Для PW-070 на Mac с Xcode и iOS Simulator Runtime запусти `bash ios/verify.sh`. На Linux результат смотри в [задаче iphone](https://github.com/evsmyslov/RhythmGame/actions/workflows/ios.yml) для нужного SHA. [Сценарии, состав сборок и проверка на устройстве](../ios/README.md).
+
 Для установленного Chromium можно выполнить `CHROMIUM_PATH=/usr/bin/chromium npm run test:browser`. Playwright сам запускает сервер и создаёт новые профили. Тест upgrade извлекает деревья беты, Foundation, Core и Slice вплоть до Slice.9, обновляет приложение на том же origin и повторяет импортированный файл в офлайне. Полные SHA собраны в [upgrade.spec.js](../tests/browser/upgrade.spec.js). Локальному запуску и CI нужна полная история ветки.
 
 | Автоматическая проверка | Что подтверждает |

@@ -6,8 +6,21 @@ out=$(mktemp -d)
 echo "Build products in $out"
 plutil -lint ios/Info.plist ios/Pulsewake.xcodeproj/project.pbxproj
 build=(xcodebuild -quiet -project ios/Pulsewake.xcodeproj -scheme Pulsewake -derivedDataPath "$out")
-"${build[@]}" -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
-diff -qr dist "$out/Build/Products/Release-iphoneos/Pulsewake.app/dist"
+# Keep the actual device build and matching crash symbols without using a
+# developer account in CI. Only the Simulator app below contains smoke code.
+archive="$out/Pulsewake.xcarchive"
+"${build[@]}" -configuration Release -destination 'generic/platform=iOS' \
+  -archivePath "$archive" CODE_SIGNING_ALLOWED=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym archive
+release="$archive/Products/Applications/Pulsewake.app"
+diff -qr dist "$release/dist"
+[[ $(plutil -extract ApplicationProperties.ApplicationPath raw -o - "$archive/Info.plist") == Applications/Pulsewake.app ]] || { echo "Wrong archive product" >&2; exit 1; }
+[[ $(plutil -extract DTPlatformName raw -o - "$release/Info.plist") == iphoneos ]] || { echo "Wrong archive platform" >&2; exit 1; }
+[[ ! -e "$release/embedded.mobileprovision" && ! -e "$release/_CodeSignature" ]] || { echo "Unexpected signing data" >&2; exit 1; }
+xcrun lipo "$release/Pulsewake" -verify_arch arm64
+uuid=$(xcrun dwarfdump --uuid "$release/Pulsewake" | awk '{print $2}')
+symbols=$(xcrun dwarfdump --uuid "$archive/dSYMs/Pulsewake.app.dSYM" | awk '{print $2}')
+[[ -n "$uuid" && "$uuid" == "$symbols" ]] || { echo "dSYM mismatch: $uuid / $symbols" >&2; exit 1; }
+echo "Unsigned iPhone archive with matching dSYM: $uuid"
 
 runtime=$(xcrun simctl list runtimes available -j | python3 -c 'import json,sys
 ios = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and ".iOS-" in r["identifier"]]
@@ -41,3 +54,4 @@ for mode in --smoke --smoke-guards --smoke-import --smoke-reopen; do
   xcrun simctl terminate "$device" "$bundle"
 done
 ditto -c -k --keepParent "$app" "${RUNNER_TEMP:-$out}/Pulsewake-simulator.zip"
+ditto -c -k --keepParent "$archive" "${RUNNER_TEMP:-$out}/Pulsewake-iPhone-unsigned.xcarchive.zip"

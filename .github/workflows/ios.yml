@@ -19,4 +19,11 @@ jobs:
         with:
           archive: false
           path: ${{ runner.temp }}/Pulsewake-simulator.zip
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ runner.temp }}/Pulsewake-iPhone-unsigned.xcarchive.zip
+          if-no-files-found: error
           retention-days: 14
