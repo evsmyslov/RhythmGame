@@ -35,33 +35,49 @@ for (const directory of directories) {
     const sectionLevels = paths.map(note => {
       const start = 4 * Math.floor(note.time / 4);
       if (!bySection.has(start)) {
-        bySection.set(start, { level: rms(samples, start, start + 4), original: 0, paired: 0, local: 0 });
+        bySection.set(start, { level: rms(samples, start, start + 4), original: 0, paired: 0, local: 0, relativePairs: 0, absoluteQuota: 0 });
       }
       const section = bySection.get(start);
       section.original++;
       return section.level;
     });
     const { paired, local } = easyPatternVariants(notes, levels, sectionLevels);
+    // Cross the allocation rule with the strength metric. A unit denominator
+    // gives the same quota and grouping as local, ranked by absolute RMS.
+    const relative = levels.map((value, i) => sectionLevels[i] > 0 ? value / sectionLevels[i] : 0);
+    const relativePairs = easyPatternVariants(notes, relative).paired;
+    const absoluteQuota = easyPatternVariants(notes, levels, levels.map(() => 1)).local;
+    const variants = Object.entries({ paired, local, relativePairs, absoluteQuota });
+    const quotaChanges = [];
     for (const [i, note] of notes.entries()) {
-      for (const candidate of [paired, local]) {
+      if (Boolean(local[i].path) !== Boolean(absoluteQuota[i].path)) {
+        quotaChanges.push({ time: note.time, lane: note.lane, keptBy: local[i].path ? "local" : "absoluteQuota" });
+      }
+      for (const [name, candidate] of variants) {
         assert.equal(candidate[i].time, note.time);
         assert.equal(candidate[i].lane, note.lane);
-        if (candidate[i].path) assert.deepEqual(candidate[i].path, note.path);
+        if (!candidate[i].path) continue;
+        assert.deepEqual(candidate[i].path, note.path);
+        bySection.get(4 * Math.floor(note.time / 4))[name]++;
       }
-      if (!note.path) continue;
-      const section = bySection.get(4 * Math.floor(note.time / 4));
-      if (paired[i].path) section.paired++;
-      if (local[i].path) section.local++;
     }
     const sections = [...bySection.values()].sort((a, b) => a.level - b.level);
     const split = Math.floor(sections.length / 2);
     const inRange = count => notes.length > 0 && count * 100 >= 5 * notes.length && count * 100 <= 10 * notes.length;
-    const kept = paired.filter(n => n.path).length;
-    const localKept = local.filter(n => n.path).length;
-    rows.push({ id, heads: notes.length, original: paths.length, paired: kept, inRange: inRange(kept),
-      quiet: countGroups(sections.slice(0, split), "paired"), loud: countGroups(sections.slice(split), "paired"),
-      local: { kept: localKept, inRange: inRange(localKept),
-        quiet: countGroups(sections.slice(0, split), "local"), loud: countGroups(sections.slice(split), "local") } });
+    function summarize(name) {
+      const quiet = countGroups(sections.slice(0, split), name);
+      const loud = countGroups(sections.slice(split), name);
+      const kept = quiet.kept + loud.kept;
+      return { kept, inRange: inRange(kept), quiet, loud };
+    }
+    const pairs = summarize("paired");
+    const localStats = summarize("local");
+    const relativeStats = summarize("relativePairs");
+    const quotaStats = summarize("absoluteQuota");
+    assert.equal(pairs.kept, relativeStats.kept);
+    assert.equal(localStats.kept, quotaStats.kept);
+    rows.push({ id, heads: notes.length, original: paths.length, paired: pairs.kept, inRange: pairs.inRange,
+      quiet: pairs.quiet, loud: pairs.loud, local: localStats, relativePairs: relativeStats, absoluteQuota: quotaStats, quotaChanges });
   }
   console.log(JSON.stringify(rows));
 }
