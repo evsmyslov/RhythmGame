@@ -103,7 +103,7 @@ extension GameController {
         guard value as? String == "https://example.org/draft" else { throw CheckError.changedDraft }
     }
 
-    private func report(_ mode: String, _ text: String) {
+    func report(_ mode: String, _ text: String) {
         let target = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(mode + ".txt")
         try? text.write(to: target, atomically: true, encoding: .utf8)
     }

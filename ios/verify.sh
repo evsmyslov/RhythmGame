@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 out=$(mktemp -d)
 echo "Build products in $out"
 plutil -lint ios/Info.plist ios/Pulsewake.xcodeproj/project.pbxproj
-build=(xcodebuild -quiet -project ios/Pulsewake.xcodeproj -scheme Pulsewake -derivedDataPath "$out")
+build=(xcodebuild -quiet -project ios/Pulsewake.xcodeproj -scheme Pulsewake -derivedDataPath "$out" SWIFT_TREAT_WARNINGS_AS_ERRORS=YES)
 # Keep the actual device build and matching crash symbols without using a
 # developer account in CI. Only the Simulator app below contains smoke code.
 archive="$out/Pulsewake.xcarchive"

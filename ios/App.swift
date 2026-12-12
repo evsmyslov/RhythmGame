@@ -47,6 +47,8 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
     private var downloads: [ObjectIdentifier: URL] = [:]
     private var active = false
     private var pageReady = false
+    private var retriedStartup = false
+    private var startupID = UUID()
     private var pending: [URL] = []
     private var importing = false
     private var importError: SongImport.Failure?
@@ -91,6 +93,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
 
     private func launch() {
         pageReady = false
+        retriedStartup = false
         do {
             let assets = try AssetServer()
             server = assets
@@ -155,24 +158,62 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         importing = true
         Task {
             do { try await SongImport.open(url, in: web) }
-            catch { importError = (error as? SongImport.Failure) ?? .unreadable }
+            catch {
+                #if DEBUG && targetEnvironment(simulator)
+                if CommandLine.arguments.contains("--smoke-import") {
+                    report("--smoke-import", "FAIL document import: \(error as NSError)")
+                }
+                #endif
+                importError = (error as? SongImport.Failure) ?? .unreadable
+            }
             importing = false
             handleDocuments()
         }
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        // Navigation alone does not prove app.js and its imports have run. Keep
+        // Files URLs queued until the game's own handlers are installed.
+        let id = UUID()
+        startupID = id
+        let check = """
+        for (let i = 0; i < 50; i++) {
+          if (document.documentElement.classList.contains('native-app') &&
+              typeof window.pulsewakeBack === 'function') return true;
+          await new Promise(done => setTimeout(done, 100));
+        }
+        return false;
+        """
+        webView.callAsyncJavaScript(check, arguments: [:], in: nil, in: .page) { [weak self] result in
+            guard let self, self.startupID == id else { return }
+            if case .success(let value) = result, value as? Bool == true {
+                self.finishStartup()
+            } else if !self.retriedStartup {
+                self.retriedStartup = true
+                self.web.reload()
+            } else {
+                self.unavailable()
+            }
+        }
+    }
+
+    private func finishStartup() {
+        retriedStartup = false
         pageReady = true
         if !active { pause() }
         handleDocuments()
         #if DEBUG && targetEnvironment(simulator)
         if let mode = CommandLine.arguments.first(where: { ["--smoke", "--smoke-guards", "--smoke-import", "--smoke-reopen"].contains($0) }) {
-            smokeTest(webView, mode: mode)
+            smokeTest(web, mode: mode)
         }
         #endif
     }
 
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { pageReady = false; webView.reload() }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        startupID = UUID()
+        pageReady = false
+        webView.reload()
+    }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         if (error as NSError).code != NSURLErrorCancelled { unavailable() }

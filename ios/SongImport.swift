@@ -90,8 +90,14 @@ enum SongImport {
             guard let page = web.url, page.scheme == AssetServer.start.scheme,
                   page.host == AssetServer.start.host, page.port == AssetServer.start.port,
                   page.path == AssetServer.start.path else { throw Failure.busy }
-            let value = try await web.callAsyncJavaScript(script, arguments: args, in: nil, in: world)
-            switch value as? String {
+            // The overload with two "in:" labels returns Void. Await its callback
+            // so each chunk is acknowledged before sending the next one.
+            let value: String = try await withCheckedThrowingContinuation { continuation in
+                web.callAsyncJavaScript(script, arguments: args, in: nil, in: world) { result in
+                    continuation.resume(with: result.map { $0 as? String ?? "failed" })
+                }
+            }
+            switch value {
             case "ok": return
             case "busy": throw Failure.busy
             case "draft": throw Failure.draft
