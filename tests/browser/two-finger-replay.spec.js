@@ -52,3 +52,30 @@ for (const map of catalog) {
     expect(await page.pageErrors()).toEqual([]);
   });
 }
+
+test.describe("dense touch charts", () => {
+  test.use({ hasTouch: true, locale: "ru-RU", viewport: { width: 812, height: 375 } });
+
+  test("the judgement and three-digit combo leave all four lanes clear", async ({ page }) => {
+    await openAttempt(page, { mapTitle: "Ion Storm" });
+    await page.evaluate(() => document.fonts.ready);
+    const margins = await page.evaluate(() => {
+      const game = window.attempt;
+      // Freeze the labels at full size, as on the first three-digit combo.
+      game.run.combo = 100;
+      game.updateCombo();
+      game.feedback("Удерживай", "#fff");
+      for (const animation of document.querySelector(".hit-feedback").getAnimations({ subtree: true })) {
+        animation.pause();
+        animation.currentTime = 0;
+      }
+      const stage = game.field.canvas.getBoundingClientRect();
+      return ["judgement", "combo"].map(id => {
+        const rect = document.getElementById(id).getBoundingClientRect();
+        const edge = game.field.x(3.5, rect.bottom - stage.top);
+        return Math.min(rect.left - stage.left - edge, stage.right - rect.right);
+      });
+    });
+    expect(Math.min(...margins)).toBeGreaterThan(0);
+  });
+});

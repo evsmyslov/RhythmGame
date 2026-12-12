@@ -26,7 +26,8 @@ const versions = [
   ["312681d346f6069a7b595fad66367ffebc6c0d15", "ritm-v39"],
   ["565d574fa4d8e9414677f88bd2a71a1ca56f2111", "ritm-v40"],
   ["1eeaa49fd8b03cc87c4478829e0827b8dc1c140e", "ritm-v41"],
-  ["5d581cedaa333ea86e1cfa68d443f55f4ff98a9a", "ritm-v42"]
+  ["5d581cedaa333ea86e1cfa68d443f55f4ff98a9a", "ritm-v42"],
+  ["ec4da2a313e0d15ab29ee49d293b29f732a685d6", "ritm-v43"]
 ];
 for (const [baseline, cache] of versions) {
   test("upgrade " + cache + ", keep the library, and play offline", async ({ context }) => {
@@ -55,7 +56,7 @@ async function checkUpgrade(context, baseline, cache) {
       localStorage.setItem("pulsewake-settings", '{"music":31}');
       localStorage.setItem("ritm-timing-offset", "-43");
     });
-    const hasProfiles = ["ritm-v27", "ritm-v28", "ritm-v29", "ritm-v30", "ritm-v31", "ritm-v32", "ritm-v33", "ritm-v34", "ritm-v35", "ritm-v36", "ritm-v37", "ritm-v38", "ritm-v39", "ritm-v40", "ritm-v41", "ritm-v42"].includes(cache);
+    const hasProfiles = ["ritm-v27", "ritm-v28", "ritm-v29", "ritm-v30", "ritm-v31", "ritm-v32", "ritm-v33", "ritm-v34", "ritm-v35", "ritm-v36", "ritm-v37", "ritm-v38", "ritm-v39", "ritm-v40", "ritm-v41", "ritm-v42", "ritm-v43"].includes(cache);
     if (hasProfiles) {
       await old.locator("#settings-button").click();
       await old.locator("#timing-button").click();

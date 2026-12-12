@@ -280,3 +280,12 @@ body[data-menu] .listen-file[aria-pressed="true"] { background: var(--signal); }
   #game .ready-actions { gap: 8px; }
   #game .ready-actions .primary-button { font-size: .8rem; padding-inline: 8px; }
 }
+
+/* Keep judgements outside the perspective highway, including rotated WebView. */
+#game .stage { container-type: size; }
+#game .hit-feedback {
+  left: auto; right: 5%; width: 27%; top: max(calc(78px + var(--safe-top)), 23%); gap: 3px;
+}
+#game .judgement { font-size: clamp(.75rem, min(2cqw, 4.4cqh), 1.7rem); }
+#game .judgement-detail { font-size: clamp(.7rem, 1.6cqw, .95rem); }
+#game #combo { font-size: clamp(1.4rem, min(3.7cqw, 7.6cqh), 4rem); }
