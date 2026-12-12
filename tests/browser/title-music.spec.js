@@ -116,3 +116,37 @@ test("blocked autoplay can retry, replacement and leaving the form release the c
   expect(await page.evaluate(() => window.filesPlayed.every(clip => clip.paused && !clip.hasAttribute("src")))).toBe(true);
   await expect(page.locator("#lobby-music")).toHaveJSProperty("paused", false);
 });
+
+test("the Android picker can deliver a file before or after resume, without replaying it on later resumes", async ({ page, baseURL }) => {
+  await page.route("https://appassets.androidplatform.net/**", async route => {
+    const url = new URL(route.request().url());
+    const response = await route.fetch({ url: new URL(url.pathname + url.search, baseURL).href });
+    await route.fulfill({ response });
+  });
+  await page.goto("https://appassets.androidplatform.net/index.html");
+  await page.locator('#title-pane [data-tab="custom"]').click();
+  const notify = event => page.evaluate(name => window.dispatchEvent(new Event(name)), "pulsewake-" + event);
+  const choose = name => page.locator("#track-file").setInputFiles({ name, mimeType: "audio/wav", buffer: waveFile(12) });
+  const button = page.locator("#listen-file");
+  for (const before of [true, false]) {
+    await notify("pause");
+    if (!before) await notify("resume");
+    await choose(before ? "early.wav" : "late.wav");
+    if (before) {
+      await expect(button).toHaveAttribute("aria-pressed", "false");
+      await notify("resume");
+    }
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#lobby-music")).toHaveJSProperty("paused", true);
+    await notify("pause");
+    await notify("resume");
+    await expect(button).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("#lobby-music")).toHaveJSProperty("paused", false);
+    await page.locator("#remove-file").click();
+  }
+  await notify("pause");
+  await choose("cancel.wav");
+  await page.locator("#remove-file").click();
+  await notify("resume");
+  await expect(page.locator("#lobby-music")).toHaveJSProperty("paused", false);
+});

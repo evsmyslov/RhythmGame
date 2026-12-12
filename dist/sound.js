@@ -11,6 +11,7 @@ export class LobbyMusic {
     this.dancer = document.querySelector(".record-dancer");
     this.fileControls = document.querySelectorAll(".listen-file");
     this.fileClip = null;
+    this.pendingFile = null;
     this.previewButton = previewButton;
     this.preview = null;
     this.mapLoading = false;
@@ -73,7 +74,12 @@ export class LobbyMusic {
 
   previewFile(file) {
     this.clearPreview();
-    if (!this.inLobby || document.hidden) return;
+    // The Android picker can deliver its result before the WebView becomes visible.
+    // Only the new selection may start on return, never an interrupted preview.
+    if (!this.inLobby || document.hidden) {
+      this.pendingFile = file;
+      return;
+    }
     this.audio.pause();
     const clip = this.fileClip = new Audio();
     clip.volume = preferences.music / 100;
@@ -109,6 +115,7 @@ export class LobbyMusic {
   }
 
   clearFilePreview() {
+    this.pendingFile = null;
     const clip = this.fileClip;
     if (!clip) return;
     this.fileClip = null;
@@ -183,11 +190,15 @@ export class LobbyMusic {
 
   setInLobby(value, keepFilePreview = false) {
     this.inLobby = value;
-    if (!keepFilePreview) this.clearPreview();
+    if (!keepFilePreview && !(value && this.pendingFile)) this.clearPreview();
     this.sync();
   }
 
   sync() {
+    if (this.pendingFile && this.inLobby && !document.hidden) {
+      this.previewFile(this.pendingFile);
+      return;
+    }
     if (!this.inLobby || !this.enabled || this.preview || this.fileClip || this.mapLoading || document.hidden) {
       this.audio.pause();
     } else if (this.activated && this.audio.paused) {

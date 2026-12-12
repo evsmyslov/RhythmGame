@@ -72,7 +72,7 @@ node --check leaderboard/dist/server/index.js
 
 ### Подготовка телефона
 
-Для Slice.12 (2.0.0-slice.12, код 29) открыть последний успешный запуск для нужного коммита, скачать артефакт `Pulsewake-2.0.0-slice.12.apk`. Каждая CI-сборка подписана отдельным временным ключом. При наличии библиотеки на основной установке использовать отдельное тестовое устройство либо сборку с совпадающей подписью. [Сборки ветки](https://github.com/evsmyslov/RhythmGame/actions/workflows/foundation.yml?query=branch%3Areengineering%2Fpulsewake-2)
+Для Slice.12.1 (2.0.0-slice.12.1, код 30) открыть последний успешный запуск для нужного коммита, скачать артефакт `Pulsewake-2.0.0-slice.12.1.apk`. Каждая CI-сборка подписана отдельным временным ключом. При наличии библиотеки на основной установке использовать отдельное тестовое устройство либо сборку с совпадающей подписью. [Сборки ветки](https://github.com/evsmyslov/RhythmGame/actions/workflows/foundation.yml?query=branch%3Areengineering%2Fpulsewake-2)
 
 Для сравнения с предыдущим интерфейсом доступна [проверенная APK Core.4](https://github.com/evsmyslov/RhythmGame/actions/runs/46868632029/artifacts/15598175268) из коммита aaedfe7, код версии 17. SHA-256 `660ec7605a247cf5f1f56c8242a09e1f042aa642ee2d78ec06aabb6c4753de1a`. Сверены подпись v3, выравнивание и все 69 файлов клиента. Сравнение Core.4 с предыдущей сборкой описано ниже.
 
