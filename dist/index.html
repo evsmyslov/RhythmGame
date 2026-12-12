@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="theme-color" content="#0c1020">
+  <meta name="theme-color" content="#10162c">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="Pulsewake — мобильная ритм-игра с четырьмя дорожками и генерацией уровней под вашу музыку.">
@@ -11,8 +11,8 @@
   <link rel="manifest" href="manifest.webmanifest?v=22">
   <link rel="icon" href="assets/icon-192.png?v=22">
   <link rel="apple-touch-icon" href="assets/icon-192.png?v=22">
-  <link rel="stylesheet" href="styles.css?v=40">
-  <script type="module" src="app.js?v=40"></script>
+  <link rel="stylesheet" href="styles.css?v=41">
+  <script type="module" src="app.js?v=41"></script>
 </head>
 <body data-menu="title">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -41,6 +41,7 @@
 
   <header class="site-header">
     <div class="header-inner">
+      <button id="title-audio" type="button" aria-pressed="false" aria-label="Музыка в меню" data-en-aria-label="Menu music"><svg aria-hidden="true"><use href="#i-volume-off"/></svg>Night Circuit</button>
       <button class="menu-back" id="menu-back" type="button" hidden><span aria-hidden="true">‹</span><span data-en="Main menu">В меню</span></button>
       <nav class="header-actions" aria-label="Управление и справка">
         <button class="quiet-button" id="settings-button" type="button" aria-label="Настройки" data-en-aria-label="Settings"><svg><use href="#i-timing"/></svg><span data-en="Settings">Настройки</span></button>
@@ -51,7 +52,75 @@
   <audio id="lobby-music" src="assets/night-circuit.mp3" preload="none" loop aria-hidden="true"></audio>
   <main class="home page-width" id="home">
     <section id="title-pane" aria-label="Pulsewake">
-      <h1 class="wordmark">PULSEWAKE</h1>
+      <h1 class="wordmark">pulse<span>wake</span></h1>
+      <svg class="record-dancer" aria-hidden="true" viewBox="0 0 540 485">
+        <g fill="none" stroke="currentColor" stroke-width="6">
+          <circle class="beat-ring" cx="271" cy="210" r="209" stroke-width="3" stroke="var(--orbit)" opacity=".42"/>
+          <circle cx="271" cy="210" r="195" fill="var(--orbit)" stroke="none"/>
+          <path stroke="var(--orbit)" d="M92 124q8-30 41-53M107 125q5-17 19-28M444 213l37 4m-31-21 57 3m-58-22 25-2M409 65l15-19m-4 30 25-12"/>
+          <path fill="var(--paper)" d="M120 32q0 26 24 28-23 4-24 27-4-24-25-27 21-1 25-28ZM481 269q3 35 33 37-30 3-33 34-4-32-31-34 28-4 31-37Z"/>
+          <path stroke="none" fill="var(--signal)" d="M450 103v34c-19-3-24 16-11 17q16 0 16-14v-19l26-8v15c-16-3-23 15-10 17q14 1 15-15V92ZM78 285l-9 36c-13-8-27 9-14 14q15 6 19-10l5-20 18 2-1-12Z"/>
+          <ellipse cx="273" cy="458" rx="151" ry="9" fill="currentColor" stroke="none"/>
+          <!-- Bent knees and contrasting soles keep the silhouette readable at phone size. -->
+          <path d="M249 306q-24 55-88 68" stroke-width="24"/>
+          <g class="back-foot">
+            <path d="M292 306q25 99 100 59" stroke-width="24"/>
+            <g transform="translate(390 355) rotate(-64)">
+              <path d="M-25-12h53l4 40h-60Z" fill="var(--paper)"/>
+              <path d="M-26 1h54" stroke="var(--punch)" stroke-width="7"/>
+              <path d="M-48 24q3-18 17-17l14 3q15 18 39 1 14-7 19 2l8 24q45 8 48 36H-48Z" fill="var(--punch)"/>
+              <path d="M45 39q37-12 57 14 9 10 5 23H32q-3-23 13-37Z" fill="var(--paper)"/>
+              <path d="M-51 64q56 10 155-1 9 1 9 10-1 8-11 9H-49q-8 0-8-10 0-5 6-8Z" fill="var(--paper)"/>
+              <path d="M18 45l13-10M9 35l12-10" stroke="var(--paper)" stroke-width="7"/>
+            </g>
+          </g>
+          <g transform="translate(151 381) rotate(9)">
+            <path d="M-20-26h42l7 39h-54Z" fill="var(--paper)"/>
+            <path d="M-22-12h45" stroke="var(--punch)" stroke-width="7"/>
+            <path d="M-86 20q35-16 49-27 10-8 17-1Q-1 8 19 1q14-6 18 8 10 30 6 44H-95Z" fill="var(--punch)"/>
+            <path d="M-43 52q-3-35-32-36-46-1-42 38Z" fill="var(--paper)"/>
+            <path d="M-117 46q68 10 158-3 12-1 12 10t-9 12h-156q-13-1-13-10 0-6 8-9Z" fill="var(--paper)"/>
+            <path d="M-39 17l-15-9m29 0-13-8" stroke="var(--paper)" stroke-width="7"/>
+            <path d="M9 19h8l6 9H15Z" fill="var(--paper)" stroke="var(--paper)" stroke-width="3"/>
+          </g>
+          <g class="record-body">
+            <path d="M169 247Q92 306 75 213M379 255Q461 217 439 157" stroke-width="19"/>
+            <!-- Side A -->
+            <g transform="rotate(-10 259 191)">
+              <circle cx="259" cy="191" r="143" fill="currentColor"/>
+              <g stroke="#484361" stroke-width="2.6">
+                <circle cx="259" cy="191" r="130"/><circle cx="259" cy="191" r="117"/><circle cx="259" cy="191" r="104"/>
+              </g>
+              <path d="M141 237A126 126 0 0 1 151 126M367 256q-10 20-35 36" stroke="var(--paper)" stroke-width="5"/>
+              <circle cx="259" cy="191" r="89" fill="var(--punch)" stroke-width="5"/>
+              <g fill="currentColor" stroke="none">
+                <ellipse cx="217" cy="173" rx="10" ry="23"/><ellipse cx="269" cy="173" rx="10" ry="23"/>
+                <ellipse cx="220" cy="163" rx="3.6" ry="6" fill="var(--paper)"/>
+                <ellipse cx="272" cy="163" rx="3.6" ry="6" fill="var(--paper)"/>
+              </g>
+              <path d="M205 211q49 15 89-11-3 42-38 46-32 5-51-35Z" fill="currentColor"/>
+              <path d="M212 216q37 10 75-8l-5 12q-23 11-62 6Z" fill="var(--paper)" stroke="none"/>
+              <path d="M190 193l6-6m1 13 6-6m87-4 8-8m3 9 8-8" stroke-width="4"/>
+              <path d="M111 192C91-20 425-30 410 192" stroke-width="24"/>
+              <path d="M106 173C96-10 414-17 414 166" stroke="var(--paper)" stroke-width="7"/>
+              <rect x="95" y="146" width="31" height="90" rx="15" fill="#a197ff"/>
+              <rect x="371" y="132" width="65" height="108" rx="32" fill="#7561de" stroke-width="8"/>
+              <rect x="389" y="135" width="47" height="98" rx="23" fill="#c6bcff"/>
+              <path d="M399 196v-10m9 10v-17m9 17v-25m9 25v-31" stroke-width="5"/>
+            </g>
+            <g class="wave-hand" fill="var(--paper)">
+              <path d="M44 210Q-1 177 20 164q9-6 21 9Q14 122 31 119q11-6 29 37 0-58 17-54 16 1 5 62 25-22 30-7 4 9-15 24-1 21-14 29Z"/>
+              <path d="M58 186q-5-21 16-25 16-2 16 8 0 7-14 11 8 4 6 13" fill="none" stroke-width="5"/>
+              <rect x="41" y="204" width="54" height="20" rx="10" transform="rotate(-14 68 214)"/>
+            </g>
+            <g fill="var(--paper)" transform="translate(448 127) rotate(15)">
+              <path d="M-19 33q-27-4-22-26 5-11 16-9-5-24 11-24 5-13 17-6 10-6 17 2 14-2 18 11 10 32-19 49Z"/>
+              <path d="M-25-2Q4-8 7 3q1 7-13 8 8 3 6 9M-14-26l1 14M3-32v18m16-16-2 13" fill="none" stroke-width="5"/>
+              <rect x="-29" y="25" width="51" height="18" rx="9"/>
+            </g>
+          </g>
+        </g>
+      </svg>
       <div id="recent-track" hidden>
         <button type="button" id="recent-play">
           <span class="recent-art"><svg aria-hidden="true"><use href="#i-music"/></svg><img id="recent-cover" alt="" width="64" height="64" hidden></span>
@@ -115,7 +184,7 @@
         <div class="source-row">
           <input type="file" id="track-file" accept="audio/*,video/mp4,video/quicktime,video/webm,.mp3,.m4a,.wav,.ogg,.opus,.flac,.aac,.mp4,.m4v,.mov,.webm" hidden>
           <button class="file-button" id="file-button" type="button" aria-label="Выбрать аудио или видео"><svg><use href="#i-upload"/></svg><span>Выбрать <span class="file-type-caption">аудио или видео</span><span class="native-file-caption">файл</span></span></button>
-          <div id="file-tag" class="file-tag" hidden><span id="file-name"></span><button class="icon-button" id="remove-file" type="button" aria-label="Убрать файл"><svg><use href="#i-close"/></svg></button></div>
+          <div id="file-tag" class="file-tag" hidden><button id="listen-file" class="listen-file" type="button" aria-pressed="false" aria-label="Слушать файл" data-en-aria-label="Listen to file"><svg aria-hidden="true"><use href="#i-play"/></svg></button><span id="file-name"></span><button class="icon-button" id="remove-file" type="button" aria-label="Убрать файл"><svg><use href="#i-close"/></svg></button></div>
         </div>
       </div>
       <div class="streaming-source" id="streaming-source" hidden>
@@ -222,6 +291,7 @@
             <p id="ready-detail">
               <button id="ready-level" type="button" aria-haspopup="dialog" hidden></button>
               <span id="ready-description"></span>
+              <button id="ready-listen" hidden class="listen-file" type="button" aria-pressed="false" aria-label="Слушать файл" data-en-aria-label="Listen to file"><svg aria-hidden="true"><use href="#i-play"/></svg></button>
             </p>
             <dl id="ready-gestures" hidden>
               <div><dt data-en="Holds">Удержания</dt><dd id="ready-holds"></dd></div>

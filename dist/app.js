@@ -4,8 +4,8 @@ import { bindLibrary, loadMap } from "./library.js?v=38";
 import { initLanguage, t } from "./i18n.js?v=38";
 import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=29";
 import { parseTrackLink, streamingReference } from "./track-links.js?v=22";
-import { RhythmGame } from "./game.js?v=40";
-import { LobbyMusic } from "./sound.js?v=38";
+import { RhythmGame } from "./game.js?v=41";
+import { LobbyMusic } from "./sound.js?v=41";
 import { bindCalibration } from "./timing.js?v=38";
 
 import { bindSettings } from "./settings.js?v=22";
@@ -29,7 +29,10 @@ const gameScreen = item("game");
 const nativeApp = location.hostname === "appassets.androidplatform.net";
 document.documentElement.classList.toggle("native-app", nativeApp);
 let androidPaused = false;
-const game = new RhythmGame(enterLandscape, bindPlayedTracks(replaySaved));
+const game = new RhythmGame(() => {
+  lobbyMusic.clearFilePreview();
+  enterLandscape();
+}, bindPlayedTracks(replaySaved));
 const lobbyMusic = new LobbyMusic(item("lobby-music"), item("lobby-music-button"), item("map-preview"));
 bindSettings(game, item("lobby-music"));
 item("settings-button").addEventListener("click", () => lobbyMusic.stopPreview());
@@ -156,9 +159,13 @@ function setFile(selected) {
   fileTag.hidden = !selected;
   fileButton.hidden = Boolean(selected);
   item("file-name").textContent = selected?.name ?? "";
+  if (selected) lobbyMusic.previewFile(selected);
+  else lobbyMusic.stopPreview();
   updateStreamingSource();
 }
 
+item("listen-file").onclick = () => { if (file) lobbyMusic.toggleFile(file); };
+item("ready-listen").onclick = () => { if (file) lobbyMusic.toggleFile(file); };
 fileButton.addEventListener("click", () => trackFile.click());
 trackFile.addEventListener("change", () => {
   if (!trackFile.files.length) return;
@@ -348,7 +355,7 @@ async function generate(demo, intent = "game", accepted = null) {
       const historyEntry = demo ? { kind: "demo", key: "demo", title: "Neon Pulse" }
         : { kind: "audio", key: "audio:" + track.paletteId, title: title || fallback,
             filename: file?.name || fallback, preview, provider: reference?.provider || "" };
-      showGame({ ...track, title: historyEntry.title, historyEntry });
+      showGame({ ...track, title: historyEntry.title, historyEntry }, Boolean(file && !demo));
     }
   } catch (error) {
     if (!signal.aborted && error.name !== "AbortError") setError(error.message || "Не удалось сгенерировать уровень.", !!value && !file);
@@ -384,10 +391,10 @@ async function replaySaved(entry, signal, button) {
   showGame({ ...track, title: entry.title, historyEntry: entry });
 }
 
-function showGame(track) {
+function showGame(track, keepFilePreview = false) {
   item("result-board").dataset.map = track.id || "";
   item("result-board").hidden = !track.id;
-  lobbyMusic.setInLobby(false);
+  lobbyMusic.setInLobby(false, keepFilePreview);
   history.pushState({ rhythmGame: true }, "", "#play");
   document.body.classList.add("playing-view");
   home.hidden = true;

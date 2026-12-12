@@ -7,7 +7,10 @@ const lobbyPreference = "ritm-lobby-music";
 export class LobbyMusic {
   constructor(audio, button, previewButton) {
     this.audio = audio;
-    this.button = button;
+    this.buttons = [button, document.getElementById("title-audio")];
+    this.dancer = document.querySelector(".record-dancer");
+    this.fileControls = document.querySelectorAll(".listen-file");
+    this.fileClip = null;
     this.previewButton = previewButton;
     this.preview = null;
     this.mapLoading = false;
@@ -21,7 +24,12 @@ export class LobbyMusic {
     for (const event of ["play", "pause", "error"]) {
       audio.addEventListener(event, () => this.updateButton());
     }
-    button.addEventListener("click", () => {
+    audio.addEventListener("playing", () => this.updateDance());
+    audio.addEventListener("seeked", () => this.updateDance());
+    audio.addEventListener("waiting", () => this.dancer.removeAttribute("data-beat"));
+    document.addEventListener("pulsewake-menu", () => this.updateDance());
+    document.getElementById("effects-mode").addEventListener("change", () => this.updateDance());
+    for (const control of this.buttons) control.addEventListener("click", () => {
       this.enabled = audio.paused;
       this.activated = true;
       try {
@@ -31,13 +39,13 @@ export class LobbyMusic {
     });
 
     const activate = event => {
-      if (!this.inLobby || button.contains(event.target) || event.repeat) return;
+      if (!this.inLobby || this.buttons.some(control => control.contains(event.target)) || event.repeat) return;
       this.activated = true;
       this.sync();
     };
     document.addEventListener("click", activate, true);
     document.addEventListener("keydown", activate, true);
-    document.addEventListener("languagechange", () => { this.updateButton(); this.updatePreviewButton(); });
+    document.addEventListener("languagechange", () => { this.updateButton(); this.updatePreviewButton(); this.updateFileControls(); });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) this.clearPreview();
       this.sync();
@@ -46,6 +54,70 @@ export class LobbyMusic {
     window.addEventListener("pageshow", () => this.sync());
     this.updateButton();
     this.updatePreviewButton();
+  }
+
+  updateDance() {
+    const active = this.inLobby && !document.hidden && document.body.dataset.menu === "title" &&
+      !this.audio.paused && !this.audio.error && this.audio.readyState >= 3 &&
+      document.getElementById("effects-mode").value !== "low";
+    this.dancer.toggleAttribute("data-beat", active);
+    if (!active) return;
+    // Night Circuit has 64 pulses per loop. Anchor a two-pulse step only at transport changes.
+    const stepMs = this.audio.duration * 1000 / 32;
+    if (!Number.isFinite(stepMs) || stepMs <= 0) return;
+    this.dancer.style.setProperty("--bar", stepMs + "ms");
+    for (const animation of this.dancer.getAnimations({ subtree: true })) {
+      animation.currentTime = (this.audio.currentTime * 1000) % stepMs;
+    }
+  }
+
+  previewFile(file) {
+    this.clearPreview();
+    if (!this.inLobby || document.hidden) return;
+    this.audio.pause();
+    const clip = this.fileClip = new Audio();
+    clip.volume = preferences.music / 100;
+    clip.onplay = clip.onpause = clip.onended = () => this.updateFileControls();
+    clip.onerror = () => {
+      if (this.fileClip === clip) this.clearFilePreview();
+    };
+    clip.src = URL.createObjectURL(file);
+    this.playFile(clip);
+  }
+
+  playFile(clip) {
+    // A WebView can block playback after the file picker. Keep the explicit play control available.
+    clip.play().catch(() => { if (this.fileClip === clip) this.updateFileControls(); });
+    this.updateFileControls();
+  }
+
+  toggleFile(file) {
+    const clip = this.fileClip;
+    if (!clip) this.previewFile(file);
+    else if (clip.paused) this.playFile(clip);
+    else clip.pause();
+  }
+
+  updateFileControls() {
+    const playing = Boolean(this.fileClip && !this.fileClip.paused);
+    for (const control of this.fileControls) {
+      control.setAttribute("aria-pressed", String(playing));
+      control.querySelector("use").setAttribute("href", playing ? "#i-pause" : "#i-play");
+      control.title = playing ? t("Пауза", "Pause") : t("Слушать файл", "Listen to file");
+    }
+    document.getElementById("ready-listen").hidden = !this.fileClip;
+  }
+
+  clearFilePreview() {
+    const clip = this.fileClip;
+    if (!clip) return;
+    this.fileClip = null;
+    clip.onplay = clip.onpause = clip.onended = clip.onerror = null;
+    clip.pause();
+    URL.revokeObjectURL(clip.src);
+    clip.removeAttribute("src");
+    clip.load();
+    this.updateFileControls();
   }
 
   togglePreview(map) {
@@ -78,6 +150,7 @@ export class LobbyMusic {
   }
 
   clearPreview() {
+    this.clearFilePreview();
     const clip = this.preview;
     if (!clip) return;
     this.preview = null;
@@ -108,14 +181,14 @@ export class LobbyMusic {
     this.previewButton.querySelector("span").textContent = active ? t("Стоп", "Stop") : t("Слушать " + previewSeconds + " с", "Preview " + previewSeconds + "s");
   }
 
-  setInLobby(value) {
+  setInLobby(value, keepFilePreview = false) {
     this.inLobby = value;
-    if (!value) this.clearPreview();
+    if (!keepFilePreview) this.clearPreview();
     this.sync();
   }
 
   sync() {
-    if (!this.inLobby || !this.enabled || this.preview || this.mapLoading || document.hidden) {
+    if (!this.inLobby || !this.enabled || this.preview || this.fileClip || this.mapLoading || document.hidden) {
       this.audio.pause();
     } else if (this.activated && this.audio.paused) {
       this.audio.play()?.catch(() => this.updateButton());
@@ -125,9 +198,12 @@ export class LobbyMusic {
 
   updateButton() {
     const playing = !this.audio.paused && !this.audio.error;
-    this.button.setAttribute("aria-pressed", String(playing));
-    this.button.title = t(playing ? "Выключить музыку в лобби" : "Включить музыку в лобби");
-    this.button.querySelector("use").setAttribute("href", playing ? "#i-volume" : "#i-volume-off");
+    for (const control of this.buttons) {
+      control.setAttribute("aria-pressed", String(playing));
+      control.title = t(playing ? "Выключить музыку в лобби" : "Включить музыку в лобби");
+      control.querySelector("use").setAttribute("href", playing ? "#i-volume" : "#i-volume-off");
+    }
+    this.updateDance();
   }
 }
 
