@@ -1,4 +1,4 @@
-import { StageEffects } from "./stage-effects.js?v=43";
+import { StageEffects } from "./stage-effects.js?v=45";
 import { buildLaneSprites, drawLaneSprite } from "./lane-sprites.js?v=43";
 
 import { trackPalette } from "./palette.js?v=22";
@@ -82,7 +82,8 @@ export class GameField {
   }
 
   setTrack(track) {
-    const mobileVideo = track.reference?.provider === "YouTube" && matchMedia("(pointer: coarse)").matches;
+    this.video = track.reference?.provider === "YouTube";
+    const mobileVideo = this.video && (matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0);
     if (mobileVideo !== this.mobileVideo) {
       this.mobileVideo = mobileVideo;
       if (this.effectsMode === "auto") {
@@ -90,7 +91,6 @@ export class GameField {
         this.applyLowEffects(this.budgetPhone || mobileVideo);
       }
     }
-    this.effects.video = mobileVideo;
     const key = track.paletteId ?? track.songId;
     if (!this.palette || this.paletteKey !== key) {
       this.paletteKey = key;
@@ -116,12 +116,14 @@ export class GameField {
   reset() {
     this.flashes = [-Infinity, -Infinity, -Infinity, -Infinity];
     this.beams = Array(4).fill(-Infinity);
+    this.lastBeam = -Infinity;
     this.sparks = [];
     this.ripples = [];
     this.impacts = [];
     this.celebration = null;
 
     this.slideFades = [];
+    if (this.width && this.lastLighting !== -Infinity) this.lightContext.clearRect(0, 0, this.width, this.height);
     this.visualLoad = 0;
     this.pressDepth = [0, 0, 0, 0];
     this.pressedLanes = 0;
@@ -211,11 +213,11 @@ export class GameField {
     const height = layout.clientHeight;
     if (!width || !height) return;
     // Use a smaller embedded viewport behind the track. The provider can select an
-    // appropriate stream and the compositor enlarges the softly filtered image.
+    // appropriate stream. Only the blurred version needs overscan at the edges.
     const targetHeight = this.lowEffects ? 200 : 260;
     const scale = Math.min(1, Math.max(200 / width, targetHeight / height));
     layout.style.setProperty("--clip-size", (scale * 100).toFixed(3) + "%");
-    layout.style.setProperty("--clip-zoom", (1.05 / scale).toFixed(4));
+    layout.style.setProperty("--clip-zoom", ((this.lowEffects ? 1 : 1.05) / scale).toFixed(4));
   }
 
   lanePosition(clientX, clientY) {
@@ -238,7 +240,7 @@ export class GameField {
     const now = performance.now();
     this.flashes[nearest] = now;
     if (!power) return;
-    this.beams[nearest] = now;
+    this.beams[nearest] = this.lastBeam = now;
     if (this.motion.matches) return;
 
     const color = this.palette.lanes[nearest];
@@ -307,14 +309,22 @@ export class GameField {
 
     ctx.clearRect(0, 0, width, height);
     // Lighting has its own persistent layer. Notes and touch feedback follow every display frame.
-    if (!musicPlaying || now - this.lastLighting >= 1000 / (this.economy ? 24 : 30) - 1) {
+    // Let the live video provide the background. On the light path the lighting
+    // canvas only changes during hit feedback, plus one clear when it expires.
+    const videoOnly = this.video && this.lowEffects;
+    const activeLights = !videoOnly || now - this.lastBeam < 245 || this.impacts.length ||
+      this.ripples.length || this.sparks.length || this.celebration;
+    if (activeLights && (!musicPlaying || now - this.lastLighting >= 1000 / (this.economy ? 24 : 30) - 1)) {
       this.lastLighting = now;
       this.lightContext.clearRect(0, 0, width, height);
-      this.effects.draw(musicPlaying ? time : -1, now, this.visualLoad);
+      if (!videoOnly) this.effects.draw(musicPlaying ? time : -1, now, this.visualLoad);
       this.drawHitBeams(now);
-      this.effects.drawRoad(this);
+      if (!videoOnly) this.effects.drawRoad(this);
       this.drawEffects(now);
       this.drawCelebration(now);
+    } else if (!activeLights && this.lastLighting !== -Infinity) {
+      this.lightContext.clearRect(0, 0, width, height);
+      this.lastLighting = -Infinity;
     }
     this.drawTargets(now, musicPlaying);
     ctx.save();
@@ -592,7 +602,8 @@ export class GameField {
   }
 
   drawCelebration(now) {
-    if (!this.celebration || this.motion.matches) return;
+    if (!this.celebration) return;
+    if (this.motion.matches) { this.celebration = null; return; }
     const { lane, nearest, born, tier } = this.celebration;
     const elapsed = now - born;
     const duration = celebrationLengths[tier];

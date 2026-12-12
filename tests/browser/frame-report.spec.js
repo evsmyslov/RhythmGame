@@ -66,6 +66,9 @@ test.describe("device report in Russian", () => {
       driver.advance(100);
       driver.media.state = "buffering";
       driver.advance(800);
+    });
+    await expect(page.locator("#stream-wait")).toBeVisible();
+    await page.evaluate(() => {
       driver.media.state = "playing";
       driver.media.time = .2;
       driver.advance(900);
@@ -75,6 +78,8 @@ test.describe("device report in Russian", () => {
     await page.locator("#ready-frames").click();
     await expect(page.getByRole("dialog", { name: "Интервалы кадров" })).toBeVisible();
     const data = page.locator("#frame-report-data");
+    await expect(page.locator("#stream-wait")).toBeHidden();
+    await expect(data).toHaveValue(/Буферизация · n=1 · 700 мс/);
     await expect(data).toHaveValue(/Первая треть · n=18\nСреднее 10 мс · P95 10 мс · P99 10 мс\nМакс. 10 мс · >12,5 мс 0%/);
     await page.getByRole("button", { name: "Скопировать отчёт" }).click();
     expect(await data.evaluate(node => node.value.slice(node.selectionStart, node.selectionEnd))).toBe(await data.inputValue());

@@ -1,10 +1,10 @@
 import { catalog } from "./catalog.js?v=22";
 import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=43";
-import { bindLibrary, loadMap } from "./library.js?v=43";
+import { bindLibrary, loadMap } from "./library.js?v=45";
 import { initLanguage, t } from "./i18n.js?v=38";
 import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=29";
 import { parseTrackLink, streamingReference } from "./track-links.js?v=22";
-import { RhythmGame } from "./game.js?v=43";
+import { RhythmGame } from "./game.js?v=45";
 import { LobbyMusic } from "./sound.js?v=43";
 import { bindCalibration } from "./timing.js?v=38";
 
@@ -413,13 +413,19 @@ function showHome() {
   if (gameScreen.classList.contains("mobile-play")) {
     try { screen.orientation?.unlock?.(); } catch { /* Some browsers disallow unlocking. */ }
   }
-  if (document.fullscreenElement === gameScreen) document.exitFullscreen().catch(() => {});
+  // Controls outside the fullscreen element remain inert until the exit completes.
+  const exiting = document.fullscreenElement === gameScreen ? document.exitFullscreen().catch(() => {}) : null;
   gameScreen.hidden = true;
   home.hidden = false;
   document.dispatchEvent(new Event("pulsewake-menu"));
   document.body.classList.remove("playing-view");
   lobbyMusic.setInLobby(true);
-  returnFocus.focus();
+  if (!exiting) returnFocus.focus();
+  else exiting.then(() => requestAnimationFrame(() => {
+    if (gameScreen.hidden && (document.activeElement === document.body || gameScreen.contains(document.activeElement))) {
+      returnFocus.focus();
+    }
+  }));
 }
 
 function exitGame() {
@@ -457,10 +463,44 @@ window.addEventListener("popstate", () => {
   }
 });
 
+const guide = item("help-dialog");
+const lessonButton = item("help-practice");
+let lessonLoad;
+guide.addEventListener("close", () => {
+  lessonLoad?.abort();
+  lessonLoad = null;
+  lessonButton.disabled = false;
+});
+lessonButton.onclick = async () => {
+  if (lessonLoad || job || !gameScreen.hidden) return;
+  const controller = lessonLoad = new AbortController();
+  lessonButton.disabled = true;
+  item("help-error").hidden = true;
+  try {
+    const original = await loadMap(catalog.find(map => map.id === "glass-ferry"), controller.signal);
+    if (!guide.open || document.hidden || androidPaused || !gameScreen.hidden) return;
+    guide.close();
+    returnFocus = item("help-button");
+    showGame(original);
+    game.startPractice();
+  } catch {
+    if (!controller.signal.aborted) item("help-error").hidden = false;
+  } finally {
+    if (lessonLoad === controller) {
+      lessonLoad = null;
+      lessonButton.disabled = false;
+    }
+  }
+};
+
 item("help-button").addEventListener("click", () => {
+  item("help-error").hidden = true;
+  lessonButton.hidden = Boolean(job) || document.body.dataset.menu !== "title";
+  guide.querySelector("details").open = false;
   lobbyMusic.stopPreview();
   game.pause(false);
-  item("help-dialog").showModal();
+  guide.showModal();
+  guide.scrollTop = 0;
 });
 
 const installButton = item("install-button");

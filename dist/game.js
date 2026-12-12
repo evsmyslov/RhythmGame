@@ -8,7 +8,7 @@ import { StreamLevel, tempoChart } from "./stream-level.js?v=38";
 import { catalog } from "./catalog.js?v=22";
 import { difficulties } from "./audio.js?v=29";
 import { gesturePractice } from "./practice.js?v=38";
-import { GameField, laneAt } from "./game-field.js?v=43";
+import { GameField, laneAt } from "./game-field.js?v=45";
 import { HitSounds } from "./sound.js?v=43";
 import { audibleTime, timingOffset } from "./timing.js?v=38";
 import { finishRecord, readBest } from "./records.js?v=22";
@@ -77,6 +77,8 @@ export class RhythmGame {
     this.timingOffset = timingOffset();
     this.phase = "idle";
     this.stage = item("stage");
+    this.streamWait = item("stream-wait");
+    this.waitSince = null;
     this.practiceHint = item("practice-hint");
     this.progressBar = item("game-progress");
     this.healthMeter = item("health-meter");
@@ -98,10 +100,7 @@ export class RhythmGame {
     item("restart-button").addEventListener("click", () => { if (this.phase === "paused") this.start(true); });
     item("practice-button").addEventListener("click", () => {
       if ((this.phase === "paused" || this.phase === "ready") && this.track.practiceSource) this.open(this.track.practiceSource);
-      else if (this.phase === "ready" && this.track.id === "glass-ferry") {
-        this.open(gesturePractice(this.track));
-        this.start();
-      }
+      else this.startPractice();
     });
     item("practice-track").addEventListener("click", () => {
       if (this.track?.practiceSource && this.phase === "finished") this.open(this.track.practiceSource);
@@ -208,6 +207,12 @@ export class RhythmGame {
     });
   }
 
+  startPractice() {
+    if (this.phase !== "ready" || this.track.id !== "glass-ferry") return;
+    this.open(gesturePractice(this.track));
+    this.start();
+  }
+
   listeningForInput() {
     return this.phase === "playing";
   }
@@ -282,6 +287,8 @@ export class RhythmGame {
     this.earlyHits = 0;
     this.lateHits = 0;
     this.frameSamples = [];
+    this.bufferCount = 0;
+    this.bufferMs = 0;
     this.lastSample = null;
     this.inputTiming = null;
     this.healthMeter.classList.add("reset-health");
@@ -488,7 +495,18 @@ export class RhythmGame {
     });
   }
 
+  endStreamWait() {
+    if (this.waitSince === null) return;
+    if (preferences.frameStats) {
+      this.bufferMs += Math.max(0, performance.now() - this.waitSince);
+      this.bufferCount++;
+    }
+    this.waitSince = null;
+    this.streamWait.hidden = true;
+  }
+
   stopAudio() {
+    this.endStreamWait();
     if (this.animation) cancelAnimationFrame(this.animation);
     this.animation = 0;
     this.stream?.player?.pause();
@@ -564,10 +582,15 @@ export class RhythmGame {
         return;
       }
       if (clock.action === "wait") {
+        // Do not label brief provider state changes as a visible interruption.
+        const now = performance.now();
+        this.waitSince ??= now;
+        if (this.streamWait.hidden && now - this.waitSince >= 250) this.streamWait.hidden = false;
         this.lastSample = null;
         this.animation = requestAnimationFrame(this.tick);
         return;
       }
+      this.endStreamWait();
       time = clock.time;
     } else {
       time = this.playedTime();
@@ -942,7 +965,7 @@ export class RhythmGame {
 
   showFrameStats(id, visible) {
     item(id + "-input").hidden = !visible || !preferences.frameStats || !this.inputTiming;
-    item(id).hidden = !visible || !preferences.frameStats || !this.frameSamples?.some(sample => sample.count);
+    item(id).hidden = !visible || !preferences.frameStats || (!this.bufferCount && !this.frameSamples?.some(sample => sample.count));
   }
 
   frameReportText() {
@@ -952,6 +975,9 @@ export class RhythmGame {
     const title = this.track.title || this.track.historyEntry?.title || this.track.reference?.title;
     const position = this.phase === "paused" ? this.offset : this.endTime;
     const lines = [[title, this.settings.stars, number(position) + t(" с", " s")].filter(Boolean).join(" · ")];
+    if (this.stream) {
+      lines.push(t("Буферизация", "Buffering") + " · n=" + this.bufferCount + " · " + number(this.bufferMs) + ms);
+    }
     this.frameSamples.forEach((sample, third) => {
       const r = sample.report();
       if (!r) return;

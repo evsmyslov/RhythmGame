@@ -289,3 +289,132 @@ body[data-menu] .listen-file[aria-pressed="true"] { background: var(--signal); }
 #game .judgement { font-size: clamp(.75rem, min(2cqw, 4.4cqh), 1.7rem); }
 #game .judgement-detail { font-size: clamp(.7rem, 1.6cqw, .95rem); }
 #game #combo { font-size: clamp(1.4rem, min(3.7cqw, 7.6cqh), 4rem); }
+
+#stream-wait {
+  position: absolute; z-index: 1; left: 50%; top: 38%; transform: translateX(-50%);
+  pointer-events: none; margin: 0; padding: 10px 18px; border-radius: 50px;
+  background: var(--ink); color: var(--signal); font: 650 .9rem var(--display);
+}
+
+/* Per-map personal best remains available independently of network access. */
+#home #scores-pane { display: grid; grid-template-columns: minmax(0, .94fr) minmax(0,1.06fr); gap: 6px 6%; }
+#scores-pane .board-heading { grid-column: 1 / -1; margin: 0; }
+#home #score-map { width: auto; max-width: 54%; font: 600 clamp(.72rem,1.7vw,.9rem) var(--display); }
+.board-personal,.board-public { min-width: 0; }
+.board-track { display: flex; gap: clamp(12px,2vw,24px); align-items: center; margin: clamp(12px,4vh,36px) 0; }
+#board-cover { width: clamp(72px,21vh,138px); max-width: 34%; height: auto; border-radius: 16%; transform: rotate(-5deg); }
+.board-track span, #scores-pane p { font-size: clamp(.78rem,1.6vw,.96rem); font-weight: 650; color: var(--muted-title); margin: 0; }
+#board-best { display: block; font: 800 clamp(1.5rem,4.3vw,3rem)/1.25 var(--display); color: var(--signal); letter-spacing: -.045em; }
+#board-level { color: var(--accent); }
+#scores-pane #board-status { font: 650 clamp(.9rem,2.2vw,1.25rem)/1.3 var(--display); letter-spacing: -.035em; color: var(--paper); margin: 10px 0; }
+#board-rows { list-style: none; counter-reset: rank; margin: 0; padding: 0; }
+#board-rows li {
+  counter-increment: rank; display: grid; grid-template-columns: 31px 1fr auto; align-items: center;
+  padding: 7px 6px; gap: 10px; min-height: 44px; border-bottom: 1px solid var(--edge);
+}
+#board-rows li::before { content: counter(rank); text-align: center; color: var(--muted-title); font: 650 .8rem var(--display); }
+#board-rows li:nth-child(-n+3)::before { background: var(--accent); color: var(--ink); border-radius: 50%; line-height: 31px; }
+#board-rows li:nth-child(3)::before { background: var(--punch); }
+#board-rows li:first-child::before { background: var(--signal); }
+#board-rows li span { overflow-wrap: anywhere; font: 750 clamp(.83rem,1.9vw,1rem) Manrope,sans-serif; }
+#board-rows li strong { font: 650 clamp(.76rem,1.8vw,1.03rem) var(--display); letter-spacing: -.035em; }
+#scores-pane #submit-score { display: grid; grid-template-columns: 1fr; gap: 7px; }
+#submit-score label { font: 600 .75rem var(--display); }
+#scores-pane #submit-score input { width: 100%; padding: 9px 14px; min-height: 44px; }
+#scores-pane #submit-score input::placeholder { color: var(--muted-title); }
+#scores-pane #submit-score button, #scores-pane #board-play { font-size: clamp(.76rem,1.7vw,.98rem); width: 100%; margin: 2px 0 9px; }
+#board-retry { margin-top: 15px; min-height: 44px; }
+@media (orientation: landscape) and (min-width: 600px) {
+  .board-public { max-height: calc(100dvh - 126px - env(safe-area-inset-bottom)); overflow: auto; }
+  #scores-pane #board-status { position: sticky; top: 0; background: var(--ink); padding-block: 5px; }
+}
+@media (orientation: portrait), (max-width: 599px) {
+  #home #scores-pane { grid-template-columns: 1fr; row-gap: 12px; }
+  #home #score-map { font-size: .73rem; }
+  #board-cover { width: 82px; }
+  .board-track { margin: 8px 0 14px; }
+}
+@media (orientation: landscape) and (max-height: 350px) {
+  .board-track { margin: 4px 0 6px; }
+  #board-cover { width: 60px; }
+  #scores-pane #submit-score { gap: 4px; }
+  #scores-pane #submit-score button { padding-inline: 5px; font-size: .72rem; }
+}
+
+/* Mixer, output calibration and gesture guide. */
+body[data-menu] :is(#settings-dialog, #timing-dialog, #help-dialog) {
+  max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: clamp(12px,3vh,22px) clamp(16px,2.8vw,28px);
+}
+body[data-menu] :is(#settings-dialog,#timing-dialog,#help-dialog) .icon-button { width: 44px; height: 44px; }
+:is(#settings-dialog,#timing-dialog,#help-dialog) .dialog-heading { margin: 0 0 10px; }
+:is(#settings-dialog,#timing-dialog,#help-dialog) h2 { font-size: clamp(1.1rem,3vw,1.65rem); }
+#settings-dialog .pref-grid { gap: 6px 32px; }
+#settings-dialog :is(.range-setting,.pref-inline), #timing-dialog .pref-inline { font-weight: 650; font-size: clamp(.8rem,1.8vw,.94rem); }
+#settings-dialog .range-setting output { color: var(--signal); font: 650 .82rem var(--display); }
+#settings-dialog input[type="range"], #timing-dialog input[type="range"] { accent-color: var(--signal); height: 30px; cursor: pointer; }
+#settings-dialog input[type="checkbox"] {
+  appearance: none; width: 46px; height: 26px; margin: 0; flex: none; border-radius: 20px;
+  background: var(--edge); border: 1px solid #64719b; padding: 3px; cursor: pointer;
+}
+#settings-dialog input[type="checkbox"]::before { content: ""; display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--paper); }
+#settings-dialog input[type="checkbox"]:checked { background: var(--signal); border-color: var(--signal); }
+#settings-dialog input[type="checkbox"]:checked::before { transform: translateX(20px); background: var(--ink); }
+#settings-dialog .pref-inline { min-height: 44px; }
+:is(#settings-dialog,#timing-dialog) :is(.quiet-button,select) {
+  background: var(--panel); color: var(--paper); border: 1px solid var(--edge); box-shadow: none;
+  font: 600 .75rem/1.3 var(--display); letter-spacing: -.02em; min-height: 44px; border-radius: 15px; padding: 6px 12px;
+}
+#settings-dialog .settings-extras { padding-top: 11px; margin-top: 10px; border-color: var(--edge); gap: 8px; }
+#settings-dialog .settings-extras button { flex: 1 1 auto; border: 0; border-radius: 32px; }
+#settings-dialog #language-button, #settings-dialog #timing-button { color: var(--accent); }
+#settings-dialog #lobby-music-button[aria-pressed="true"] { color: var(--ink); background: var(--signal); }
+#settings-dialog .quiet-button svg { width: 18px; height: 18px; }
+#timing-dialog #timing-profile { font: 700 .83rem Manrope,sans-serif; max-width: 56%; }
+#timing-dialog .timing-test button { min-height: 44px; font-size: .8rem; padding-inline: 6px; }
+#timing-dialog #timing-tap:enabled { color: var(--ink); background: var(--accent); }
+#timing-dialog .timing-hint, #timing-dialog p { color: var(--muted-title); }
+#timing-dialog #timing-status { color: var(--signal); }
+#timing-dialog .timing-label { font: 600 .85rem var(--display); }
+#timing-dialog .timing-actions button { font-size: .82rem; }
+#help-dialog .gesture-guide { display: grid; gap: 8px 24px; }
+.gesture-guide > div { display: flex; gap: 11px; align-items: center; padding-block: 4px; }
+.gesture-guide strong { font: 650 clamp(.82rem,1.85vw,1rem)/1.2 var(--display); letter-spacing: -.035em; }
+#help-dialog .gesture-guide p { color: var(--muted-title); font-size: clamp(.8rem,1.7vw,.95rem); line-height: 1.3; margin: 4px 0 0; }
+.gesture-guide svg { width: clamp(58px,9vw,80px); height: auto; stroke: var(--paper); }
+.gesture-guide .guide-pad { stroke: var(--accent); stroke-width: 2.5px; }
+.guide-actions { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 14px 0 8px; }
+#help-dialog #help-practice { margin: 0; font-size: clamp(.73rem,1.7vw,.9rem); width: auto; }
+.guide-extra summary { font-weight: 650; cursor: pointer; padding: 10px 0; text-align: center; color: var(--accent); font-size: .85rem; }
+.guide-extra { font-size: .9rem; }
+@keyframes guide-press { 0%,15% { transform: translateY(0); } 48%,72% { transform: translateY(29px); } 90%,100% { transform: translateY(0); } }
+@keyframes guide-sweep { 0%,18% { transform: translate(0,0); } 65%,80% { transform: translate(40px,-34px); } 95%,100% { transform: translate(0,0); } }
+@keyframes guide-glow { 0%,100% { fill: #ffbf5a; } 35%,80% { fill: #fff3c2; } }
+@media (prefers-reduced-motion:no-preference) {
+  body:not(:has(#effects-mode option[value="low"]:checked)) #help-dialog[open] .guide-tap { animation: guide-press 1.58s ease-in-out infinite; }
+  body:not(:has(#effects-mode option[value="low"]:checked)) #help-dialog[open] .guide-slide { animation: guide-sweep 1.58s ease-in-out infinite; }
+  body:not(:has(#effects-mode option[value="low"]:checked)) #help-dialog[open] .guide-hold { animation: guide-glow 1.58s ease-in-out infinite; }
+  #settings-dialog input[type="checkbox"]::before { transition: transform .16s ease-out; }
+}
+@media (min-width: 560px) and (orientation:landscape) {
+  #settings-dialog, #help-dialog { width: min(94vw,760px); }
+  #settings-dialog .pref-grid, #help-dialog .gesture-guide { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #settings-dialog .range-setting { grid-column: 1; }
+  #settings-dialog .pref-inline { grid-column: 2; }
+  #settings-dialog .pref-grid { grid-template-rows: repeat(4,auto); grid-auto-flow: column; }
+}
+@media (max-height: 418px) and (orientation:landscape) {
+  body[data-menu] :is(#settings-dialog,#timing-dialog,#help-dialog) { padding-block: 8px 12px; }
+  :is(#settings-dialog,#timing-dialog,#help-dialog) .dialog-heading { margin-bottom: 4px; }
+  #settings-dialog .pref-grid { gap: 0 22px; }
+  #settings-dialog .range-setting input { height: 25px; }
+  #settings-dialog .settings-extras { padding-top: 4px; margin-top: 4px; }
+  #settings-dialog .settings-extras button { padding-inline: 8px; font-size: .71rem; }
+  #help-dialog .gesture-guide { row-gap: 2px; }
+  .guide-actions { margin-block: 5px; }
+}
+@media (max-width: 559px) {
+  #settings-dialog .settings-extras button { font-size: .7rem; padding-inline: 6px; }
+  #help-dialog .guide-actions { gap: 8px; flex-wrap: wrap; }
+  #help-dialog #help-practice { padding-inline: 9px; }
+}

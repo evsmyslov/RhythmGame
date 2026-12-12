@@ -406,3 +406,52 @@ for (const native of [false, true]) {
     expect(await page.pageErrors()).toEqual([]);
   });
 }
+
+test.describe("touch video rendering", () => {
+  test.use({ hasTouch: true, viewport: { width: 812, height: 375 } });
+
+  test("YouTube keeps the player and hit feedback without continuous ambient passes", async ({ page }) => {
+    await openGame(page, true);
+    await page.evaluate(() => {
+      document.querySelector("#player-host").append(document.createElement("iframe"));
+      testGame.countBeforePlay = async () => {};
+    });
+    await begin(page);
+    const metrics = await page.evaluate(() => {
+      const game = testGame;
+      cancelAnimationFrame(game.animation);
+      const field = game.field;
+      const frame = document.querySelector("#player-host iframe");
+      const filter = () => getComputedStyle(frame).filter;
+      const result = { auto: filter(), notes: 0, clears: 0, ambient: 0, flashes: 0 };
+      const count = (target, method, key) => {
+        const original = target[method].bind(target);
+        target[method] = (...args) => { result[key]++; return original(...args); };
+      };
+      count(field, "drawTargets", "notes");
+      count(field.lightContext, "clearRect", "clears");
+      count(field.effects, "draw", "ambient");
+      count(field, "drawImpact", "flashes");
+      let now = performance.now();
+      performance.now = () => now;
+      field.reset();
+      for (let i = 0; i < 120; i++) {
+        now += 1000 / 120;
+        game.draw(i / 120);
+      }
+      const idle = { ...result };
+      field.illuminate(2, 16);
+      game.draw(1);
+      const flashes = result.flashes;
+      field.setEffectsMode("full");
+      const full = filter();
+      field.setEffectsMode("low");
+      return { idle, flashes, full, low: filter(), mounted: frame.isConnected };
+    });
+    expect(metrics.idle).toEqual({ auto: "none", notes: 120, clears: 0, ambient: 0, flashes: 0 });
+    expect(metrics.flashes).toBeGreaterThan(0);
+    expect(metrics.full).toContain("blur");
+    expect(metrics.low).toBe("none");
+    expect(metrics.mounted).toBe(true);
+  });
+});

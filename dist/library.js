@@ -104,11 +104,17 @@ export function bindLibrary(play, exitGame, lobbyMusic) {
     const status = item("board-status");
     const detail = item("board-detail");
     const rows = item("board-rows");
+    item("board-cover").src = "./assets/covers/" + map.id + ".webp";
+    item("board-best").textContent = best ? formatNumber(best.score) : "—";
+    const level = difficulties[map.difficulty];
+    item("board-level").textContent = level.stars + " · " + t(level.name) + " · " + map.bpm + " BPM";
+    item("board-play").hidden = Boolean(best);
+    item("board-retry").hidden = true;
     item("submit-score").hidden = !best;
     item("send-score").disabled = post;
     rows.replaceChildren();
     status.textContent = t("Загрузка…", "Loading…");
-    detail.textContent = best ? t("Личный рекорд", "Personal best") + " · " + formatNumber(best.score) : "";
+    detail.textContent = "";
     try {
       const options = { signal: controller.signal, credentials: "omit" };
       if (post) {
@@ -129,11 +135,14 @@ export function bindLibrary(play, exitGame, lobbyMusic) {
         const li = document.createElement("li");
         const points = document.createElement("strong");
         points.textContent = formatNumber(row.score);
-        li.append(document.createTextNode(row.name), points);
+        const nickname = document.createElement("span");
+        nickname.textContent = row.name;
+        li.append(nickname, points);
         rows.append(li);
       }
     } catch (error) {
       if (request !== controller) return;
+      item("board-retry").hidden = error.message === "name";
       status.textContent = error.message === "name"
         ? t("Введи ник до 22 символов.", "Enter a nickname of up to 22 characters.")
         : t("Нет связи с рейтингом.", "Leaderboard is unavailable.");
@@ -163,6 +172,12 @@ export function bindLibrary(play, exitGame, lobbyMusic) {
   document.querySelectorAll("[data-tab]").forEach(button => button.onclick = () => showTab(button.dataset.tab));
   item("menu-back").onclick = () => showTab("title");
   select.onchange = () => leaderboard();
+  item("board-retry").onclick = () => leaderboard();
+  item("board-play").onclick = () => {
+    showTab("maps");
+    chooseMap(catalog.find(map => map.id === select.value));
+    item("play-map").focus();
+  };
   item("submit-score").onsubmit = async event => {
     event.preventDefault();
     if (sending) return;

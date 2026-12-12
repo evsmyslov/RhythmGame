@@ -2,7 +2,7 @@
 
 This branch tracks the 2.0 reengineering effort. The baseline is commit `a412743` (Android 1.4.3), with `v1.4.2` as the published APK reference. See the [roadmap and session handoff](docs/ROADMAP.md), [architecture decision](docs/adr/0001-runtime.md) and [verification commands](docs/TESTING.md).
 
-A four-lane rhythm game for Android and the web. The five built-in maps range from Glass Ferry at 76 BPM to Ion Storm at 196 BPM. Audio files and downloadable media use onset analysis. Tracks start after four visible beats. Resuming uses two beats. Android requests a display mode near 120 Hz and notes render on each display callback. YouTube notes follow the embedded player clock. The game looks up the video ID in its bundled timing index, then checks for a linked recording with matching duration and beat data. Players can enter or tap a tempo for other clips. Timing data provenance is listed in `dist/assets/video-timing-source.txt`. Its video becomes a blurred backdrop during play. SoundCloud can import full recordings published in a creator’s feed. Spotify and Apple Music can offer previews, identified before play or MP3 export. Internet Archive recordings, direct media links and local files also support analysis and export when the audio is readable.
+A four-lane rhythm game for Android and the web. The five built-in maps range from Glass Ferry at 76 BPM to Ion Storm at 196 BPM. Audio files and downloadable media use onset analysis. Tracks start after four visible beats. Resuming uses two beats. Android requests a display mode near 120 Hz and notes render on each display callback. YouTube notes follow the embedded player clock. The game looks up the video ID in its bundled timing index, then checks for a linked recording with matching duration and beat data. Players can enter or tap a tempo for other clips. Timing data provenance is listed in `dist/assets/video-timing-source.txt`. During play, its video stays visible behind the field. Touch devices in Auto mode use a static tint and draw lighting only for hits and combo feedback. Full effects retain the animated lights and blur. SoundCloud can import full recordings published in a creator’s feed. Spotify and Apple Music can offer previews, identified before play or MP3 export. Internet Archive recordings, direct media links and local files also support analysis and export when the audio is readable.
 
 On the Glass Ferry ready screen, choose **Practice gestures** for a 17-second lesson with taps, a hold, a slide and a two-lane chord. You can replay the lesson, return to the full track, or choose **Calibrate audio timing**. Saving the output profile opens the original track ready to play. Closing calibration takes you back to the lesson result. Practice runs work offline and leave personal bests and the library untouched.
 
@@ -20,10 +20,10 @@ Serve `dist/` with a static HTTP server. GitHub Pages serves the contents on `gh
 
 ## Android
 
-The illustrated catalog and stage build, 2.0.0-slice.13.1, uses versionCode 32 and package `app.pulsewake.mobile`. An in-place update from a compatible beta requires the matching signing identity. CI signs each test APK with a temporary QA key for installation on a clean test device. Requires Android 10 or later. To build, install a JDK, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME`, `PULSEWAKE_KEYSTORE` (keystore containing the alias `pulsewake`) and `PULSEWAKE_STORE_PASS`, then run:
+The illustrated catalog and stage build, 2.0.0-slice.14, uses versionCode 33 and package `app.pulsewake.mobile`. An in-place update from a compatible beta requires the matching signing identity. CI signs each test APK with a temporary QA key for installation on a clean test device. Requires Android 10 or later. To build, install a JDK, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME`, `PULSEWAKE_KEYSTORE` (keystore containing the alias `pulsewake`) and `PULSEWAKE_STORE_PASS`, then run:
 
 ```sh
-bash android/build.sh Pulsewake-2.0.0-slice.13.1.apk
+bash android/build.sh Pulsewake-2.0.0-slice.14.apk
 ```
 
 Slice.1 shows the completed track, difficulty, personal best and replay together. Built-in tracks use their album art. The results show how many accepted notes were early, late, or displayed as 0 ms. A completed slide counts once, using its start. Players can open Diagnostics for the optional input log and frame timings.
@@ -36,7 +36,7 @@ Choose General, Speaker, Wired headphones or Bluetooth in Settings → Calibrati
 
 Enable “Measure frame and input timing” in Settings. Open **Frame intervals** on pause or under **Diagnostics** in the results to copy a report for each played third of the track. It shows the sample count, mean, P95, P99, longest interval and percentages over 12.5 and 33 ms between animation callbacks. The Input timing log on pause and results exposes up to 64 recent presses as local CSV, including DOM delivery times and the accepted chart position. For a physical Android run, follow the [device scenarios and CSV export instructions](docs/TESTING.md#pw-010-тест-core1-на-физическом-android).
 
-For signing on another machine, use `bash android/build.sh --unsigned Pulsewake-2.0.0-slice.13.1-unsigned.apk` and sign the aligned output with the release key.
+For signing on another machine, use `bash android/build.sh --unsigned Pulsewake-2.0.0-slice.14-unsigned.apk` and sign the aligned output with the release key.
 
 ## Scores
 

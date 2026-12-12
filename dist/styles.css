@@ -672,7 +672,10 @@ body[data-menu]:not(.playing-view) :focus-visible { outline-color: #ffbf69; }
 
 .video-backdrop #player-panel { background:#080b18; }
 .video-backdrop #player-host iframe { filter:blur(3px) opacity(.54); }
-.video-backdrop.light-effects #player-host iframe { filter:blur(2px) opacity(.54); }
+/* Tint the static game layer instead of filtering every decoded video frame. */
+.video-backdrop.light-effects #player-host iframe { filter: none; }
+.video-backdrop.light-effects .stage { background: #080b1880; }
+.video-backdrop.light-effects :is(.stage-light,.stage-shade,.stage-bloom) { display:none; }
 .light-effects .stage-bloom { background-image:url("assets/bloom-low.webp"); }
 .game .game-layout .game-toolbar { grid-template-columns: minmax(60px,1fr) minmax(73px,clamp(88px,20vw,176px)) auto; grid-template-rows: auto auto; column-gap: clamp(5px,1.2vw,14px); row-gap: 3px; }
 .game-toolbar .scorebar { grid-area: 1 / 2; align-self:center; }
@@ -722,7 +725,6 @@ body.editing-url #setup > :not(.track-controls),body.editing-url #setup .source-
 body.editing-url .site-header { display:none; }
 body.editing-url #setup .track-controls { display:block; }
 
-@media (pointer:coarse) { .video-backdrop.light-effects :is(.stage-light,.stage-shade,.stage-bloom) { display:none; } }
 
 #frame-report-data, #input-timing-data { display: block; width: 100%; margin-top: .5rem; font: .8rem monospace; user-select: text; }
 
