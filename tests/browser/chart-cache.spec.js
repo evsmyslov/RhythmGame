@@ -129,3 +129,33 @@ test("a failed cached worker retries once from the correct PCM", async ({ page }
   expect(log.requests[3].worker).toBe(log.requests[2].worker);
   expect(log.stopped).toEqual([log.requests[0].worker]);
 });
+
+test("Back during pre-play generation keeps the file and chart ready for another choice", async ({ page }) => {
+  await observeWorkers(page);
+  await page.goto("./");
+  await page.locator('#title-pane [data-tab="custom"]').click();
+  await page.locator("#track-file").setInputFiles({ name: "warmup.wav", mimeType: "audio/wav", buffer: waveFile(12) });
+  await page.locator('label.difficulty-option:has(input[value="3"])').click();
+  await page.locator("#generate-button").click();
+  await expect(page.locator("#ready-source")).toHaveText("Audio file · 0:12");
+  const notes = await page.locator("#ready-description").innerText();
+  await page.evaluate(() => { window.holdNext = true; });
+  await page.locator("#ready-level").click();
+  await page.locator("#new-difficulty").selectOption("2");
+  await page.locator("#retry-level").click();
+  await page.waitForFunction(() => window.releaseMessage !== undefined);
+  await expect(page.locator("#new-difficulty")).toBeDisabled();
+  await page.evaluate(() => window.pulsewakeBack());
+  await expect.poll(() => page.evaluate(() => window.workerLog.stopped)).toEqual([1]);
+  await expect(page.locator("#ready-description")).toHaveText(notes);
+  await expect(page.locator("#ready-level")).toContainText("★★★ · Hard");
+  await page.locator("#ready-level").click();
+  await page.locator("#new-difficulty").selectOption("5");
+  await page.locator("#retry-level").click();
+  await expect(page.locator("#ready-level")).toContainText("★★★★★ · Master");
+  await expect(page.locator("#ready-title")).toHaveText("warmup.wav");
+  await expect(page.locator("#countdown")).toBeHidden();
+  await expect(page.locator("#start-button")).toBeEnabled();
+  expect(await page.evaluate(() => window.workerLog.requests.map(r => [r.worker, r.difficulty, r.bytes > 0])))
+    .toEqual([[1, 3, true], [1, 2, false], [2, 5, true]]);
+});

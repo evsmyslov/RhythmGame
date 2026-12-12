@@ -11,8 +11,8 @@
   <link rel="manifest" href="manifest.webmanifest?v=22">
   <link rel="icon" href="assets/icon-192.png?v=22">
   <link rel="apple-touch-icon" href="assets/icon-192.png?v=22">
-  <link rel="stylesheet" href="styles.css?v=39">
-  <script type="module" src="app.js?v=39"></script>
+  <link rel="stylesheet" href="styles.css?v=40">
+  <script type="module" src="app.js?v=40"></script>
 </head>
 <body data-menu="title">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -214,16 +214,30 @@
         <div class="stage-overlay" id="stage-overlay">
           <div class="overlay-content" id="ready-screen">
             <span class="overlay-icon"><svg><use href="#i-music"/></svg></span>
-            <h1 id="ready-title">Уровень готов</h1>
-            <p id="ready-detail"></p>
+            <div class="ready-art" id="ready-art" hidden aria-hidden="true">
+              <img id="ready-cover" alt="" width="224" height="224" hidden>
+            </div>
+            <p id="ready-source" hidden></p>
+            <h1 id="ready-title" dir="auto">Уровень готов</h1>
+            <p id="ready-detail">
+              <button id="ready-level" type="button" aria-haspopup="dialog" hidden></button>
+              <span id="ready-description"></span>
+            </p>
+            <dl id="ready-gestures" hidden>
+              <div><dt data-en="Holds">Удержания</dt><dd id="ready-holds"></dd></div>
+              <div><dt data-en="Slides">Слайды</dt><dd id="ready-slides"></dd></div>
+              <div><dt data-en="Chords">Двойные</dt><dd id="ready-chords"></dd></div>
+            </dl>
             <p class="record-line" id="ready-record" hidden></p>
             <button id="ready-frames" class="text-button" type="button" data-en="Frame intervals" hidden>Интервалы кадров</button>
             <button id="ready-frames-input" class="text-button" type="button" data-en="Input timing log" hidden>Журнал ввода</button>
             <p class="ready-hint" id="ready-hint"><span class="hint-touch">Удерживай начало слайда и веди палец по ленте до конца.</span><span class="hint-keyboard">Клавиши D, F, J, K. На слайдах удерживай ноту и меняй дорожку по ходу ленты.</span></p>
             <p class="ready-hint" id="resume-hint" hidden>Чтобы продолжить слайд, удерживай его подсвеченную ноту.</p>
             <p class="play-error" id="play-error" role="alert" hidden></p>
-            <button class="primary-button" id="start-button" type="button"><svg><use href="#i-play"/></svg><span>Начать игру</span></button>
-            <button class="text-button" id="practice-button" type="button" hidden data-en="Practice gestures">Пройти тренировку</button>
+            <div class="ready-actions">
+              <button class="primary-button" id="start-button" type="button"><svg><use href="#i-play"/></svg><span>Начать игру</span></button>
+              <button class="text-button" id="practice-button" type="button" hidden data-en="Practice gestures">Пройти тренировку</button>
+            </div>
             <div id="pause-actions" class="pause-actions" hidden>
               <button class="secondary-button" id="restart-button" type="button"><svg><use href="#i-replay"/></svg><span data-en="Restart">Начать заново</span></button>
               <button class="text-button" id="pause-settings" type="button" data-en="Settings">Настройки</button>
@@ -293,6 +307,7 @@
     <div class="dialog-heading"><h2 id="defeat-level-title" data-en="Change difficulty">Изменить сложность</h2><form method="dialog"><button class="icon-button" aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></form></div>
     <label for="new-difficulty" data-en="Difficulty">Сложность</label>
     <select id="new-difficulty"><option value="1" data-en="1★ · Easy">1★ · Легко</option><option value="2" data-en="2★ · Normal">2★ · Средне</option><option value="3" data-en="3★ · Hard">3★ · Сложно</option><option value="4" data-en="4★ · Expert">4★ · Эксперт</option><option value="5" data-en="5★ · Master">5★ · Мастер</option></select>
+    <p id="level-ranking" hidden></p>
     <p id="defeat-level-status" role="status"></p>
     <button id="retry-level" class="primary-button" type="button" data-en="Play">Играть</button>
   </dialog>

@@ -4,7 +4,7 @@ import { bindLibrary, loadMap } from "./library.js?v=38";
 import { initLanguage, t } from "./i18n.js?v=38";
 import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=29";
 import { parseTrackLink, streamingReference } from "./track-links.js?v=22";
-import { RhythmGame } from "./game.js?v=39";
+import { RhythmGame } from "./game.js?v=40";
 import { LobbyMusic } from "./sound.js?v=38";
 import { bindCalibration } from "./timing.js?v=38";
 
@@ -494,23 +494,37 @@ const libraryBack = bindLibrary(track => {
   showGame(track);
 }, exitGame, lobbyMusic);
 
-const defeatLevel = item("defeat-level");
+const levelDialog = item("defeat-level");
 let rebuilding;
 item("defeat-home").onclick = () => { exitGame(); libraryBack(); };
-item("defeat-level-button").onclick = () => {
-  item("new-difficulty").value = String(game.track.difficulty);
+function chooseDifficulty() {
+  if (!["failed", "ready"].includes(game.phase) || rebuilding) return;
+  const track = game.track;
+  const map = catalog.find(song => song.id === (track.id || track.historyEntry?.map));
+  const ranking = item("level-ranking");
+  ranking.hidden = !map;
+  if (map) {
+    ranking.textContent = t("Авторская карта и рейтинг только на ", "Original chart and leaderboard only on ") +
+      map.difficulty + "★. " + t("Для других уровней игра создаст карту.", "Other levels use generated charts.");
+  }
+  item("new-difficulty").value = String(track.difficulty);
+  item("retry-level").textContent = game.phase === "ready" ? t("Применить", "Apply") : t("Играть", "Play");
   item("defeat-level-status").textContent = "";
-  defeatLevel.showModal();
-};
-defeatLevel.addEventListener("close", () => { rebuilding?.abort(); });
+  levelDialog.showModal();
+}
+item("defeat-level-button").onclick = chooseDifficulty;
+item("ready-level").onclick = chooseDifficulty;
+levelDialog.addEventListener("close", () => { if (!levelDialog.open) rebuilding?.abort(); });
 item("retry-level").onclick = async () => {
-  if (game.phase !== "failed" || rebuilding) return;
+  if (!levelDialog.open || !["failed", "ready"].includes(game.phase) || rebuilding) return;
+  const restart = game.phase === "failed";
   const controller = rebuilding = new AbortController();
   const { signal } = controller;
   const current = game.track;
   const level = Number(item("new-difficulty").value);
   const button = item("retry-level");
   button.disabled = true;
+  item("new-difficulty").disabled = true;
   try {
     if (level !== current.difficulty) {
       if (current.reference) {
@@ -526,7 +540,7 @@ item("retry-level").onclick = async () => {
         if (map && level === map.difficulty) next = { ...map, buffer: current.buffer, duration: current.duration, paletteId: map.id, songId: map.id + "-v2" };
         else next = await chartTrack(decoded, level, signal, message => { item("defeat-level-status").textContent = t(message); });
         signal.throwIfAborted();
-        if (current !== game.track) return;
+        if (current !== game.track || !levelDialog.open) return;
         game.close();
         item("result-board").dataset.map = next.id || "";
         game.open({ ...next, title: current.title, historyEntry: entry });
@@ -534,13 +548,15 @@ item("retry-level").onclick = async () => {
     }
     if (current === game.track || game.phase === "ready") {
       rebuilding = null;
-      defeatLevel.close();
-      await game.start(true);
+      levelDialog.close();
+      if (restart) await game.start(true);
+      else item("start-button").focus({ preventScroll: true });
     }
   } catch {
     if (!signal.aborted) item("defeat-level-status").textContent = t("Не удалось подготовить карту.", "Could not prepare the chart.");
   } finally {
     if (rebuilding === controller) rebuilding = null;
+    item("new-difficulty").disabled = false;
     button.disabled = false;
   }
 };

@@ -51,6 +51,10 @@ test("an imported WAV completes, reopens from IndexedDB offline and exports as M
   expect(seconds).toBeCloseTo(3, 0);
   await page.locator("#generate-button").click();
   await expect(page.locator("#ready-screen")).toBeVisible();
+  await page.locator("#ready-level").click();
+  await page.locator("#new-difficulty").selectOption("2");
+  await page.locator("#retry-level").click();
+  await expect(page.locator("#ready-level")).toContainText("★★ · Normal");
   await page.locator("#start-button").click();
   await expect(page.locator("#countdown")).toBeVisible();
   await expect(page.locator("#results-screen")).toBeVisible({ timeout: 15000 });
@@ -62,6 +66,7 @@ test("an imported WAV completes, reopens from IndexedDB offline and exports as M
   await page.reload();
   await page.locator('#title-pane [data-tab="history"]').click();
   const entry = page.locator("#played-list li").filter({ hasText: "test-pulses.wav" });
+  await expect(entry.locator("select")).toHaveValue("2");
   await entry.locator("select").selectOption("5");
   await entry.locator(".history-play").click();
   await expect(page.locator("#ready-detail")).toContainText("★★★★★");
@@ -88,6 +93,8 @@ test("playback starts after count-in, pauses, resumes and restarts at full healt
   await expect(page.locator("#game-progress")).not.toHaveAttribute("aria-valuenow", "0", { timeout: 10000 });
   await page.locator("#pause-button").click();
   await expect(page.locator("#pause-actions")).toBeVisible();
+  await expect(page.locator("#ready-level")).toBeHidden();
+  await expect(page.locator("#ready-gestures")).toBeHidden();
   const position = await page.locator("#game-progress").getAttribute("aria-valuenow");
   await page.locator("#start-button").click();
   await expect(page.locator("#countdown")).toHaveText("2");

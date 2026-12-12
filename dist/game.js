@@ -37,6 +37,40 @@ function comboTier(combo) {
   return combo % 10 === 0 ? 1 : 0;
 }
 
+function showChartIntro(track, level) {
+  const entry = track.historyEntry;
+  const map = catalog.find(song => song.id === (track.id || entry?.map));
+  const cover = item("ready-cover");
+  cover.hidden = !map;
+  if (map) cover.src = "./assets/covers/" + map.id + ".webp";
+  else cover.removeAttribute("src");
+
+  let source = entry?.provider || t("Аудиофайл", "Audio file");
+  if (map) source = track.id ? t("Авторская карта", "Original chart") : t("Автокарта", "Generated chart");
+  else if (entry?.kind === "demo") source = t("Демо", "Demo");
+  if (entry?.preview) source += t(" · Фрагмент", " · Preview");
+  const seconds = Math.round(track.duration);
+  const duration = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+  item("ready-source").textContent = [source, map && map.bpm + " BPM", duration].filter(Boolean).join("  ·  ");
+  item("ready-title").textContent = track.title || entry?.title || t("Уровень готов");
+  item("ready-title").title = item("ready-title").textContent;
+  const button = item("ready-level");
+  button.textContent = level;
+  button.setAttribute("aria-label", t("Изменить сложность", "Change difficulty") + " · " + level);
+  item("ready-description").textContent = t("Ноты", "Notes") + " " + formatNumber(track.notes.length);
+
+  let holds = 0, slides = 0, chords = 0;
+  for (const [i, note] of track.notes.entries()) {
+    if (note.time === track.notes[i - 1]?.time) chords++;
+    if (!note.path) continue;
+    if (note.path.some(point => point.lane !== note.lane)) slides++;
+    else holds++;
+  }
+  item("ready-holds").textContent = formatNumber(holds);
+  item("ready-slides").textContent = formatNumber(slides);
+  item("ready-chords").textContent = formatNumber(chords);
+}
+
 export class RhythmGame {
   constructor(onStart, onPlayed) {
     this.onPlayed = onPlayed;
@@ -205,7 +239,7 @@ export class RhythmGame {
     button.disabled = true;
     item("play-error").hidden = true;
     item("ready-title").textContent = t(track.reference.provider);
-    item("ready-detail").textContent = t("Подключаем плеер…");
+    item("ready-description").textContent = t("Подключаем плеер…");
     try {
       await stream.connect();
       this.applyPreferences();
@@ -215,7 +249,7 @@ export class RhythmGame {
       if (this.stream !== stream) return;
       stream.close();
       this.stream = null;
-      item("ready-detail").textContent = t("Не удалось открыть трек");
+      item("ready-description").textContent = t("Не удалось открыть трек");
       item("play-error").textContent = t(error.message || "Проверь ссылку на трек.");
       item("play-error").hidden = false;
       button.querySelector("span").textContent = t("Попробовать ещё раз");
@@ -274,11 +308,18 @@ export class RhythmGame {
     item("results-screen").hidden = true;
     item("ready-screen").hidden = false;
     item("play-error").hidden = true;
+    item("ready-title").removeAttribute("title");
     item("ready-title").textContent = t(paused ? "Пауза" : "Уровень готов");
-    item("ready-detail").textContent = this.settings.stars + " · " + t(this.settings.name) + " · " + formatNumber(this.notes.length) + t(" нот", " notes");
-    if (this.track.reference && !paused) {
+    const intro = !paused && !this.track.reference && !this.track.practiceSource;
+    item("ready-screen").classList.toggle("chart-intro", intro);
+    for (const id of ["ready-art", "ready-source", "ready-gestures", "ready-level"]) item(id).hidden = !intro;
+    const level = this.settings.stars + " · " + t(this.settings.name);
+    if (intro) showChartIntro(this.track, level);
+    else if (this.track.reference && !paused) {
       item("ready-title").textContent = t(this.track.reference.provider);
-      item("ready-detail").textContent = this.settings.stars + " · " + t(this.settings.name) + t(" · Ноты по заданному темпу", " · Tempo-based chart");
+      item("ready-description").textContent = level + t(" · Ноты по заданному темпу", " · Tempo-based chart");
+    } else {
+      item("ready-description").textContent = level + " · " + t("Ноты", "Notes") + " " + formatNumber(this.notes.length);
     }
     item("tempo-controls").hidden = paused;
     item("ready-hint").hidden = paused || !this.slideCount;
@@ -373,7 +414,7 @@ export class RhythmGame {
         const phase = this.stream.phase;
         item("tempo-controls").hidden = true;
         item("ready-screen").hidden = false;
-        item("ready-detail").textContent = t("Запускаем трек…", "Starting track…");
+        item("ready-description").textContent = t("Запускаем трек…", "Starting track…");
         const clock = await this.stream.play(resuming ? this.offset : 0, resuming, controller.signal);
         if (controller.signal.aborted) return;
         if (!resuming) {

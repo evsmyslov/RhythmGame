@@ -930,3 +930,114 @@ body.editing-url #setup .track-controls { display:block; }
     grid-template-columns: auto minmax(0, 1fr);
   }
 }
+
+/* A decoded song can show its exact chart before the count-in. */
+.stage-overlay:has(.chart-intro:not([hidden])) {
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: max(12px, var(--safe-left)) max(12px, var(--safe-right));
+}
+#ready-screen.chart-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 34%) minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  column-gap: clamp(16px, 3vw, 32px);
+  width: min(100%, 750px);
+  padding: clamp(16px, 3vw, 28px);
+  text-align: left;
+  border: 1px solid #ffffff26;
+  border-radius: 14px;
+  background: linear-gradient(110deg, #22212d, #161622 78%);
+}
+.chart-intro .overlay-icon { display: none; }
+.chart-intro > * { grid-column: 2; min-width: 0; }
+#ready-screen.chart-intro p { margin: 0; }
+.ready-art {
+  grid-area: 1 / 1 / 9;
+  align-self: center;
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 7px;
+  box-shadow: 0 8px 26px #05041380;
+  background: linear-gradient(130deg, var(--track-accent), var(--track-secondary));
+}
+.ready-art::before {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #10111a 2%, var(--track-accent) 2.5% 26%, transparent 26.5%),
+    repeating-radial-gradient(circle, #10121cc9 0 1px, #121520a6 1.6px 3px),
+    conic-gradient(from 25deg, #171320, #c2bac8, #171320 24% 49%, #c2bac8, #171320 78%);
+}
+#ready-cover { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.chart-intro #ready-source {
+  color: #ffcd91; font-weight: 750; font-size: .79rem; letter-spacing: .04em;
+  overflow-wrap: anywhere;
+}
+.chart-intro #ready-title {
+  margin: 4px 0;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; overflow-wrap: anywhere;
+  font-size: clamp(1.7rem, 4vw, 2.6rem);
+  line-height: 1.14; letter-spacing: -.035em;
+}
+.chart-intro #ready-detail { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; color: #e2dde8; }
+#ready-level {
+  display: inline-flex; gap: 12px; align-items: center;
+  min-height: 44px; padding: 6px 14px;
+  color: #fff3da; background: #302f3c;
+  border: 1px solid #747080; border-radius: 7px; font-size: .88rem; font-weight: 750;
+}
+#ready-level::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+#ready-level:hover { border-color: #ffcd91; }
+.chart-intro #ready-record { grid-area: 8 / 1; align-self: end; text-align: center; font-size: .85rem; }
+.chart-intro:has(#ready-record:not([hidden])) .ready-art { grid-row-end: 8; }
+#ready-gestures {
+  display: flex; justify-content: space-between; gap: 8px;
+  padding: 12px 0; margin: 13px 0 10px;
+  border-block: 1px solid #ffffff26;
+}
+#ready-gestures > div { display: flex; flex-direction: column-reverse; gap: 1px; }
+#ready-gestures dt { color: #c7c3d0; font-size: .82rem; }
+#ready-gestures dd { margin: 0; font-size: 1.32rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.chart-intro #ready-hint { color: #d3cfdf; margin: 0; }
+.chart-intro .ready-actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.chart-intro #start-button {
+  flex: 1; min-height: 46px; margin: 0; background: #ffc276;
+  color: #24190c; border: 0; border-radius: 7px; box-shadow: none;
+}
+.chart-intro #practice-button { margin: 0; color: #ffe2ba; }
+#level-ranking { font-size: .84rem; margin-block: 8px; }
+@media (orientation: landscape) and (max-height: 460px), (orientation: portrait) and (max-width: 460px) {
+  #ready-screen.chart-intro { width: min(100%, 660px); padding: 13px 16px; column-gap: 20px; }
+  .chart-intro #ready-title { margin: 2px 0 5px; font-size: 1.7rem; }
+  .chart-intro #ready-hint { font-size: .77rem; line-height: 1.3; }
+  #ready-gestures { margin: 7px 0; padding-block: 6px; }
+  #ready-gestures > div { flex-direction: row; align-items: baseline; gap: 6px; }
+  #ready-gestures dt { font-size: .76rem; }
+  #ready-gestures dd { font-size: 1.05rem; }
+  .chart-intro .ready-actions { margin-top: 8px; }
+  .chart-intro #start-button { min-height: 44px; }
+  .chart-intro #practice-button { font-size: .8rem; }
+  .defeat-level { padding-block: 12px; }
+  .defeat-level .dialog-heading { margin-bottom: 5px; }
+  .defeat-level #retry-level { margin-top: 6px; }
+}
+@media (orientation: landscape) and (max-height: 340px), (orientation: portrait) and (max-width: 340px) {
+  #ready-screen.chart-intro { grid-template-columns: minmax(0, 30%) minmax(0, 1fr); padding: 9px 13px; column-gap: 14px; }
+  .chart-intro #ready-title { -webkit-line-clamp: 1; font-size: 1.48rem; }
+  #ready-gestures { margin: 5px 0; padding-block: 4px; }
+  .chart-intro .ready-actions { margin-top: 6px; }
+}
+@media (max-width: 580px) and (orientation: portrait), (max-width: 515px) and (orientation: landscape) {
+  .game:not(.mobile-play) #ready-screen.chart-intro { grid-template-columns: 64px minmax(0, 1fr); gap: 6px 12px; }
+  .game:not(.mobile-play) .chart-intro > *,
+  .game:not(.mobile-play) .chart-intro #ready-record { grid-area: auto / 1 / auto / -1; }
+  .game:not(.mobile-play) .chart-intro .ready-art { grid-area: 1 / 1 / 3; }
+  .game:not(.mobile-play) .chart-intro :is(#ready-source, #ready-title) { grid-column: 2; }
+  .game:not(.mobile-play) #ready-gestures > div { flex-direction: column-reverse; }
+  .game:not(.mobile-play) .chart-intro .ready-actions { flex-wrap: wrap; }
+  .game:not(.mobile-play) .chart-intro #start-button { flex-basis: 100%; }
+}
