@@ -21,10 +21,13 @@ class PackageTests(unittest.TestCase):
         self.executable.write_bytes(b"placeholder")
         self.executable.chmod(0o755)
         (self.app / "PkgInfo").write_bytes(b"APPL????")
+        (self.app / "Assets.car").write_bytes(b"compiled")
+        (self.app / "AppIcon60x60@2x.png").write_bytes(b"icon")
         self.info = self.app / "Info.plist"
         self.info.write_bytes(plistlib.dumps(dict(
             DTPlatformName="iphoneos", CFBundleSupportedPlatforms=["iPhoneOS"],
             CFBundleIdentifier="app.pulsewake.mobile", CFBundleExecutable="Pulsewake",
+            CFBundleIcons={"CFBundlePrimaryIcon": {"CFBundleIconName": "AppIcon"}},
             CFBundlePackageType="APPL"
         ), fmt=plistlib.FMT_BINARY))
 
@@ -35,11 +38,23 @@ class PackageTests(unittest.TestCase):
             self.assertTrue(ipa.getinfo("Payload/").is_dir())
             self.assertTrue(ipa.getinfo("Payload/Pulsewake.app/").is_dir())
             files = [entry.filename for entry in ipa.infolist() if not entry.is_dir()]
-            self.assertEqual(len(files), 4)
+            self.assertEqual(len(files), 6)
             for name in files:
                 self.assertTrue(name.startswith("Payload/Pulsewake.app/"))
                 self.assertEqual(ipa.read(name), (self.app / Path(name).relative_to("Payload/Pulsewake.app")).read_bytes())
             self.assertEqual((ipa.getinfo("Payload/Pulsewake.app/Pulsewake").external_attr >> 16) & 0o777, 0o755)
+
+    def test_rejects_empty_catalog_and_missing_primary_icon(self):
+        catalog = self.app / "Assets.car"
+        catalog.write_bytes(b"")
+        with self.assertRaisesRegex(ValueError, "launcher icon"):
+            package(self.app, self.dist)
+        catalog.write_bytes(b"compiled")
+        info = plistlib.loads(self.info.read_bytes())
+        del info["CFBundleIcons"]
+        self.info.write_bytes(plistlib.dumps(info))
+        with self.assertRaisesRegex(ValueError, "launcher icon"):
+            package(self.app, self.dist)
 
     def test_rejects_simulator(self):
         info = plistlib.loads(self.info.read_bytes())
@@ -50,7 +65,7 @@ class PackageTests(unittest.TestCase):
 
     def test_rejects_profile_signature_debug_and_extra_assets(self):
         for name in ("embedded.mobileprovision", "_CodeSignature/CodeResources",
-                     "Pulsewake.debug.dylib", "dist/extra.js"):
+                     "Pulsewake.debug.dylib", "AppIcon-extra.png", "dist/extra.js"):
             with self.subTest(name=name):
                 path = self.app / name
                 path.parent.mkdir(exist_ok=True)

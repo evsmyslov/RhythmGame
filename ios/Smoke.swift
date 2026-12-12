@@ -28,9 +28,19 @@ extension GameController {
         if (!document.documentElement.classList.contains('native-app')) throw Error('native bootstrap');
         const sample = await fetch('assets/tracks/glass-ferry.mp3', {headers: {Range:'bytes=0-15'}});
         if (sample.status !== 206 || (await sample.arrayBuffer()).byteLength !== 16) throw Error('audio range');
+        const checkPicker = async id => {
+          await document.fonts.ready;
+          const row = document.querySelector('.source-row');
+          const card = row.getBoundingClientRect();
+          const button = byId(id).getBoundingClientRect();
+          if (!button.width || row.scrollWidth > row.clientWidth + 1 ||
+              button.left < card.left || button.right > card.right ||
+              button.top < card.top || button.bottom > card.bottom) throw Error('clipped ' + id);
+        };
         if (mode === '--smoke-import') {
           await wait(() => !byId('file-tag').hidden, 'document handoff');
           if (byId('file-name').textContent !== 'neon-pulse.mp3' || document.body.dataset.menu !== 'custom') throw Error('song name');
+          await checkPicker('replace-file');
           document.querySelector('input[name=difficulty][value="3"]').click();
           byId('generate-button').click();
         } else if (mode === '--smoke-reopen') {
@@ -38,6 +48,9 @@ extension GameController {
           if (byId('recent-title').textContent !== 'neon-pulse.mp3') throw Error('wrong recent song');
           byId('recent-play').click();
         } else {
+          document.querySelector('#title-pane [data-tab="custom"]').click();
+          await checkPicker('file-button');
+          byId('menu-back').click();
           document.querySelector('#title-pane [data-tab="maps"]').click();
           byId('play-map').click();
         }

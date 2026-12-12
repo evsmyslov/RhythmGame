@@ -542,19 +542,6 @@ svg { width: 1.1em; height: 1.1em; flex: none; vertical-align: middle; fill: non
 .native-app .field-icon { width: 14px; height: 14px; }
 .native-app .url-field input { font-size: .86rem; }
 .native-app .paste-button { min-height: 42px; width: 40px; padding: 0; border-width: 0 0 0 1px; }
-.native-app .source-row { margin: 0; max-width: clamp(105px, 23vw, 160px); }
-.native-app .file-button {
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 9px;
-  border: 1px solid #8298db91;
-  border-radius: 10px;
-  background: #28365a;
-  font-size: .77rem;
-  color: #e3ecff;
-}
-.native-app .file-tag { background: #212d51; border-color: #8298db80; color: #e3ecff; }
-.native-app .file-tag .icon-button { width: 32px; height: 36px; }
 .native-app .streaming-source { margin: 0 0 9px; }
 .native-app .field-error { margin: 0 0 8px; }
 .native-app .difficulty { margin-bottom: 9px; }
@@ -576,7 +563,6 @@ svg { width: 1.1em; height: 1.1em; flex: none; vertical-align: middle; fill: non
 @media (max-width: 560px) {
   .native-app .field-icon { display: none; }
   .native-app .url-field input { font-size: .75rem; }
-  .native-app .file-button { gap: 4px; padding-inline: 6px; }
 }
 @media (max-width: 440px) {
   .native-app .home { grid-template-columns: minmax(0, 1fr); }
@@ -620,7 +606,6 @@ body[data-menu]:not(.playing-view) :focus-visible { outline-color: #ffbf69; }
 .score-panel { width: min(100%, 700px); margin: auto; padding: clamp(14px,3vw,28px); background: #22211e; border: 1px solid #454039; border-radius: 8px; box-shadow: none; }
 .import-actions { display: flex; align-items: stretch; flex-wrap: wrap; gap: 8px; }
 .import-actions .secondary-button, .source-choice .secondary-button { width: auto; min-height: 44px; padding: 7px 15px; border: 1px solid #716654; border-radius: 5px; background: #292620; color: #f6e8d2; box-shadow: none; }
-.clear-url.icon-button { min-width: 36px; height: 36px; background: transparent; border: 0; box-shadow: none; }
 .source-choice { padding: 10px 12px; border: 1px solid #655b4a; border-radius: 5px; margin-top: 10px; }
 .source-choice p { margin: 0 0 8px; font-size: .88rem; }
 #import-result:not(:empty) { margin-top: 10px; font-size:.87rem; }

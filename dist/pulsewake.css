@@ -117,7 +117,7 @@ body[data-menu="maps"] #home { justify-content: center; padding-block: 4px max(1
 }
 
 /* Choose a recording, then a chart. Keep the keyboard-only view compact. */
-body[data-menu="custom"] #home { overflow: auto; }
+body[data-menu="custom"] #home { overflow: auto; padding-bottom: max(12px,env(safe-area-inset-bottom)); }
 #home #setup, #played-pane, #scores-pane {
   width: min(100%, 980px); min-width: 0; margin: auto; padding: 0; border: 0; box-shadow: none; background: none;
 }
@@ -128,19 +128,31 @@ body[data-menu="custom"] #home { overflow: auto; }
 #setup .track-controls { display: block; margin-bottom: 12px; }
 #setup .source-row {
   background: var(--accent); border-radius: 17px; margin: 0 0 clamp(12px,3.4vh,24px);
-  color: var(--ink); gap: 10px; position: relative; padding: 8px;
+  width: 100%; color: var(--ink); gap: 10px; position: relative; padding: 8px;
 }
 .file-art { width: clamp(60px,19vh,108px); height: auto; border-radius: 12px; transform: rotate(-6deg); }
 #home #file-button {
   color: inherit; font: 700 clamp(.77rem,1.75vw,1.05rem)/1.45 var(--display);
+  min-width: 0; min-height: 44px; overflow-wrap: anywhere;
   text-align: start; letter-spacing: -.025em; margin: 0 auto; padding-inline: 4px; text-decoration: none;
 }
 #file-button::after { content: ""; position: absolute; inset: 0; }
 #file-button:focus-visible { outline: 2px solid var(--ink); }
-#file-button svg { width: 24px; height: 24px; }
-#setup #file-tag { color: var(--ink); background: none; border: 0; font-weight: 800; flex: 1; }
-#file-name { flex: 1; }
-#file-tag #remove-file { color: inherit; }
+#file-button svg { flex: none; width: 24px; height: 24px; }
+#setup .source-row:has(#file-tag:not([hidden])) .file-art { display: none; }
+#setup #file-tag {
+  display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; grid-template-rows: auto 44px;
+  gap: 4px 6px; flex: 1; padding: 0; color: var(--ink); background: none; border: 0; font-weight: 800;
+}
+#file-name { grid-area: 1 / 2; text-align: center; }
+#file-tag #listen-file { grid-area: 1 / 1 / 3; }
+#file-tag #remove-file { grid-area: 1 / 3 / 3; color: inherit; }
+#replace-file, #clear-url {
+  min-height: 44px; padding: 0 6px; border: 0; border-radius: 12px;
+  font: 700 clamp(.7rem,1.4vw,.9rem)/1.2 var(--display); letter-spacing: -.025em;
+}
+#replace-file { grid-area: 2 / 2; background: var(--ink); color: var(--paper); }
+#clear-url { background: none; color: var(--accent); }
 #home .field-label, #played-search label { color: var(--paper); font: 550 .83rem/1.35 var(--display); }
 #home :is(.url-field,.source-choice,.streaming-source), #home input:not([type=radio]):not(#track-url), #home select, #defeat-level select {
   border: 1px solid var(--edge); background: var(--panel); color: var(--paper); border-radius: 14px;
@@ -174,9 +186,14 @@ body[data-menu="custom"] #home { overflow: auto; }
   #setup .import-actions { grid-area: 3 / 2; align-self: start; }
 }
 @media (max-height: 400px) and (orientation: landscape) {
-  body[data-menu="custom"] #home { padding-block: 0 6px; }
+  body[data-menu="custom"] #home { padding-block: 0 max(6px,env(safe-area-inset-bottom)); }
   #home :is(.board-heading,.import-heading) { margin-bottom: 6px; }
-  #setup .difficulty-detail { margin-block: 5px; }
+  #setup .difficulty-detail { margin-block: 5px; min-height: 0; }
+}
+@media (max-height: 330px) and (orientation: landscape) {
+  #home .import-heading { margin-bottom: 2px; }
+  #setup .import-actions { gap: 2px; }
+  #setup .difficulty-detail { margin-block: 3px; }
 }
 @media (max-width: 700px) {
   #setup .difficulty-options { gap: 3px; }
@@ -359,14 +376,42 @@ body[data-menu] .listen-file[aria-pressed="true"] { background: var(--signal); }
   #scores-pane #submit-score button { padding-inline: 5px; font-size: .72rem; }
 }
 
-/* Mixer, output calibration and gesture guide. */
-body[data-menu] :is(#settings-dialog, #timing-dialog, #help-dialog) {
+/* Use the unobscured rectangle for centering, even with asymmetric insets. */
+body[data-menu] dialog.info-dialog {
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  margin: auto;
+  max-width: calc(100dvw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right));
   max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* Mixer, output calibration, installation and gesture guide. */
+body[data-menu] :is(#settings-dialog, #timing-dialog, #help-dialog, #install-dialog) {
   padding: clamp(12px,3vh,22px) clamp(16px,2.8vw,28px);
 }
-body[data-menu] :is(#settings-dialog,#timing-dialog,#help-dialog) .icon-button { width: 44px; height: 44px; }
-:is(#settings-dialog,#timing-dialog,#help-dialog) .dialog-heading { margin: 0 0 10px; }
-:is(#settings-dialog,#timing-dialog,#help-dialog) h2 { font-size: clamp(1.1rem,3vw,1.65rem); }
+body[data-menu] :is(#settings-dialog,#timing-dialog,#help-dialog,#install-dialog) .icon-button { width: 44px; height: 44px; }
+:is(#settings-dialog,#timing-dialog,#help-dialog,#install-dialog) .dialog-heading { margin: 0 0 10px; }
+:is(#settings-dialog,#timing-dialog,#help-dialog,#install-dialog) h2 { font-size: clamp(1.1rem,3vw,1.65rem); }
+#install-dialog:has(#safari-steps:not([hidden])) { width: min(94vw, 510px); }
+#safari-steps { list-style: none; padding: 0; margin: 0; }
+#safari-steps li {
+  display: flex; align-items: center; gap: 14px; margin: 0; padding-block: 8px;
+  font-size: clamp(.87rem,1.95vw,.96rem); line-height: 1.42; font-weight: 600; color: var(--paper);
+}
+#safari-steps li + li { border-top: 1px solid var(--edge); }
+#safari-steps svg {
+  width: 38px; height: 38px; padding: 8px; flex: none;
+  background: var(--panel); border-radius: 13px; color: var(--accent);
+}
+#safari-steps li:first-child svg { color: #ffce96; }
+#safari-steps li:last-child svg { color: var(--signal); }
+#install-dialog .primary-button { margin-top: 12px; width: 100%; }
+#offline-status {
+  flex: 1 1 auto; align-self: center; color: var(--muted-title); text-align: center;
+  font-size: .8rem; font-weight: 750; line-height: 1.3;
+}
+#offline-status[data-ready="true"] { color: var(--signal); }
 #settings-dialog .pref-grid { gap: 6px 32px; }
 #settings-dialog :is(.range-setting,.pref-inline), #timing-dialog .pref-inline { font-weight: 650; font-size: clamp(.8rem,1.8vw,.94rem); }
 #settings-dialog .range-setting output { color: var(--signal); font: 650 .82rem var(--display); }
@@ -387,7 +432,7 @@ body[data-menu] :is(#settings-dialog,#timing-dialog,#help-dialog) .icon-button {
 #settings-dialog .settings-extras button { flex: 1 1 auto; border: 0; border-radius: 32px; }
 #settings-dialog #language-button, #settings-dialog #timing-button { color: var(--accent); }
 #settings-dialog #lobby-music-button[aria-pressed="true"] { color: var(--ink); background: var(--signal); }
-#settings-dialog .quiet-button svg { width: 18px; height: 18px; }
+#settings-dialog .quiet-button svg { width: 18px; height: 18px; color: currentColor; filter: none; }
 #timing-dialog #timing-profile { font: 700 .83rem Manrope,sans-serif; max-width: 56%; }
 #timing-dialog .timing-test button { min-height: 44px; font-size: .8rem; padding-inline: 6px; }
 #timing-dialog #timing-tap:enabled { color: var(--ink); background: var(--accent); }
@@ -422,14 +467,26 @@ body[data-menu] :is(#settings-dialog,#timing-dialog,#help-dialog) .icon-button {
   #settings-dialog .pref-grid { grid-template-rows: repeat(4,auto); grid-auto-flow: column; }
 }
 @media (max-height: 418px) and (orientation:landscape) {
-  body[data-menu] :is(#settings-dialog,#timing-dialog,#help-dialog) { padding-block: 8px 12px; }
-  :is(#settings-dialog,#timing-dialog,#help-dialog) .dialog-heading { margin-bottom: 4px; }
+  body[data-menu] :is(#settings-dialog,#timing-dialog,#help-dialog,#install-dialog) { padding-block: 8px 12px; }
+  :is(#settings-dialog,#timing-dialog,#help-dialog,#install-dialog) .dialog-heading { margin-bottom: 4px; }
   #settings-dialog .pref-grid { gap: 0 22px; }
   #settings-dialog .range-setting input { height: 25px; }
   #settings-dialog .settings-extras { padding-top: 4px; margin-top: 4px; }
   #settings-dialog .settings-extras button { padding-inline: 8px; font-size: .71rem; }
   #help-dialog .gesture-guide { row-gap: 2px; }
+  #safari-steps li { padding-block: 5px; }
+  #install-dialog .primary-button { margin-top: 6px; }
   .guide-actions { margin-block: 5px; }
+}
+@media (min-width: 560px) and (max-height: 355px) and (orientation: landscape) {
+  /* Free one row without shrinking the touch targets. */
+  #settings-dialog .pref-grid { grid-template-rows: repeat(3,auto); }
+  #settings-dialog .pref-inline:has(#language-button) {
+    position: absolute; top: 8px; right: calc(56px + clamp(16px,2.8vw,28px));
+  }
+  #help-dialog .gesture-guide > div { padding-block: 0; gap: 7px; }
+  #help-dialog .gesture-guide svg { width: 48px; flex: none; }
+  #safari-steps li { padding-block: 3px; }
 }
 @media (max-width: 559px) {
   #settings-dialog .settings-extras button { font-size: .7rem; padding-inline: 6px; }

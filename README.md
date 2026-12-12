@@ -18,12 +18,16 @@ Runs start with 100 health. During playable passages health drains by 0.6 to 1.4
 
 Serve `dist/` with a static HTTP server. GitHub Pages serves the contents on `gh-pages`.
 
+On iPhone, open the [public beta](https://evsmyslov.github.io/RhythmGame/) in Safari and choose **Share → Add to Home Screen**. The public site still served v22 when this branch reached v48. The development [iPhone app](ios/README.md) requires signing.
+
+After playing a local song, choose **Choose a track → Change track**. Cancelling the picker keeps the previous selection. The launcher artwork comes from the title screen SVG. Run `node scripts/build-icons.mjs` with Playwright Chromium to regenerate the icons.
+
 ## Android
 
-The illustrated catalog and stage build, 2.0.0-slice.14, uses versionCode 33 and package `app.pulsewake.mobile`. An in-place update from a compatible beta requires the matching signing identity. CI signs each test APK with a temporary QA key for installation on a clean test device. Requires Android 10 or later. To build, install a JDK, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME`, `PULSEWAKE_KEYSTORE` (keystore containing the alias `pulsewake`) and `PULSEWAKE_STORE_PASS`, then run:
+The current development build, 2.0.0-slice.16, uses versionCode 35 and package `app.pulsewake.mobile`. An in-place update from a compatible beta requires the matching signing identity. CI signs each test APK with a temporary QA key for installation on a clean test device. Requires Android 10 or later. To build, install a JDK, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME`, `PULSEWAKE_KEYSTORE` (keystore containing the alias `pulsewake`) and `PULSEWAKE_STORE_PASS`, then run:
 
 ```sh
-bash android/build.sh Pulsewake-2.0.0-slice.14.apk
+bash android/build.sh Pulsewake-2.0.0-slice.16.apk
 ```
 
 Slice.1 shows the completed track, difficulty, personal best and replay together. Built-in tracks use their album art. The results show how many accepted notes were early, late, or displayed as 0 ms. A completed slide counts once, using its start. Players can open Diagnostics for the optional input log and frame timings.
@@ -36,7 +40,7 @@ Choose General, Speaker, Wired headphones or Bluetooth in Settings → Calibrati
 
 Enable “Measure frame and input timing” in Settings. Open **Frame intervals** on pause or under **Diagnostics** in the results to copy a report for each played third of the track. It shows the sample count, mean, P95, P99, longest interval and percentages over 12.5 and 33 ms between animation callbacks. The Input timing log on pause and results exposes up to 64 recent presses as local CSV, including DOM delivery times and the accepted chart position. For a physical Android run, follow the [device scenarios and CSV export instructions](docs/TESTING.md#pw-010-тест-core1-на-физическом-android).
 
-For signing on another machine, use `bash android/build.sh --unsigned Pulsewake-2.0.0-slice.14-unsigned.apk` and sign the aligned output with the release key.
+For signing on another machine, use `bash android/build.sh --unsigned Pulsewake-2.0.0-slice.16-unsigned.apk` and sign the aligned output with the release key.
 
 ## Scores
 

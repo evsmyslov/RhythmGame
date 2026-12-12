@@ -1,15 +1,15 @@
-const currentCache = "ritm-v47";
+const currentCache = "ritm-v48";
 const files = [
-  "./", "./index.html", "./styles.css?v=46", "./pulsewake.css?v=46", "./assets/covers/neon-pulse.webp", "./app.js?v=47", "./audio.js?v=46", "./sound.js?v=43", "./game.js?v=46", "./core/run-state.js?v=1", "./core/stream-clock.js?v=2", "./core/input-timing.js?v=1", "./core/frame-intervals.js?v=1", "./core/audio-clock.js?v=1",
+  "./", "./index.html", "./styles.css?v=48", "./pulsewake.css?v=48", "./assets/covers/neon-pulse.webp", "./app.js?v=48", "./audio.js?v=46", "./sound.js?v=43", "./game.js?v=46", "./core/run-state.js?v=1", "./core/stream-clock.js?v=2", "./core/input-timing.js?v=1", "./core/frame-intervals.js?v=1", "./core/audio-clock.js?v=1",
   "./practice.js?v=38", "./played-tracks.js?v=46", "./chart-spacing.js?v=46", "./settings.js?v=22", "./provider-import.js?v=22", "./mp3-export.js?v=38", "./mp3-worker.js?v=22", "./vendor/lamejs/lame.min.js",
   "./beat-start.js?v=46", "./assets/video-timing.json", "./assets/barlow-condensed-extrabold-italic.ttf",
   "./i18n.js?v=38", "./library.js?v=46", "./catalog.js?v=22",
   ...["glass-ferry", "copper-wire", "night-market", "red-shift", "ion-storm"].flatMap(id => ["./assets/tracks/" + id + ".mp3", "./assets/covers/" + id + ".webp"]),
-  "./stream-player.js?v=46", "./stream-level.js?v=46", "./track-links.js?v=22", "./palette.js?v=22", "./records.js?v=22", "./timing.js?v=38", "./game-field.js?v=46", "./lane-sprites.js?v=43", "./stage-effects.js?v=45", "./chart-worker.js?v=46", "./pcm-analysis.js?v=1", "./manifest.webmanifest?v=22",
+  "./stream-player.js?v=46", "./stream-level.js?v=46", "./track-links.js?v=22", "./palette.js?v=22", "./records.js?v=22", "./timing.js?v=38", "./game-field.js?v=46", "./lane-sprites.js?v=43", "./stage-effects.js?v=45", "./chart-worker.js?v=46", "./pcm-analysis.js?v=1", "./manifest.webmanifest?v=48",
   "./assets/aurora-stage.webp", "./assets/night-tide.svg", "./assets/spectral-bloom-alpha.webp", "./assets/bloom-low.webp", "./assets/neon-pulse.mp3", "./assets/night-circuit.mp3",
   "./assets/unbounded-latin.woff2", "./assets/unbounded-cyrillic.woff2",
   "./assets/manrope-latin.woff2", "./assets/manrope-cyrillic.woff2",
-  "./assets/icon-192.png?v=22", "./assets/icon-512.png?v=22", "./assets/icon-maskable.png?v=22"
+  "./assets/icon-192.png?v=48", "./assets/icon-512.png?v=48", "./assets/icon-maskable.png?v=48"
 ];
 const local = new Set(files.map(path => new URL(path, self.registration.scope).href));
 
@@ -23,6 +23,20 @@ self.addEventListener("activate", event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(
     keys.filter(key => key.startsWith("ritm-") && key !== currentCache).map(key => caches.delete(key))
   )).then(() => self.clients.claim()));
+});
+
+// Check only the current install's request keys, never player files or records.
+self.addEventListener("message", event => {
+  const reply = event.ports[0];
+  if (event.data !== "pulsewake-offline" || !reply) return;
+  event.waitUntil((async () => {
+    try {
+      if (!await caches.has(currentCache)) return reply.postMessage(false);
+      const cache = await caches.open(currentCache);
+      const keys = new Set((await cache.keys()).map(request => request.url));
+      reply.postMessage([...local].every(url => keys.has(url)));
+    } catch { reply.postMessage(false); }
+  })());
 });
 
 self.addEventListener("fetch", event => {

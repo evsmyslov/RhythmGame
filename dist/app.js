@@ -22,6 +22,7 @@ const startGeneration = item("generate-button");
 const demoButton = item("demo-button");
 const fileButton = item("file-button");
 const fileTag = item("file-tag");
+const replaceFile = item("replace-file");
 const removeFile = item("remove-file");
 const errorMessage = item("source-error");
 const home = item("home");
@@ -167,10 +168,14 @@ function setFile(selected) {
 
 item("listen-file").onclick = () => { if (file) lobbyMusic.toggleFile(file); };
 item("ready-listen").onclick = () => { if (file) lobbyMusic.toggleFile(file); };
-fileButton.addEventListener("click", () => trackFile.click());
+for (const button of [fileButton, replaceFile]) {
+  button.addEventListener("click", () => trackFile.click());
+}
 trackFile.addEventListener("change", () => {
   if (!trackFile.files.length) return;
   setError();
+  // A first pick can supply audio for a streaming link. A replacement starts a new track.
+  if (file) trackURL.value = "";
   setFile(trackFile.files[0]);
 });
 
@@ -251,7 +256,7 @@ updateStreamingSource();
 
 function setBusy(busy) {
   const controls = [startGeneration, demoButton, item("paste-button"), item("clear-url"), item("menu-back"),
-    item("download-mp3"), item("play-provider"), ...form.querySelectorAll("[data-tab]"), trackURL, fileButton, removeFile, item("timing-button"), ...difficultyControl];
+    item("download-mp3"), item("play-provider"), ...form.querySelectorAll("[data-tab]"), trackURL, trackFile, fileButton, replaceFile, removeFile, item("timing-button"), ...difficultyControl];
   controls.forEach(control => { control.disabled = busy; });
   item("generation-status").hidden = !busy;
 }
@@ -505,7 +510,20 @@ item("help-button").addEventListener("click", () => {
 });
 
 const installButton = item("install-button");
-const labelInstall = () => installButton.setAttribute("aria-label", t("Установить приложение"));
+const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+item("safari-steps").hidden = !appleMobile;
+item("install-iphone").hidden = appleMobile || /Android/.test(navigator.userAgent);
+item("install-android").hidden = appleMobile;
+if (appleMobile) installButton.querySelector("use").setAttribute("href", "#i-add-home");
+function labelInstall() {
+  if (appleMobile) {
+    installButton.querySelector("span").textContent = t("На экран Домой", "Add to Home Screen");
+    item("install-title").textContent = t("Pulsewake в Safari", "Pulsewake in Safari");
+  } else {
+    installButton.setAttribute("aria-label", t("Установить приложение"));
+  }
+}
 labelInstall();
 document.addEventListener("languagechange", labelInstall);
 const standalone = nativeApp || matchMedia("(display-mode: standalone)").matches || navigator.standalone;
@@ -532,9 +550,46 @@ installButton.addEventListener("click", async () => {
     } catch { /* The browser still supports installation through its menu. */ }
   }
   item("install-dialog").showModal();
+  item("install-dialog").scrollTop = 0;
 });
 
-if (!nativeApp && "serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+if (!nativeApp && "serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+  if (standalone) {
+    // The Home Screen app can have its own storage. Ask its controlling worker
+    // about this install only, without downloading or decoding any audio.
+    const status = item("offline-status");
+    let pending;
+    function showOffline(ready) {
+      status.dataset.ready = String(ready);
+      status.textContent = ready ? t("Встроенные треки офлайн", "Built-in tracks offline")
+        : t("Офлайн пока недоступен", "Offline not ready");
+    }
+    function checkOffline() {
+      if (!item("settings-dialog").open) return;
+      pending?.();
+      status.hidden = false;
+      const worker = navigator.serviceWorker.controller;
+      if (!worker) return showOffline(false);
+      status.textContent = t("Проверяем…", "Checking…");
+      const channel = new MessageChannel();
+      const timeout = setTimeout(() => finish(false), 2500);
+      function finish(ready) {
+        clearTimeout(timeout);
+        channel.port1.close();
+        pending = null;
+        showOffline(ready);
+      }
+      pending = () => finish(false);
+      channel.port1.onmessage = event => finish(event.data === true);
+      try { worker.postMessage("pulsewake-offline", [channel.port2]); }
+      catch { finish(false); }
+    }
+    for (const id of ["settings-button", "pause-settings"]) item(id).addEventListener("click", checkOffline);
+    document.addEventListener("languagechange", checkOffline);
+    navigator.serviceWorker.addEventListener("controllerchange", checkOffline);
+  }
+}
 
 
 const libraryBack = bindLibrary(track => {
