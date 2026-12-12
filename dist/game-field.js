@@ -1,5 +1,5 @@
-import { StageEffects } from "./stage-effects.js?v=22";
-import { buildLaneSprites, drawLaneSprite } from "./lane-sprites.js?v=22";
+import { StageEffects } from "./stage-effects.js?v=43";
+import { buildLaneSprites, drawLaneSprite } from "./lane-sprites.js?v=43";
 
 import { trackPalette } from "./palette.js?v=22";
 
@@ -352,9 +352,9 @@ export class GameField {
 
   drawRoadSurface(ctx) {
     const fill = ctx.createLinearGradient(0, this.spawn, 0, this.height);
-    fill.addColorStop(0, "#0a142644");
-    fill.addColorStop(.50, "#091422a8");
-    fill.addColorStop(1, "#07101dd6");
+    fill.addColorStop(0, "#141938d9");
+    fill.addColorStop(.50, "#111637eb");
+    fill.addColorStop(1, "#0b1026fa");
     ctx.beginPath();
     ctx.moveTo(this.x(-.5, this.spawn), this.spawn);
     ctx.lineTo(this.x(3.5, this.spawn), this.spawn);
@@ -364,11 +364,20 @@ export class GameField {
     ctx.fillStyle = fill;
     ctx.fill();
     ctx.beginPath();
+    // Lane separators are baked into the road once on resize.
+    for (const lane of [.5, 1.5, 2.5]) {
+      ctx.moveTo(this.x(lane, this.spawn), this.spawn);
+      ctx.lineTo(this.x(lane, this.height), this.height);
+    }
+    ctx.strokeStyle = "#aba2ef35";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.beginPath();
     for (const side of [-.5, 3.5]) {
       ctx.moveTo(this.x(side, this.spawn), this.spawn);
       ctx.lineTo(this.x(side, this.height), this.height);
     }
-    ctx.strokeStyle = "#e6f5ffc7";
+    ctx.strokeStyle = "#b6adffe0";
     ctx.lineWidth = clamp(this.width * .0023, 1.3, 3.2);
     ctx.stroke();
   }

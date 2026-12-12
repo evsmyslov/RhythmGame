@@ -1,11 +1,11 @@
 import { catalog } from "./catalog.js?v=22";
-import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=38";
-import { bindLibrary, loadMap } from "./library.js?v=38";
+import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=43";
+import { bindLibrary, loadMap } from "./library.js?v=43";
 import { initLanguage, t } from "./i18n.js?v=38";
 import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=29";
 import { parseTrackLink, streamingReference } from "./track-links.js?v=22";
-import { RhythmGame } from "./game.js?v=42";
-import { LobbyMusic } from "./sound.js?v=42";
+import { RhythmGame } from "./game.js?v=43";
+import { LobbyMusic } from "./sound.js?v=43";
 import { bindCalibration } from "./timing.js?v=38";
 
 import { bindSettings } from "./settings.js?v=22";
@@ -354,7 +354,7 @@ async function generate(demo, intent = "game", accepted = null) {
       try { fallback = decodeURIComponent(fallback); } catch { /* Keep the supplied filename. */ }
       const historyEntry = demo ? { kind: "demo", key: "demo", title: "Neon Pulse" }
         : { kind: "audio", key: "audio:" + track.paletteId, title: title || fallback,
-            filename: file?.name || fallback, preview, provider: reference?.provider || "" };
+            filename: file?.name || fallback, preview, provider: reference?.provider || (url ? "Аудио" : "") };
       showGame({ ...track, title: historyEntry.title, historyEntry }, Boolean(file && !demo));
     }
   } catch (error) {

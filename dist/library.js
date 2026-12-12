@@ -50,7 +50,11 @@ export function bindLibrary(play, exitGame, lobbyMusic) {
         const title = document.createElement("b");
         title.textContent = map.title;
         const detail = document.createElement("small");
-        row.append(art, title, detail);
+        const rating = document.createElement("span");
+        rating.className = "map-stars";
+        rating.setAttribute("aria-hidden", "true");
+        rating.textContent = difficulties[map.difficulty].stars;
+        row.append(art, title, detail, rating);
         row.onclick = () => chooseMap(map);
         list.append(row);
       }
@@ -58,10 +62,20 @@ export function bindLibrary(play, exitGame, lobbyMusic) {
     for (const [index, row] of Array.from(list.children).entries()) {
       const map = catalog[index];
       row.setAttribute("aria-pressed", String(map === selected));
-      row.lastElementChild.textContent = t(difficulties[map.difficulty].name) + " · " + map.bpm + " BPM";
+      row.querySelector("small").textContent = t(difficulties[map.difficulty].name) + " · " + map.bpm + " BPM";
     }
     item("previous-map").disabled = selected === catalog[0];
     item("next-map").disabled = selected === catalog.at(-1);
+    const cover = item("map-cover");
+    const path = "./assets/covers/" + selected.id + ".webp";
+    if (cover.getAttribute("src") !== path) {
+      cover.src = path;
+      if (!item("maps-pane").hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+          item("effects-mode").value !== "low") {
+        cover.animate([{ transform: "translateX(-8%) rotate(-9deg)" }, { transform: "rotate(-5deg)" }],
+          { duration: 220, easing: "cubic-bezier(.17,.9,.3,1.35)" });
+      }
+    }
     item("map-title").textContent = selected.title;
     const seconds = Math.round(selected.duration);
     item("map-info").textContent = t(difficulties[selected.difficulty].name) + " · " + selected.bpm + " BPM · " +
@@ -76,8 +90,7 @@ export function bindLibrary(play, exitGame, lobbyMusic) {
     select.value = map.id;
     renderMaps();
     const card = list.children[catalog.indexOf(map)];
-    list.scrollTo({ left: card.offsetLeft - list.offsetLeft - (list.clientWidth - card.offsetWidth) / 2,
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    card.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
   item("previous-map").onclick = () => chooseMap(catalog[catalog.indexOf(selected) - 1]);
   item("next-map").onclick = () => chooseMap(catalog[catalog.indexOf(selected) + 1]);

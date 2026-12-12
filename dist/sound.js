@@ -146,6 +146,17 @@ export class LobbyMusic {
       if (elapsed >= previewSeconds) this.stopPreview();
       else this.previewButton.style.setProperty("--preview-played", String(elapsed / previewSeconds));
     };
+    const sleeve = document.querySelector("#maps-pane .sleeve");
+    const beat = 60 / map.bpm;
+    clip.onplaying = () => {
+      if (this.preview !== clip || preferences.effects === "low") return;
+      sleeve.style.setProperty("--beat", beat + "s");
+      sleeve.toggleAttribute("data-playing", true);
+      for (const animation of sleeve.getAnimations({ subtree: true })) {
+        animation.currentTime = (clip.currentTime - start) * 1000;
+      }
+    };
+    clip.onwaiting = () => sleeve.removeAttribute("data-playing");
     clip.onended = () => this.stopPreview();
     clip.onerror = fail;
     // A system pause can mean audio focus was lost. Wait for another user action.
@@ -161,7 +172,8 @@ export class LobbyMusic {
     const clip = this.preview;
     if (!clip) return;
     this.preview = null;
-    clip.onpause = clip.onended = clip.ontimeupdate = clip.onerror = null;
+    document.querySelector("#maps-pane .sleeve").removeAttribute("data-playing");
+    clip.onplaying = clip.onwaiting = clip.onpause = clip.onended = clip.ontimeupdate = clip.onerror = null;
     clip.pause();
     clip.removeAttribute("src");
     clip.load();

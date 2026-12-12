@@ -11,8 +11,9 @@
   <link rel="manifest" href="manifest.webmanifest?v=22">
   <link rel="icon" href="assets/icon-192.png?v=22">
   <link rel="apple-touch-icon" href="assets/icon-192.png?v=22">
-  <link rel="stylesheet" href="styles.css?v=41">
-  <script type="module" src="app.js?v=42"></script>
+  <link rel="stylesheet" href="styles.css?v=43">
+  <link rel="stylesheet" href="pulsewake.css?v=43">
+  <script type="module" src="app.js?v=43"></script>
 </head>
 <body data-menu="title">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -33,6 +34,7 @@
     <symbol id="i-replay" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></symbol>
     <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
     <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" stroke-width="2.5"/></symbol>
     <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zm12 0a5 5 0 0 1 0 6m2-8a8 8 0 0 1 0 10"/></symbol>
     <symbol id="i-volume-off" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zm12 1 4 4m0-4-4 4"/></symbol>
@@ -42,7 +44,7 @@
   <header class="site-header">
     <div class="header-inner">
       <button id="title-audio" type="button" aria-pressed="false" aria-label="Музыка в меню" data-en-aria-label="Menu music"><svg aria-hidden="true"><use href="#i-volume-off"/></svg>Night Circuit</button>
-      <button class="menu-back" id="menu-back" type="button" hidden><span aria-hidden="true">‹</span><span data-en="Main menu">В меню</span></button>
+      <button class="menu-back" id="menu-back" type="button" hidden><svg aria-hidden="true"><use href="#i-prev"/></svg><span data-en="Main menu">В меню</span></button>
       <nav class="header-actions" aria-label="Управление и справка">
         <button class="quiet-button" id="settings-button" type="button" aria-label="Настройки" data-en-aria-label="Settings"><svg><use href="#i-timing"/></svg><span data-en="Settings">Настройки</span></button>
         <button class="quiet-button" id="help-button" aria-label="Как играть" type="button"><svg><use href="#i-help"/></svg><span>Как играть</span></button>
@@ -137,24 +139,59 @@
       </nav>
     </section>
     <section id="maps-pane" class="collection" hidden>
-      <div class="deck-title"><h1 data-en="Choose a track">Выбор трека</h1><div class="deck-arrows">
-        <button type="button" id="previous-map" aria-label="Предыдущая карта" data-en-aria-label="Previous map">‹</button>
-        <button type="button" id="next-map" aria-label="Следующая карта" data-en-aria-label="Next map">›</button>
-      </div></div>
-      <div id="map-list" class="album-deck"></div>
-      <div class="map-footer"><div><strong id="map-title">Glass Ferry</strong><p id="map-info"></p></div>
-        <div class="map-actions">
-          <button class="quiet-button" id="map-preview" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-volume"/></svg><span>Слушать 12 с</span></button>
-          <button class="primary-button" id="play-map" type="button"><svg><use href="#i-play"/></svg><span data-en="Start">Начать</span></button>
+      <div class="deck-title">
+        <h1 data-en="Choose a track">Выбор трека</h1>
+        <div class="deck-arrows">
+          <button type="button" id="previous-map" aria-label="Предыдущая карта" data-en-aria-label="Previous map"><svg><use href="#i-prev"/></svg></button>
+          <button type="button" id="next-map" aria-label="Следующая карта" data-en-aria-label="Next map"><svg><use href="#i-prev"/></svg></button>
         </div>
+      </div>
+      <div id="map-list" class="album-deck"></div>
+      <div class="sleeve-player">
+        <div class="sleeve" aria-hidden="true">
+          <div class="turntable">
+            <div class="grooves"></div>
+            <svg viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="47" fill="var(--punch)" stroke="none"/>
+              <g fill="currentColor" stroke="none">
+                <ellipse cx="36" cy="38" rx="4" ry="10"/><ellipse cx="64" cy="38" rx="4" ry="10"/>
+                <path d="M27 59Q50 66 74 54C68 87 36 88 27 59"/>
+                <path d="M33 63Q49 68 68 60L65 66Q50 73 36 68Z" fill="var(--paper)"/>
+              </g>
+            </svg>
+          </div>
+          <img id="map-cover" width="510" height="510" alt="">
+          <svg class="sleeve-stars" viewBox="0 0 300 200">
+            <path d="M30 8Q32 28 50 29Q32 30 30 50Q28 31 10 29Q28 28 30 8" fill="var(--paper)"/>
+            <path d="M269 141Q271 163 290 165Q271 166 269 188Q267 166 249 165Q267 163 269 141" fill="var(--signal)"/>
+            <path d="M258 23l6-12m5 20 15-11m-8 20 11-2" stroke="var(--accent)" stroke-width="5" fill="none"/>
+          </svg>
+        </div>
+        <div class="map-caption" aria-live="polite">
+          <strong id="map-title">Glass Ferry</strong>
+          <p id="map-info"></p>
+        </div>
+      </div>
+      <div class="map-actions">
+        <button class="quiet-button" id="map-preview" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-volume"/></svg><span>Слушать 12 с</span></button>
+        <button class="primary-button" id="play-map" type="button"><svg><use href="#i-play"/></svg><span data-en="Start">Начать</span></button>
       </div>
       <p id="preview-error" class="field-error" role="status" hidden data-en="Could not play the preview. Try again.">Не удалось воспроизвести фрагмент. Попробуй ещё раз.</p>
       <p id="map-error" class="field-error" role="status" hidden></p>
     </section>
     <section id="played-pane" class="score-panel history-panel" hidden>
-      <div class="board-heading"><h2 data-en="Your library">Библиотека игрока</h2>
+      <div class="board-heading"><h2 data-en="Your library">Библиотека</h2>
         <button type="button" class="text-button" data-tab="custom" data-en="Add a track">Добавить трек</button></div>
-      <label id="played-search" hidden><span data-en="Find a track">Найти трек</span><input id="played-query" type="search" autocomplete="off" aria-controls="played-list"></label>
+      <div id="played-search" hidden>
+        <label><span data-en="Find a track">Найти трек</span><input id="played-query" type="search" autocomplete="off" aria-controls="played-list"></label>
+        <label><span data-en="Source">Источник</span><select id="played-source" aria-controls="played-list">
+          <option value="" data-en="All sources">Все источники</option>
+          <option value="built-in" data-en="Built-in">Встроенные</option>
+          <option value="file" data-en="Files">Файлы</option>
+          <option value="link" data-en="Links">Ссылки</option>
+        </select></label>
+      </div>
+      <img id="played-empty" src="./assets/covers/neon-pulse.webp" width="160" height="160" alt="" hidden>
       <p id="played-no-match" role="status" data-en="No matching tracks" hidden>Треки не найдены</p>
       <p id="played-status" role="status"></p><ul id="played-list"></ul>
     </section>
@@ -173,18 +210,19 @@
     <form class="card setup" id="setup" novalidate hidden>
       <div class="section-heading import-heading"><h2>Своя песня</h2><button class="text-button" type="button" data-tab="history" data-en="Library">Библиотека</button><button id="demo-button" type="button" class="text-button" data-en="Play demo">Демо</button></div>
 
-      <label class="field-label" for="track-url">Ссылка на трек</label>
       <div class="track-controls">
+        <div class="source-row">
+          <img class="file-art" src="./assets/covers/neon-pulse.webp" alt="" width="100" height="100">
+          <input type="file" id="track-file" accept="audio/*,video/mp4,video/quicktime,video/webm,.mp3,.m4a,.wav,.ogg,.opus,.flac,.aac,.mp4,.m4v,.mov,.webm" hidden>
+          <button class="file-button" id="file-button" type="button" aria-label="Выбрать аудио или видео"><svg><use href="#i-upload"/></svg><span>Выбрать <span class="file-type-caption">аудио или видео</span><span class="native-file-caption">файл</span></span></button>
+          <div id="file-tag" class="file-tag" hidden><button id="listen-file" class="listen-file" type="button" aria-pressed="false" aria-label="Слушать файл" data-en-aria-label="Listen to file"><svg aria-hidden="true"><use href="#i-play"/></svg></button><span id="file-name"></span><button class="icon-button" id="remove-file" type="button" aria-label="Убрать файл"><svg><use href="#i-close"/></svg></button></div>
+        </div>
+        <label class="field-label" for="track-url">Ссылка на трек</label>
         <div class="url-field">
           <svg class="field-icon"><use href="#i-link"/></svg>
           <input id="track-url" type="url" placeholder="YouTube, Spotify, SoundCloud или аудио" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="source-error streaming-hint">
           <button class="clear-url icon-button" id="clear-url" type="button" aria-label="Очистить ссылку" data-en-aria-label="Clear link" hidden><svg><use href="#i-close"/></svg></button>
           <button class="paste-button" id="paste-button" type="button" aria-label="Вставить ссылку" title="Вставить ссылку"><svg><use href="#i-clip"/></svg><span>Вставить</span></button>
-        </div>
-        <div class="source-row">
-          <input type="file" id="track-file" accept="audio/*,video/mp4,video/quicktime,video/webm,.mp3,.m4a,.wav,.ogg,.opus,.flac,.aac,.mp4,.m4v,.mov,.webm" hidden>
-          <button class="file-button" id="file-button" type="button" aria-label="Выбрать аудио или видео"><svg><use href="#i-upload"/></svg><span>Выбрать <span class="file-type-caption">аудио или видео</span><span class="native-file-caption">файл</span></span></button>
-          <div id="file-tag" class="file-tag" hidden><button id="listen-file" class="listen-file" type="button" aria-pressed="false" aria-label="Слушать файл" data-en-aria-label="Listen to file"><svg aria-hidden="true"><use href="#i-play"/></svg></button><span id="file-name"></span><button class="icon-button" id="remove-file" type="button" aria-label="Убрать файл"><svg><use href="#i-close"/></svg></button></div>
         </div>
       </div>
       <div class="streaming-source" id="streaming-source" hidden>
@@ -242,7 +280,10 @@
           <div><span>Точность</span><strong id="accuracy">—</strong></div>
         </div>
         <div class="health-hud" id="health-meter" role="meter" aria-label="Здоровье" data-en-aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-          <span class="health-orb" aria-hidden="true"></span>
+          <svg class="health-orb" aria-hidden="true" viewBox="0 0 36 32">
+            <path d="M18 30C13 25 1 17 1 10A9 9 0 0 1 18 6A9 9 0 0 1 35 10C35 17 23 25 18 30Z" fill="currentColor"/>
+            <path d="M7 10Q7 7 10 7" stroke="#fff" stroke-width="3"/>
+          </svg>
           <span class="health-name" aria-hidden="true">HP</span>
           <span class="health-rail"><span id="health-fill"></span></span>
         </div>

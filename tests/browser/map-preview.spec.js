@@ -34,6 +34,10 @@ test("all five previews play cached MP3s offline at track volume", async ({ page
   await context.setOffline(true);
   await page.reload();
   await page.locator(maps).click();
+  const sleeve = page.locator("#maps-pane .sleeve");
+  const cards = page.locator("#map-list button");
+  await expect(cards).toHaveCount(5);
+  await expect(cards.last()).toBeInViewport({ ratio: 1 });
   const tracks = await page.evaluate(async () => {
     const { catalog } = await import("./catalog.js?v=22");
     return catalog.map(map => ({ url: new URL(map.url, location.href).href, start: map.notes[0].time }));
@@ -58,6 +62,8 @@ test("all five previews play cached MP3s offline at track volume", async ({ page
       const clip = window.clips.at(-1);
       return [clip.currentSrc, clip.volume, document.querySelector("#lobby-music").paused];
     })).toEqual([track.url, .37, true]);
+    await expect(sleeve).toHaveAttribute("data-playing", "");
+    await expect(page.locator("#map-cover")).toHaveAttribute("src", await cards.nth(i).locator("img").getAttribute("src"));
     if (i === 2) {
       await expect(page.locator(preview)).toBeInViewport({ ratio: 1 });
       await expect(page.locator("#play-map")).toBeInViewport({ ratio: 1 });
@@ -67,6 +73,7 @@ test("all five previews play cached MP3s offline at track volume", async ({ page
   }
   // Let the final clip reach its natural limit in media time.
   await expect(page.locator(preview)).toHaveAttribute("aria-pressed", "false", { timeout: 17000 });
+  await expect(sleeve).not.toHaveAttribute("data-playing", "");
   const stop = await page.evaluate(() => window.clips.at(-1).stoppedAt);
   expect(stop - tracks.at(-1).start).toBeGreaterThanOrEqual(11.95);
   expect(stop - tracks.at(-1).start).toBeLessThan(13);

@@ -8,8 +8,8 @@ import { StreamLevel, tempoChart } from "./stream-level.js?v=38";
 import { catalog } from "./catalog.js?v=22";
 import { difficulties } from "./audio.js?v=29";
 import { gesturePractice } from "./practice.js?v=38";
-import { GameField, laneAt } from "./game-field.js?v=38";
-import { HitSounds } from "./sound.js?v=42";
+import { GameField, laneAt } from "./game-field.js?v=43";
+import { HitSounds } from "./sound.js?v=43";
 import { audibleTime, timingOffset } from "./timing.js?v=38";
 import { finishRecord, readBest } from "./records.js?v=22";
 const releaseLead = .055;
@@ -41,11 +41,10 @@ function showChartIntro(track, level) {
   const entry = track.historyEntry;
   const map = catalog.find(song => song.id === (track.id || entry?.map));
   const cover = item("ready-cover");
-  cover.hidden = !map;
-  if (map) cover.src = "./assets/covers/" + map.id + ".webp";
-  else cover.removeAttribute("src");
+  cover.hidden = false;
+  cover.src = "./assets/covers/" + (map?.id || "neon-pulse") + ".webp";
 
-  let source = entry?.provider || t("Аудиофайл", "Audio file");
+  let source = entry?.provider ? t(entry.provider) : t("Аудиофайл", "Audio file");
   if (map) source = track.id ? t("Авторская карта", "Original chart") : t("Автокарта", "Generated chart");
   else if (entry?.kind === "demo") source = t("Демо", "Demo");
   if (entry?.preview) source += t(" · Фрагмент", " · Preview");
@@ -1019,8 +1018,8 @@ export class RhythmGame {
     item("result-level").textContent = this.track.practiceSource ? t("Без рекорда", "Unranked") : this.settings.stars + " · " + t(this.settings.name);
     const map = catalog.find(entry => entry.id === (this.track.id || this.track.historyEntry?.map));
     const art = item("result-art");
-    art.hidden = failed || !map;
-    if (!art.hidden) art.src = "./assets/covers/" + map.id + ".webp";
+    art.hidden = failed;
+    if (!art.hidden) art.src = "./assets/covers/" + (map?.id || "neon-pulse") + ".webp";
     const details = item("result-diagnostics");
     details.open = false;
     details.hidden = item("result-frames-input").hidden && item("result-frames").hidden;

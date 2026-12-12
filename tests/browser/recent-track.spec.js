@@ -53,3 +53,32 @@ test("find an old map, replay it from the title and remove it without losing the
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("ritm-best-v1:copper-wire-v2:2")))).toEqual({ score: 5678 });
   expect(await page.pageErrors()).toEqual([]);
 });
+
+test("source and text filters intersect without changing the chosen level", async ({ page }) => {
+  await page.goto("./");
+  await page.evaluate(() => {
+    localStorage.setItem("ritm-best-v1:glass-ferry-v2:1", '{"score":100}');
+    localStorage.setItem("ritm-best-v1:v2|https://example.org/ferry.mp3|120|0|1:2", '{"score":200}');
+  });
+  await page.locator('#title-pane [data-tab="history"]').click();
+  const rows = page.locator("#played-list li:visible");
+  await expect(rows).toHaveCount(2);
+  const source = page.locator("#played-source");
+  const search = page.locator("#played-query");
+  await source.selectOption("built-in");
+  await expect(rows).toHaveCount(1);
+  await rows.locator("select").selectOption("4");
+  await search.fill("glass");
+  await source.selectOption("link");
+  await expect(page.locator("#played-no-match")).toBeVisible();
+  await search.fill("FERRY");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("ferry.mp3");
+  await source.selectOption("");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.filter({ hasText: "Glass Ferry" }).locator("select")).toHaveValue("4");
+  await page.locator("#menu-back").click();
+  await page.locator('#title-pane [data-tab="history"]').click();
+  await expect(source).toHaveValue("");
+  await expect(search).toHaveValue("");
+});

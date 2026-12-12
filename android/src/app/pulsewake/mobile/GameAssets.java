@@ -61,6 +61,7 @@ final class GameAssets {
     private static String mimeType(String path) {
         String extension = path.substring(path.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
         switch (extension) {
+            case "svg": return "image/svg+xml";
             case "js": return "text/javascript";
             case "html": return "text/html";
             case "css": return "text/css";

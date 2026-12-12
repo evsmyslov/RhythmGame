@@ -88,6 +88,7 @@ export function bindPlayedTracks(openTrack) {
   const recent = item("recent-track");
   const recentPlay = item("recent-play");
   const search = item("played-query");
+  const sourceFilter = item("played-source");
   let lastTrack = null;
   let generation = 0;
   let opening = null;
@@ -97,7 +98,7 @@ export function bindPlayedTracks(openTrack) {
     if (entry.kind === "map") return t("Карта", "Built-in");
     if (entry.kind === "demo") return t("Демо", "Demo");
     if (entry.reference) return t(entry.reference.provider);
-    return entry.provider || t("На устройстве", "On device");
+    return entry.provider ? t(entry.provider) : t("На устройстве", "On device");
   }
 
   async function openEntry(entry, button, message, select) {
@@ -122,11 +123,13 @@ export function bindPlayedTracks(openTrack) {
     const query = search.value.trim().toLocaleLowerCase();
     let matched = false;
     for (const row of list.children) {
-      row.hidden = !row.dataset.search.includes(query);
+      row.hidden = (sourceFilter.value && row.dataset.source !== sourceFilter.value)
+        || !row.dataset.search.includes(query);
       if (!row.hidden) matched = true;
     }
-    item("played-no-match").hidden = !query || matched;
+    item("played-no-match").hidden = (!query && !sourceFilter.value) || matched;
   }
+  sourceFilter.onchange = filterLibrary;
   search.oninput = filterLibrary;
   recentPlay.onclick = () => { if (lastTrack) openEntry(lastTrack, recentPlay, item("recent-status")); };
 
@@ -177,7 +180,14 @@ export function bindPlayedTracks(openTrack) {
         const detail = document.createElement("small");
         detail.textContent = [sourceLabel(entry), entry.preview ? t("Фрагмент", "Preview") : "",
           entry.bpm ? entry.bpm + " BPM" : ""].filter(Boolean).join(" · ");
-        play.append(name, detail);
+        const map = entry.kind === "map" && catalog.find(track => track.id === entry.map);
+        const cover = document.createElement("img");
+        cover.alt = "";
+        cover.loading = "lazy";
+        cover.src = "./assets/covers/" + (map ? map.id : "neon-pulse") + ".webp";
+        play.append(cover, name, detail);
+        row.dataset.source = entry.kind === "map" || entry.kind === "demo" ? "built-in"
+          : entry.kind === "audio" && !entry.provider ? "file" : "link";
         const level = document.createElement("label");
         level.className = "history-level";
         const caption = document.createElement("span");
@@ -209,7 +219,8 @@ export function bindPlayedTracks(openTrack) {
       }
       list.replaceChildren(content);
       item("played-search").hidden = entries.length < 2;
-      if (entries.length < 2) search.value = "";
+      item("played-empty").hidden = entries.length !== 0 || saveFailed;
+      if (entries.length < 2) search.value = sourceFilter.value = "";
       filterLibrary();
       status.textContent = saveFailed ? t("Не удалось сохранить последний трек. Проверь свободное место.", "Could not save the last track. Check your free storage.")
         : entries.length ? "" : t("Здесь появятся треки, в которые ты сыграешь.", "Tracks you play will appear here.");
@@ -224,7 +235,7 @@ export function bindPlayedTracks(openTrack) {
     opening?.abort();
     item("recent-status").textContent = "";
     if (document.body.dataset.menu !== "title") showRecent(null);
-    search.value = "";
+    search.value = sourceFilter.value = "";
     refresh();
   });
   document.addEventListener("languagechange", () => { list.replaceChildren(); refresh(); });

@@ -33,12 +33,6 @@ function ellipse(ctx, x, y, rx, ry, fill, stroke, width = 1) {
   }
 }
 
-function tint(ctx, top, bottom, stops) {
-  const gradient = ctx.createLinearGradient(0, top, 0, bottom);
-  for (const [offset, color] of stops) gradient.addColorStop(offset, color);
-  return gradient;
-}
-
 function glow(ctx, color, radius, inner) {
   const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
   gradient.addColorStop(0, inner);
@@ -55,24 +49,25 @@ function drawNote(ctx, color) {
   glow(ctx, color, 52, color + "a8");
   ctx.restore();
 
-  const rim = tint(ctx, -17, 20, [[0, "#f2ffff"], [.46, color], [1, "#162b4e"]]);
-  const face = tint(ctx, -15, 15, [[0, "#ffffff"], [.30, "#ecfffa"], [.65, color], [1, color + "9e"]]);
-  ellipse(ctx, 0, 3.5, 33, 18, "#08192b", color + "d3", 1.45);
-  ellipse(ctx, 0, -.25, 32, 18, rim, "#eafffd", 1.35);
-  ellipse(ctx, 0, -2.8, 25.75, 13.3, face, color, 1.4);
-  ellipse(ctx, -5, -8.1, 12, 2.1, "#ffffffbd");
+  // A record, its pressed label and the spindle. Keep the old contact radii.
+  ellipse(ctx, 0, 3.5, 33, 18, "#173356", color, 1.8);
+  ellipse(ctx, 0, -1, 32, 17.5, color, "#f0fffb", 2);
+  ellipse(ctx, 0, -1, 24, 12, null, "#177c89", 1.4);
+  ellipse(ctx, 0, -1, 16, 8, "#172143");
+  ellipse(ctx, 0, -1, 5, 2.8, "#fdfff0");
 }
 
 function drawTarget(ctx, color, lit) {
-  ellipse(ctx, 0, 2, 33, 17, lit ? color + "ae" : "#15202e48");
-  ellipse(ctx, 0, 0, 33, 17, null, lit ? "#f2ffff" : "#eff8ffc2", lit ? 2.8 : 2);
-  ellipse(ctx, 0, 0, 26, 12.8, null, lit ? color : "#d2e8ff8a", 1.5);
+  ellipse(ctx, 0, 2, 33, 17, lit ? color + "ae" : "#171d42");
+  ellipse(ctx, 0, 0, 33, 17, null, lit ? "#f2ffff" : "#c6c5ff", lit ? 2.8 : 2);
+  ellipse(ctx, 0, 0, 26, 12.8, null, lit ? color : "#857bc9", 1.35);
+  ellipse(ctx, 0, 0, 4, 2.2, lit ? "#fff" : "#938dd3");
 }
 
 function drawSlideCap(ctx, color, tail) {
-  const surface = tint(ctx, -17, 18, [[0, "#fffbe4"], [.34, "#fff9d8"], [.72, color], [1, color + "e5"]]);
-  ellipse(ctx, 0, 1, 32, 16, surface, color, 2.4);
-  ellipse(ctx, -2, -5, tail ? 10 : 17, 4.8, "#ffffedb8");
+  ellipse(ctx, 0, 2, 32, 16, "#2c2349", color, 2);
+  ellipse(ctx, 0, -1, 31, 15, color, "#fff7df", 2);
+  ellipse(ctx, 0, -1, tail ? 8 : 16, 5, tail ? color : "#fff7df", "#352453", 2.5);
 }
 
 function drawSpark(ctx, color) {
@@ -87,7 +82,14 @@ function drawSpark(ctx, color) {
   ctx.fillStyle = burst;
   ctx.fillRect(-77, -77, 154, 154);
   ctx.restore();
-  ellipse(ctx, 0, -1, 21, 9.5, "#ffffffc9");
+  ctx.fillStyle = "#ffffffed";
+  ctx.beginPath();
+  ctx.moveTo(0, -38);
+  ctx.quadraticCurveTo(4, -4, 44, 0);
+  ctx.quadraticCurveTo(4, 4, 0, 31);
+  ctx.quadraticCurveTo(-4, 4, -44, 0);
+  ctx.quadraticCurveTo(-4, -4, 0, -38);
+  ctx.fill();
 }
 
 function drawCelebrationSparks(ctx, color) {
@@ -109,10 +111,10 @@ function drawCelebrationSparks(ctx, color) {
 }
 
 export function buildLaneSprites(colors) {
-  const note = texture(108, 66, ctx => drawNote(ctx, "#59dcff"), 2);
-  const flash = texture(156, 118, ctx => drawSpark(ctx, "#32dcff"));
+  const note = texture(108, 66, ctx => drawNote(ctx, "#64edda"), 2);
+  const flash = texture(156, 118, ctx => drawSpark(ctx, "#60dfd8"));
   return colors.map((color, lane) => {
-    const slideColor = lane % 2 ? "#ff6bb4" : "#ffc331";
+    const slideColor = lane % 2 ? "#ff83b2" : "#ffbf5a";
     return {
       note, slideColor, flash,
       slide: texture(72, 44, ctx => drawSlideCap(ctx, slideColor, false), 2.5),

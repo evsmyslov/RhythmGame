@@ -1,4 +1,4 @@
-import { texture } from "./lane-sprites.js?v=22";
+import { texture } from "./lane-sprites.js?v=43";
 
 const tau = Math.PI * 2;
 const unit = value => Math.max(0, Math.min(1, value));
