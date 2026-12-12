@@ -42,9 +42,9 @@ for (const map of catalog) {
         peak = Math.max(peak, window.attempt.pointers.size);
       }
       driver.advance((track.duration + .1) * 1000);
-      return { id: track.id, peak, ...driver.state() };
+      return { id: track.id, peak, extraTaps: window.attempt.run.extraTaps, ...driver.state() };
     });
-    expect(report).toMatchObject({ id: map.id, phase: "finished", perfect: map.notes.length,
+    expect(report).toMatchObject({ id: map.id, phase: "finished", extraTaps: 0, perfect: map.notes.length,
       misses: 0, good: 0, accuracy: 1 });
     expect(report.peak).toBeGreaterThanOrEqual(measureFingerDemand(map.notes, { id: map.id }).peak);
     expect(report.peak).toBeLessThanOrEqual(2);
@@ -57,33 +57,40 @@ test.describe("dense touch charts", () => {
   test.use({ hasTouch: true, locale: "ru-RU", viewport: { width: 812, height: 375 } });
 
   for (const width of [568, 812, 1280]) {
-    test("centred timing above Ion Storm and independent combo at " + width, async ({ page }) => {
+    test("centred timing and combo stay above Ion Storm throughout the pulse at " + width, async ({ page }) => {
       await page.setViewportSize({ width, height: Math.round(width * .48) });
       await openAttempt(page, { mapTitle: "Ion Storm" });
       await page.evaluate(() => document.fonts.ready);
-      const margins = await page.evaluate(() => {
+      const frames = await page.evaluate(() => {
         const game = window.attempt;
-        game.run.combo = 100;
-        game.updateCombo();
-        game.feedback("Идеально", "#ffa9dc", "Рано · 35 мс");
-        for (const animation of document.getAnimations()) {
-          animation.pause();
-          animation.currentTime = 0;
-        }
-        const bounds = id => document.getElementById(id).getBoundingClientRect();
         const stage = game.field.canvas.getBoundingClientRect();
-        const combo = bounds("combo");
-        const label = bounds("judgement");
-        const detail = bounds("judgement-detail");
         const middle = (stage.right + stage.left) / 2;
-        return {
-          offset: Math.max(...[label, detail].map(r => Math.abs(middle - (r.left + r.right) / 2))),
-          gap: Math.min(detail.top - label.bottom, stage.top + game.field.spawn - detail.bottom,
-            combo.left - stage.left - game.field.x(3.5, combo.bottom - stage.top), stage.right - combo.right)
-        };
+        const bounds = id => document.getElementById(id).getBoundingClientRect();
+        const samples = [];
+        for (const count of [1, 100, 1000]) {
+          game.run.combo = count;
+          game.updateCombo();
+          game.feedback("Идеально", "#ffa9dc", "Рано · 35 мс");
+          for (const fraction of [0, .1, .2, .42, .64, 1]) {
+            for (const animation of [game.comboAnimation, game.feedbackAnimation]) {
+              if (!animation) continue;
+              animation.pause();
+              animation.currentTime = fraction * animation.effect.getTiming().duration;
+            }
+            const label = bounds("judgement");
+            const detail = bounds("judgement-detail");
+            const combo = bounds("combo");
+            samples.push({
+              offset: Math.max(...[label, detail, combo].map(r => Math.abs(middle - (r.left + r.right) / 2))),
+              gap: Math.min(detail.top - label.bottom, combo.top - detail.bottom,
+                stage.top + game.field.spawn - combo.bottom)
+            });
+          }
+        }
+        return samples;
       });
-      expect(margins.offset).toBeLessThan(1);
-      expect(margins.gap).toBeGreaterThanOrEqual(-.1);
+      expect(Math.max(...frames.map(f => f.offset))).toBeLessThan(1);
+      expect(Math.min(...frames.map(f => f.gap))).toBeGreaterThanOrEqual(-.1);
     });
   }
 });

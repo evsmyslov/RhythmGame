@@ -38,6 +38,7 @@ export class GameField {
   constructor(canvas, stage) {
     this.canvas = canvas;
     this.stage = stage;
+    this.feedback = stage.parentElement.querySelector(".hit-feedback");
     this.ctx = canvas.getContext("2d");
     this.road = document.createElement("canvas");
     this.road.setAttribute("aria-hidden", "true");
@@ -161,7 +162,10 @@ export class GameField {
     this.farWidth = width * .105;
     this.floorWidth = width * .998;
     this.strike = height - Math.max(59 + bottom, height * .185);
-    this.spawn = Math.max(49 + hud, height * .13);
+    // The readout changes the visible entry point only. Keep the original
+    // perspective for receptor positions, lane widths and touch coordinates.
+    this.horizon = Math.max(49 + hud, height * .13);
+    this.spawn = Math.max(this.horizon, hud + this.feedback.offsetHeight);
     this.travel = Math.max(1, this.strike - this.spawn);
     this.hitWidth = this.spanAt(this.strike);
     this.hitLaneWidth = this.hitWidth / 4;
@@ -229,7 +233,7 @@ export class GameField {
   }
 
   spanAt(y) {
-    const depth = clamp((y - this.spawn) / Math.max(1, this.height - this.spawn), 0, 1);
+    const depth = clamp((y - this.horizon) / Math.max(1, this.height - this.horizon), 0, 1);
     return this.farWidth + (this.floorWidth - this.farWidth) * depth;
   }
 

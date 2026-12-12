@@ -46,3 +46,39 @@ test("passive drain covers holds and playable passages across missed frames", ()
     assert.ok(Math.abs(coarse.health - frequent.health) < 1e-9);
   }
 });
+
+test("empty taps share a half-second chain without changing head or score statistics", () => {
+  const run = new RunState([{ time: 1 }, { time: 2 }], 1);
+  assert.equal(run.emptyTap(.99), false);
+  assert.equal(run.emptyTap(1), false);
+  run.hit(true, false);
+  assert.equal(run.emptyTap(1.5), true);
+  assert.equal(run.health, 94);
+  assert.equal(run.emptyTap(1.5), true);
+  assert.equal(run.extraTaps, 2);
+  run.hit(false, false);
+  assert.equal(run.health, 91);
+  assert.deepEqual([run.combo, run.scoringCombo, run.maxCombo, run.score, run.misses, run.accuracy],
+    [2, 2, 2, 1662, 0, .825]);
+  assert.equal(run.emptyTap(2.001), false);
+});
+
+test("extra taps stop at zero, expire across breaks and never advance passive drain", () => {
+  const notes = [{ time: 1 }, { time: 3.2 }, { time: 4 }];
+  const run = new RunState(notes, 3);
+  assert.equal(run.emptyTap(1), false);
+  assert.equal(run.emptyTap(1.501), false);
+  assert.equal(run.emptyTap(2.45), false);
+  assert.equal(run.emptyTap(2.6), false); // rest between passages
+  assert.equal(run.emptyTap(2.75), false);
+  run.clearEmptyTaps();
+  assert.equal(run.emptyTap(2.8), false);
+  assert.equal(run.emptyTap(2.81), true);
+  run.drainHealth(3.2);
+  assert.equal(run.health, 92); // 6 HP plus 2 active seconds at difficulty 3
+  for (let i = 0; i < 40; i++) run.emptyTap(3.3);
+  assert.equal(run.health, 0);
+  assert.equal(run.extraTaps, 17);
+  assert.equal(run.misses, 0);
+  assert.equal(run.accuracy, null);
+});

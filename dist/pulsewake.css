@@ -298,16 +298,13 @@ body[data-menu] .listen-file[aria-pressed="true"] { background: var(--signal); }
   #game .ready-actions .primary-button { font-size: .8rem; padding-inline: 8px; }
 }
 
-/* Keep the hit readout on the centre line, above the note spawn.
-   The combo can grow independently to the right of the highway. */
+/* Reserve the same space even when the judgement fades or the streak resets. */
 #game .stage, #game .game-layout { container-type: size; }
 #game .hit-feedback {
-  left: auto; right: 5%; width: 27%; top: max(calc(76px + var(--safe-top)), 23%);
+  inset: var(--safe-top) 0 auto; z-index: 4; height: clamp(68px, 21cqh, 118px);
+  padding-top: 4px; align-content: start; gap: 3px;
 }
-#game .judgement-message {
-  position: absolute; z-index: 4; inset: calc(6px + var(--safe-top)) 0 auto;
-  margin: 0 auto; width: max-content; text-align: center; font-weight: 800; pointer-events: none;
-}
+#game .judgement-message { width: max-content; }
 #game .judgement { font-size: clamp(.71rem, min(2cqw, 4.4cqh), 1.15rem); line-height: 1.15; }
 #game .judgement-detail {
   position: static; transform: none; font-size: clamp(.69rem, 1.55cqw, .85rem); line-height: 1.2;
@@ -323,7 +320,7 @@ body[data-menu] .listen-file[aria-pressed="true"] { background: var(--signal); }
   #game .game-toolbar .scorebar span { font-size: .58rem; }
   #game .judgement { font-size: min(2cqw, .86rem); }
 }
-#game #combo { font-size: clamp(1.4rem, min(3.7cqw, 7.6cqh), 4rem); }
+#game #combo { font-size: clamp(1rem, min(3cqw, 5cqh), 2.35rem); }
 
 #stream-wait {
   position: absolute; z-index: 1; left: 50%; top: 38%; transform: translateX(-50%);

@@ -1,14 +1,14 @@
 import { FrameIntervals } from "./core/frame-intervals.js?v=1";
 import { InputTimingLog } from "./core/input-timing.js?v=1";
 import { StreamClock } from "./core/stream-clock.js?v=2";
-import { RunState } from "./core/run-state.js?v=1";
+import { RunState, extraTapCost } from "./core/run-state.js?v=2";
 import { preferences } from "./settings.js?v=22";
 import { formatNumber, t } from "./i18n.js?v=38";
 import { StreamLevel, tempoChart } from "./stream-level.js?v=46";
 import { catalog } from "./catalog.js?v=22";
 import { difficulties, maxDuration } from "./audio.js?v=46";
 import { gesturePractice } from "./practice.js?v=38";
-import { GameField, laneAt } from "./game-field.js?v=46";
+import { GameField, laneAt } from "./game-field.js?v=49";
 import { HitSounds } from "./sound.js?v=43";
 import { audibleTime, timingOffset } from "./timing.js?v=38";
 import { finishRecord, readBest } from "./records.js?v=22";
@@ -23,10 +23,10 @@ const percent = value => Math.round(value * 100) + "%";
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const item = id => document.getElementById(id);
 const comboTiers = [null,
-  { scale: .15, shake: 0, color: "#c8ffed", duration: 270 },
-  { scale: .25, shake: 2, color: "#b7f9ff", duration: 370 },
-  { scale: .37, shake: 4, color: "#ffde9e", duration: 520 },
-  { scale: .50, shake: 6, color: "#ffdcff", duration: 720 }
+  { scale: .15, color: "#c8ffed", duration: 270 },
+  { scale: .25, color: "#b7f9ff", duration: 370 },
+  { scale: .37, color: "#ffde9e", duration: 520 },
+  { scale: .50, color: "#ffdcff", duration: 720 }
 ];
 
 function comboTier(combo) {
@@ -282,6 +282,7 @@ export class RhythmGame {
     this.notes = this.track.notes.map(note => ({ ...note, judged: false }));
     this.missCursor = 0;
     this.recentMisses = [-Infinity, -Infinity, -Infinity, -Infinity];
+    this.lateTapUsed = [false, false, false, false];
     this.displayProgress = -1;
     this.run = new RunState(this.notes, this.track.difficulty);
     this.earlyHits = 0;
@@ -538,7 +539,9 @@ export class RhythmGame {
     if (this.phase !== "playing") return null;
     if (!this.stream) return this.playedTime() - this.timingOffset;
     const clock = this.readStreamClock();
-    return clock.action === "play" ? clock.time - this.timingOffset : null;
+    if (clock.action === "play") return clock.time - this.timingOffset;
+    this.run?.clearEmptyTaps();
+    return null;
   }
 
   playedTime() {
@@ -576,7 +579,9 @@ export class RhythmGame {
       this.slide.holding = false;
       this.slide.resumeUntil = this.offset - this.timingOffset + .28;
       this.slide.offPathSince = null;
+      this.slide.supportLanes = 0;
     }
+    this.run.clearEmptyTaps();
     this.clearInputs(true);
     this.field.reset();
     this.stopAudio();
@@ -598,6 +603,7 @@ export class RhythmGame {
       if (clock.action === "wait") {
         // Do not label brief provider state changes as a visible interruption.
         const now = performance.now();
+        if (this.waitSince === null) this.run.clearEmptyTaps();
         this.waitSince ??= now;
         if (this.streamWait.hidden && now - this.waitSince >= 250) this.streamWait.hidden = false;
         this.lastSample = null;
@@ -660,6 +666,7 @@ export class RhythmGame {
       });
     }
     if (time === null) return;
+    const previousSlide = this.slide;
     this.updateSlide(time);
     this.markMisses(time);
     if (this.phase !== "playing") return;
@@ -683,8 +690,20 @@ export class RhythmGame {
     }
     if (!closest || Math.abs(delta) > hitWindow) {
       this.hitSounds.play();
-      if (this.slide) return;
+      // A key-down may have just completed the tail or resolved a broken slide.
+      if (previousSlide && !this.slide) return;
+      if (this.slide && this.slideContact(lane)) return;
       const late = time - this.recentMisses[lane];
+      // A late delivery can follow an automatic miss. Charge that note once.
+      if (late >= 0 && late < feedbackWindow && !this.lateTapUsed[lane]) {
+        this.lateTapUsed[lane] = true;
+      } else if (!this.track.practiceSource && this.run.emptyTap(time)) {
+        if (!this.checkHealth(time)) {
+          this.feedback(t("Лишний удар", "Extra tap"), "#ff859c", "−" + extraTapCost + " HP");
+        }
+        return;
+      }
+      if (this.slide) return;
       if (late < Math.abs(delta)) delta = late;
       if (closest || late < feedbackWindow) {
         this.feedback(delta < 0 ? "Рано" : "Поздно", "#ffceb9", this.timingText(hitOffsetMs(delta), false));
@@ -701,7 +720,7 @@ export class RhythmGame {
       }
       this.hitSounds.play(true);
       this.slide = {
-        note: closest, perfect, delta, checkpoint: 1, time, holding: true,
+        note: closest, perfect, delta, checkpoint: 1, time, holding: true, supportLanes: 0,
         nextTick: closest.time + slideTick, offPathSince: null, resumeUntil: -Infinity
       };
       this.field.illuminate(lane, 8);
@@ -709,6 +728,16 @@ export class RhythmGame {
     } else {
       this.hit(closest, perfect, lane, delta);
     }
+  }
+
+  // Allow a key change or a second finger on each lane of the current segment.
+  // Repeated re-taps of a hold cannot substitute for keeping a finger down.
+  slideContact(lane) {
+    const slide = this.slide;
+    const bit = 1 << lane;
+    if (lane < slide.minLane || lane > slide.maxLane || (slide.supportLanes & bit)) return false;
+    slide.supportLanes |= bit;
+    return true;
   }
 
   slideTouches(min, max) {
@@ -743,6 +772,7 @@ export class RhythmGame {
       }
       if (time >= checkpoint.time - lead && this.slideTouches(checkpoint.lane - slideLaneTolerance, checkpoint.lane + slideLaneTolerance)) {
         slide.checkpoint++;
+        slide.supportLanes = 0;
         if (checkpoint !== end) this.field.illuminate(checkpoint.lane, 10);
       }
     }
@@ -751,10 +781,9 @@ export class RhythmGame {
     const to = path[slide.checkpoint] ?? from;
     const incoming = time <= from.time + .08 ? (path[slide.checkpoint - 2] ?? from) : from;
     const wasHolding = slide.holding;
-    slide.holding = this.slideTouches(
-      Math.min(incoming.lane, from.lane, to.lane) - slideLaneTolerance,
-      Math.max(incoming.lane, from.lane, to.lane) + slideLaneTolerance
-    );
+    slide.minLane = Math.min(incoming.lane, from.lane, to.lane) - slideLaneTolerance;
+    slide.maxLane = Math.max(incoming.lane, from.lane, to.lane) + slideLaneTolerance;
+    slide.holding = this.slideTouches(slide.minLane, slide.maxLane);
     slide.offPathSince = slide.holding ? null : (slide.offPathSince ?? time);
     const lane = laneAt(path, time);
     while (slide.nextTick <= time && slide.nextTick < end.time - releaseLead) {
@@ -839,8 +868,7 @@ export class RhythmGame {
 
   drainHealth(time) {
     this.run.drainHealth(time);
-    this.renderHealth();
-    if (this.run.health === 0) this.endRun(true, clamp(time + this.timingOffset, 0, this.track.duration));
+    this.checkHealth(time);
   }
 
   renderHealth() {
@@ -863,6 +891,10 @@ export class RhythmGame {
 
   registerMiss(time) {
     this.run.miss();
+    return this.checkHealth(time);
+  }
+
+  checkHealth(time) {
     this.renderHealth();
     if (this.run.health > 0) return false;
     this.endRun(true, clamp(time + this.timingOffset, 0, this.track.duration));
@@ -880,6 +912,7 @@ export class RhythmGame {
       note.judged = true;
       if (note.path && !all) this.field.fadeSlide(note, note.time, false);
       this.recentMisses[note.lane] = note.time;
+      this.lateTapUsed[note.lane] = false;
       if (this.registerMiss(time)) return;
       changed = true;
     }
@@ -955,9 +988,9 @@ export class RhythmGame {
     if (effect) label.style.color = effect.color;
     const frames = effect ? [
       { transform: stable },
-      { transform: `translateX(${-effect.shake}px) rotate(${-effect.shake}deg) scale(${scale + effect.scale})`, offset: .2 },
-      { transform: `translateX(${effect.shake}px) rotate(${effect.shake * .7}deg) scale(${scale + effect.scale * .5})`, offset: .42 },
-      { transform: `translateX(${-effect.shake * .4}px) scale(${scale + effect.scale * .2})`, offset: .64 },
+      { transform: `scale(${scale + effect.scale})`, offset: .2 },
+      { transform: `scale(${scale + effect.scale * .5})`, offset: .42 },
+      { transform: `scale(${scale + effect.scale * .2})`, offset: .64 },
       { transform: stable }
     ] : [
       { transform: stable },
@@ -1076,6 +1109,9 @@ export class RhythmGame {
     item("result-hits").textContent = failed
       ? t("Пройдено ", "Reached ") + Math.round(time / this.track.duration * 100) + "% · " + t("Промахи ", "Misses ") + this.run.misses
       : t("Попадания — ", "Hits — ") + formatNumber(hits) + t(" из ", " of ") + formatNumber(this.notes.length);
+    if (this.run.extraTaps) {
+      item("result-hits").textContent += t(" · Лишние удары ", " · Extra taps ") + formatNumber(this.run.extraTaps);
+    }
     this.draw(time);
     item("replay-button").focus({ preventScroll: true });
   }

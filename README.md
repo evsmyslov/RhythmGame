@@ -12,7 +12,7 @@ Pause to resume, restart or change settings. Leaving an unfinished track asks fo
 
 The title screen can replay the last played track at its saved difficulty. With multiple entries, the library combines text search with a source filter for built-in tracks, files and links. The player library lives on the device. Played files and readable audio links are stored for offline replay. Streaming links retain their tempo, beat offset and difficulty. The library also includes played built-in maps and the demo. Removing an entry leaves personal scores intact.
 
-Runs start with 100 health. During playable passages health drains by 0.6 to 1.4 points per second depending on difficulty. The meter eases toward its current value. Pauses, buffering, count-ins and long rests suspend drain. A missed note or broken slide costs 12.5, a good hit restores 3 and a perfect hit restores 5. At zero health the music stops and the dimmed field offers retry, difficulty selection and return to the main menu. Only completed runs can set a record. The library lets players select a difficulty on every replay. Alternate difficulties of built-in tracks use generated charts and separate local scores. The published map leaderboard uses the authored difficulty.
+Runs start with 100 health. During playable passages health drains by 0.6 to 1.4 points per second depending on difficulty. The meter eases toward its current value. Pauses, buffering, count-ins and long rests suspend drain. After the first empty press, each extra press within half a second of the previous empty press costs 6 HP during active play. Practice is exempt. This does not change note judgements, combos or score calculations. A missed note or broken slide costs 12.5, a good hit restores 3 and a perfect hit restores 5. At zero health the music stops and the dimmed field offers retry, difficulty selection and return to the main menu. Only completed runs can set a record. The library lets players select a difficulty on every replay. Alternate difficulties of built-in tracks use generated charts and separate local scores. The published map leaderboard uses the authored difficulty.
 
 ## Web
 
@@ -24,10 +24,10 @@ After playing a local song, choose **Choose a track → Change track**. Cancelli
 
 ## Android
 
-The current development build, 2.0.0-slice.16, uses versionCode 35 and package `app.pulsewake.mobile`. An in-place update from a compatible beta requires the matching signing identity. CI signs each test APK with a temporary QA key for installation on a clean test device. Requires Android 10 or later. To build, install a JDK, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME`, `PULSEWAKE_KEYSTORE` (keystore containing the alias `pulsewake`) and `PULSEWAKE_STORE_PASS`, then run:
+The current development build, 2.0.0-slice.17, uses versionCode 36 and package `app.pulsewake.mobile`. An in-place update from a compatible beta requires the matching signing identity. CI signs each test APK with a temporary QA key for installation on a clean test device. Requires Android 10 or later. To build, install a JDK, Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME`, `PULSEWAKE_KEYSTORE` (keystore containing the alias `pulsewake`) and `PULSEWAKE_STORE_PASS`, then run:
 
 ```sh
-bash android/build.sh Pulsewake-2.0.0-slice.16.apk
+bash android/build.sh Pulsewake-2.0.0-slice.17.apk
 ```
 
 Slice.1 shows the completed track, difficulty, personal best and replay together. Built-in tracks use their album art. The results show how many accepted notes were early, late, or displayed as 0 ms. A completed slide counts once, using its start. Players can open Diagnostics for the optional input log and frame timings.
@@ -40,7 +40,7 @@ Choose General, Speaker, Wired headphones or Bluetooth in Settings → Calibrati
 
 Enable “Measure frame and input timing” in Settings. Open **Frame intervals** on pause or under **Diagnostics** in the results to copy a report for each played third of the track. It shows the sample count, mean, P95, P99, longest interval and percentages over 12.5 and 33 ms between animation callbacks. The Input timing log on pause and results exposes up to 64 recent presses as local CSV, including DOM delivery times and the accepted chart position. For a physical Android run, follow the [device scenarios and CSV export instructions](docs/TESTING.md#pw-010-тест-core1-на-физическом-android).
 
-For signing on another machine, use `bash android/build.sh --unsigned Pulsewake-2.0.0-slice.16-unsigned.apk` and sign the aligned output with the release key.
+For signing on another machine, use `bash android/build.sh --unsigned Pulsewake-2.0.0-slice.17-unsigned.apk` and sign the aligned output with the release key.
 
 ## Scores
 

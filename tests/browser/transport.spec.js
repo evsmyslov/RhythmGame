@@ -461,8 +461,18 @@ test.describe("touch video rendering", () => {
       field.setEffectsMode("full");
       const full = filter();
       field.setEffectsMode("low");
-      return { idle, flashes, afterGlow, idleErases, transparent, full, low: filter(), mounted: frame.isConnected };
+      game.run.combo = 1;
+      game.updateCombo();
+      game.feedback("Perfect", "#ffa9dc", "Early · 35 ms");
+      const canvas = field.canvas.getBoundingClientRect();
+      const offsets = ["combo", "judgement", "judgement-detail"].map(id => {
+        const rect = document.getElementById(id).getBoundingClientRect();
+        return Math.abs((rect.left + rect.right - canvas.left - canvas.right) / 2);
+      });
+      return { idle, flashes, afterGlow, idleErases, transparent, full, low: filter(),
+        mounted: frame.isConnected, offset: Math.max(...offsets) };
     });
+    expect(metrics.offset).toBeLessThan(1);
     expect(metrics.idle).toEqual({ auto: "none", notes: 120, clears: 0, ambient: 0, flashes: 0 });
     expect(metrics.flashes).toBeGreaterThan(0);
     expect(metrics).toMatchObject({ afterGlow: 1, idleErases: 0, transparent: true });

@@ -12,8 +12,8 @@
   <link rel="icon" href="assets/icon-192.png?v=48">
   <link rel="apple-touch-icon" href="assets/icon-192.png?v=48">
   <link rel="stylesheet" href="styles.css?v=48">
-  <link rel="stylesheet" href="pulsewake.css?v=48">
-  <script type="module" src="app.js?v=48"></script>
+  <link rel="stylesheet" href="pulsewake.css?v=49">
+  <script type="module" src="app.js?v=49"></script>
 </head>
 <body data-menu="title">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -309,9 +309,12 @@
       <div class="stage-light" aria-hidden="true"></div>
       <div class="stage-bloom" aria-hidden="true"></div>
       <div class="stage-shade" aria-hidden="true"></div>
-      <div class="judgement-message" id="judgement-message" aria-hidden="true">
-        <div class="judgement" id="judgement"></div>
-        <div class="judgement-detail" id="judgement-detail"></div>
+      <div class="hit-feedback">
+        <div class="judgement-message" id="judgement-message" aria-hidden="true">
+          <div class="judgement" id="judgement"></div>
+          <div class="judgement-detail" id="judgement-detail"></div>
+        </div>
+        <strong id="combo" hidden>0</strong>
       </div>
       <div class="game-toolbar">
         <div class="scorebar">
@@ -353,9 +356,6 @@
         </div>
         <p id="stream-wait" role="status" hidden data-en="Buffering…">Буферизация…</p>
         <p id="practice-hint" role="status" hidden></p>
-        <div class="hit-feedback">
-          <strong id="combo" hidden>0</strong>
-        </div>
         <div class="countdown" id="countdown" aria-hidden="true" hidden></div>
         <div class="stage-overlay" id="stage-overlay">
           <div class="overlay-content" id="ready-screen">
@@ -521,7 +521,7 @@
     <p id="help-error" role="alert" hidden data-en="Could not open Glass Ferry. Try again.">Не удалось открыть Glass Ferry. Попробуй ещё раз.</p>
     <details class="guide-extra">
       <summary data-en="Music, health and keyboard controls">Музыка, здоровье и клавиши</summary>
-    <p data-en="Health drains slowly while notes are on the field. Missed notes and broken slides cost extra health. Hits restore it. At zero, the run ends.">Пока идут ноты, здоровье плавно убывает. Промахи и сорванные слайды отнимают больше, а попадания возвращают HP. При нуле попытка заканчивается.</p>
+    <p data-en="Hits restore health. Missing a note or breaking a slide costs 12.5 HP. The first empty tap is free. Each further empty tap within half a second costs 6 HP. Health drains slowly during play. At zero, the run ends.">Попадания восстанавливают здоровье. Пропуск ноты или срыв слайда стоит 12,5 HP. Первый удар в пустоту прощается. Каждый следующий в течение полусекунды отнимает 6 HP. Пока идут ноты, здоровье плавно убывает. При нуле попытка заканчивается.</p>
     <ol>
       <li>Вставь ссылку на трек из YouTube, Spotify или SoundCloud. Игра сама найдёт удары в аудиофайле или проверит разметку YouTube-клипа. В плеере можно поправить темп вручную. Длину доступного фрагмента определяет сервис.</li>
       <li>Выбери от одной до пяти звёзд. На сложных уровнях появляются быстрые переборы, двойные ноты и слайды с несколькими переходами.</li>
