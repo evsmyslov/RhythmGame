@@ -1,0 +1,3 @@
+# Default for new Codex CLI/IDE sessions in this trusted checkout.
+# Another account can select an available model with codex -m <model>.
+model = "gpt-6.3-astra"
