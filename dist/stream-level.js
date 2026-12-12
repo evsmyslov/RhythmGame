@@ -1,8 +1,8 @@
-import { spaceGestures } from "./chart-spacing.js?v=22";
-import { videoGrid } from "./beat-start.js?v=22";
+import { spaceGestures } from "./chart-spacing.js?v=46";
+import { videoGrid } from "./beat-start.js?v=46";
 import { t } from "./i18n.js?v=38";
-import { maxDuration } from "./audio.js?v=29";
-import { connectPlayer, waitFor } from "./stream-player.js?v=22";
+import { maxDuration } from "./audio.js?v=46";
+import { connectPlayer, waitFor } from "./stream-player.js?v=46";
 
 const item = id => document.getElementById(id);
 const patterns = [[0, 2, 1, 3], [1, 2, 0, 3, 1, 0, 2, 3], [0, 1, 2, 3, 2, 0, 3, 1]];
@@ -66,30 +66,57 @@ export class StreamLevel {
     item("player-panel").setAttribute("aria-label", t(reference.provider));
     item("player-host").dataset.provider = reference.provider;
     const options = { signal: this.life.signal };
-    this.tempo.addEventListener("input", () => { this.taps = []; this.phase = 0; this.beats = null; this.timingSource = "manual"; }, options);
+    this.auto = item("auto-tempo");
+    this.auto.hidden = reference.provider !== "YouTube";
+    this.auto.disabled = true;
+    this.auto.addEventListener("click", () => this.detectTempo(), options);
+    this.tempo.addEventListener("input", () => {
+      this.taps = [];
+      this.phase = 0;
+      this.beats = null;
+      this.timingSource = "manual";
+      this.lookup?.abort();
+      this.hint.textContent = this.tempo.validity.valid ? t("Вручную", "Manual") : t("Введи темп от 40 до 240 BPM.");
+    }, options);
     item("tap-tempo").addEventListener("click", () => this.tap(), options);
   }
 
   async connect() {
     this.player = await connectPlayer(this.reference, item("player-host"), this.life.signal);
-    if (this.timingSource === "manual") {
-      this.hint.textContent = t("Сохранённый темп", "Saved tempo") + " · " + this.tempo.value + " BPM";
-      return;
-    }
-    this.hint.textContent = t("Ищем темп клипа…", "Looking up video timing…");
-    const grid = await videoGrid(this.reference, this.player, this.life.signal);
     this.life.signal.throwIfAborted();
-    if (this.timingSource === "manual") return;
-    if (grid) {
-      this.timingSource = "auto";
-      this.tempo.value = Number(grid.bpm.toFixed(4));
-      this.phase = grid.phase;
-      this.beats = grid.beats;
-      this.hint.textContent = t(grid.tempoOnly ? "Темп из названия" : "Автосинхронизация", grid.tempoOnly ? "Tempo from title" : "Auto sync") + " · " + this.tempo.value + " BPM";
-    } else if (this.timingSource === "auto") {
-      this.hint.textContent = t("Сохранённый темп", "Saved tempo") + " · " + this.tempo.value + " BPM";
-    } else {
-      this.hint.textContent = t("Для клипа нет разметки. Можно задать BPM или отбить четыре доли.", "No beat grid for this clip. Enter a BPM or tap four beats.");
+    this.auto.disabled = false;
+    if (this.timingSource === "manual") {
+      this.hint.textContent = t("Сохранённый темп", "Saved tempo");
+    } else if (this.reference.provider === "YouTube") await this.detectTempo();
+  }
+
+  async detectTempo() {
+    if (this.lookup) return;
+    this.auto.disabled = item("start-button").disabled = true;
+    const lookup = this.lookup = new AbortController();
+    this.hint.textContent = t("Ищем темп…", "Finding tempo…");
+    try {
+      const grid = await videoGrid(this.reference, this.player, lookup.signal);
+      if (lookup.signal.aborted) return;
+      if (grid) {
+        this.timingSource = "auto";
+        this.taps = [];
+        this.tempo.value = Number(grid.bpm.toFixed(4));
+        this.phase = grid.phase;
+        this.beats = grid.beats;
+        this.hint.textContent = grid.estimate ? t("Примерно · по записи", "Estimate · recording")
+          : grid.tempoOnly ? t("Из названия клипа", "From video title")
+          : t("Ритм клипа найден", "Video beats synced");
+      } else {
+        this.hint.textContent = this.timingSource === "fallback"
+          ? t("Темп не найден. Отбей 4 доли.", "No tempo found. Tap 4 beats.")
+          : t("Оставили твой темп", "Kept your tempo");
+      }
+    } catch (error) {
+      if (!lookup.signal.aborted) throw error;
+    } finally {
+      this.lookup = null;
+      if (!this.life.signal.aborted) this.auto.disabled = item("start-button").disabled = false;
     }
   }
 
@@ -99,8 +126,7 @@ export class StreamLevel {
       this.hint.textContent = t("Включи трек в плеере, затем нажимай в такт.");
       return;
     }
-    this.timingSource = "manual";
-    this.beats = null;
+    this.lookup?.abort();
     const last = this.taps.at(-1);
     if (last !== undefined && (clock.time <= last || clock.time - last > 1.6)) this.taps = [];
     this.taps.push(clock.time);
@@ -117,6 +143,8 @@ export class StreamLevel {
       this.hint.textContent = t("Отбей четыре ровные доли в темпе от 40 до 240 BPM.");
       return;
     }
+    this.timingSource = "manual";
+    this.beats = null;
     this.tempo.value = bpm;
     this.phase = clock.time % (60 / bpm);
     this.hint.textContent = t("Темп " + bpm + " BPM. Можно начинать.", "Tempo set to " + bpm + " BPM. Ready to play.");
@@ -137,6 +165,7 @@ export class StreamLevel {
   }
 
   close() {
+    this.lookup?.abort();
     this.life.abort();
     item("player-host").replaceChildren();
     item("player-panel").hidden = true;

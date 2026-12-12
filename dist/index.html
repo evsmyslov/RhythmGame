@@ -11,9 +11,9 @@
   <link rel="manifest" href="manifest.webmanifest?v=22">
   <link rel="icon" href="assets/icon-192.png?v=22">
   <link rel="apple-touch-icon" href="assets/icon-192.png?v=22">
-  <link rel="stylesheet" href="styles.css?v=45">
-  <link rel="stylesheet" href="pulsewake.css?v=45">
-  <script type="module" src="app.js?v=45"></script>
+  <link rel="stylesheet" href="styles.css?v=46">
+  <link rel="stylesheet" href="pulsewake.css?v=46">
+  <script type="module" src="app.js?v=46"></script>
 </head>
 <body data-menu="title">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -55,7 +55,20 @@
   <audio id="lobby-music" src="assets/night-circuit.mp3" preload="none" loop aria-hidden="true"></audio>
   <main class="home page-width" id="home">
     <section id="title-pane" aria-label="Pulsewake">
-      <h1 class="wordmark">pulse<span>wake</span></h1>
+      <h1 class="wordmark" aria-label="Pulsewake">
+        <svg aria-hidden="true" viewBox="0 0 514 121">
+          <g fill="none" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">
+            <g stroke="#fff3de">
+              <path d="M16 43v60m0-44a22 22 0 1 1 0 1M76 40v22c0 28 39 26 39-2V40m0 6v34M139 16v60"/>
+              <path d="M192 42c-35-13-47 15-13 19s16 31-16 16M218 62l39-9c-7-32-53-19-40 13 6 15 26 17 38 7"/>
+            </g>
+            <g stroke="#ffa6b8">
+              <path d="M273 37l12 40 17-36 16 36 13-41M389 36v42m0-20a21 21 0 1 1 0-1M412 10v67m1-15 31-27m-19 18 21 23M465 60l38-9c-5-30-52-20-39 13 6 15 24 15 37 6"/>
+              <path stroke-width="6" d="M276 99q63-10 119 1t93-2"/>
+            </g>
+          </g>
+        </svg>
+      </h1>
       <svg class="record-dancer" aria-hidden="true" viewBox="0 0 540 485">
         <g fill="none" stroke="currentColor" stroke-width="6">
           <circle class="beat-ring" cx="271" cy="210" r="209" stroke-width="3" stroke="var(--orbit)" opacity=".42"/>
@@ -289,6 +302,10 @@
       <div class="stage-light" aria-hidden="true"></div>
       <div class="stage-bloom" aria-hidden="true"></div>
       <div class="stage-shade" aria-hidden="true"></div>
+      <div class="judgement-message" id="judgement-message" aria-hidden="true">
+        <div class="judgement" id="judgement"></div>
+        <div class="judgement-detail" id="judgement-detail"></div>
+      </div>
       <div class="game-toolbar">
         <div class="scorebar">
           <div><span>Счёт</span><strong id="score">0</strong></div>
@@ -313,9 +330,9 @@
       <aside id="player-panel" hidden>
         <div id="player-host"></div>
         <div id="tempo-controls">
-          <label for="stream-tempo">Темп, BPM</label>
-          <input id="stream-tempo" type="number" min="40" max="240" step="any" required value="120" inputmode="decimal">
-          <button class="quiet-button" id="tap-tempo" type="button">В такт</button>
+          <label class="bpm-field"><input id="stream-tempo" aria-label="Темп, BPM" data-en-aria-label="Tempo, BPM" type="number" min="40" max="240" step="any" required value="120" inputmode="decimal">BPM</label>
+          <button id="auto-tempo" type="button" data-en="Auto" hidden>Авто</button>
+          <button id="tap-tempo" type="button">В такт</button>
           <p id="tempo-hint" role="status"></p>
         </div>
       </aside>
@@ -330,10 +347,6 @@
         <p id="stream-wait" role="status" hidden data-en="Buffering…">Буферизация…</p>
         <p id="practice-hint" role="status" hidden></p>
         <div class="hit-feedback">
-          <div class="judgement-message" id="judgement-message" aria-hidden="true">
-            <div class="judgement" id="judgement"></div>
-            <div class="judgement-detail" id="judgement-detail"></div>
-          </div>
           <strong id="combo" hidden>0</strong>
         </div>
         <div class="countdown" id="countdown" aria-hidden="true" hidden></div>

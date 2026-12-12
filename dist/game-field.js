@@ -173,6 +173,9 @@ export class GameField {
 
     this.canvas.width = Math.round(width * dpr);
     this.canvas.height = Math.round(height * dpr);
+    this.foregroundDirty = false;
+    this.noteClip = new Path2D();
+    this.noteClip.rect(0, this.spawn, width, height - this.spawn);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const padHeight = Math.ceil(this.laneSprites[0].target.height * this.targetRadius / 32) + 2;
     this.padRow.width = this.canvas.width;
@@ -297,17 +300,22 @@ export class GameField {
     }
     let nearby = 0;
     const activeNote = slide?.note;
+    let visible = false;
     let end = cursor;
     while (end < notes.length && notes[end].time <= time + approach) {
       const note = notes[end++];
       if (note.judged) continue;
+      visible = true;
       const until = note.time - time;
       if (until <= .97) nearby += note.path ? 1.6 : 1;
     }
     const load = musicPlaying ? Math.max(activeNote ? .60 : 0, clamp((nearby - 2) / 4, 0, 1)) : 0;
     this.visualLoad += (load - this.visualLoad) * .15;
 
-    ctx.clearRect(0, 0, width, height);
+    // This transparent canvas persists above the pads. After the final clear
+    // an empty frame needs no canvas writes, even with the video still playing.
+    if (this.foregroundDirty) ctx.clearRect(0, 0, width, height);
+    this.foregroundDirty = false;
     // Lighting has its own persistent layer. Notes and touch feedback follow every display frame.
     // Let the live video provide the background. On the light path the lighting
     // canvas only changes during hit feedback, plus one clear when it expires.
@@ -327,10 +335,10 @@ export class GameField {
       this.lastLighting = -Infinity;
     }
     this.drawTargets(now, musicPlaying);
+    if (!visible && !this.slideFades.length) return;
+    this.foregroundDirty = true;
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, this.spawn, width, height - this.spawn);
-    ctx.clip();
+    ctx.clip(this.noteClip);
     this.frameApproach = approach;
     for (let i = this.slideFades.length - 1; i >= 0; i--) {
       const { note, time: stamp, active, born } = this.slideFades[i];
@@ -421,9 +429,14 @@ export class GameField {
 
     for (let lane = 0; lane < 4; lane++) {
       const age = now - this.flashes[lane];
+      const mask = 1 << lane;
+      const holding = (this.pressedLanes & mask) ? 1 : 0;
+      if (age >= 240 && !holding && !this.pressDepth[lane] && !(this.movingPads & mask) &&
+          (this.lowEffects || !moving || this.effects.pulse <= .08)) continue;
       const glow = Math.max(0, 1 - age / 240) ** 1.35;
-      const holding = (this.pressedLanes & (1 << lane)) ? 1 : 0;
       this.pressDepth[lane] += (holding - this.pressDepth[lane]) * response;
+      // Stop integrating after subpixel decay has rounded away.
+      if (!holding && this.pressDepth[lane] < Number.EPSILON) this.pressDepth[lane] = 0;
       const tapTravel = moving ? Math.max(0, 1 - age / 88) * .75 : 0;
       const pressure = Math.max(this.pressDepth[lane], tapTravel);
       const pulse = moving ? this.effects.pulse : 0;
@@ -435,12 +448,13 @@ export class GameField {
       const brightness = Math.max(pressure, glow);
 
       if (brightness > .04 || (!this.lowEffects && pulse > .08)) {
+        this.foregroundDirty = true;
         ctx.globalAlpha = .05 + pulse * .09 + brightness * .62;
         drawLaneSprite(ctx, sprite.aura, x, this.strike + 5, radius * 1.10, .88);
         ctx.globalAlpha = 1;
       }
       const movingPad = pressure > .018;
-      const mask = 1 << lane;
+      if (movingPad || brightness > .03) this.foregroundDirty = true;
       if (Boolean(this.movingPads & mask) !== movingPad) {
         this.movingPads ^= mask;
         if (movingPad) {

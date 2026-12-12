@@ -203,7 +203,7 @@ async function scanAudio(buffer, difficulty, signal) {
       }
     }
     if (!worker) {
-      worker = new Worker(new URL("./chart-worker.js?v=29", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./chart-worker.js?v=46", import.meta.url), { type: "module" });
       const samples = monoSamples(buffer);
       chart = await requestChart(worker, { samples, sampleRate: buffer.sampleRate / 2, difficulty, retain: true },
         [samples.buffer], signal);

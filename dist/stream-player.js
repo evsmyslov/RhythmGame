@@ -85,11 +85,12 @@ async function youtube(reference, host, signal) {
       // immediately on buffer, seek, pause and rate changes, including native player controls.
       const now = performance.now();
       if (now - sampledAt >= 85) {
+        const wasPlaying = state === "playing";
         const playerState = player.getPlayerState();
         state = failed ? "error" : playerState === 0 ? "ended" : playerState === 1 ? "playing" :
           playerState === 3 ? "buffering" : "paused";
         sampledTime = player.getCurrentTime() || 0;
-        if (!duration || state !== "playing") duration = player.getDuration() || duration;
+        if (!duration || !wasPlaying || state !== "playing") duration = player.getDuration() || duration;
         rate = player.getPlaybackRate?.() || 1;
         sampledAt = now;
       }

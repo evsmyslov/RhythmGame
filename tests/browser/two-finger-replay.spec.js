@@ -56,26 +56,34 @@ for (const map of catalog) {
 test.describe("dense touch charts", () => {
   test.use({ hasTouch: true, locale: "ru-RU", viewport: { width: 812, height: 375 } });
 
-  test("the judgement and three-digit combo leave all four lanes clear", async ({ page }) => {
-    await openAttempt(page, { mapTitle: "Ion Storm" });
-    await page.evaluate(() => document.fonts.ready);
-    const margins = await page.evaluate(() => {
-      const game = window.attempt;
-      // Freeze the labels at full size, as on the first three-digit combo.
-      game.run.combo = 100;
-      game.updateCombo();
-      game.feedback("Удерживай", "#fff");
-      for (const animation of document.querySelector(".hit-feedback").getAnimations({ subtree: true })) {
-        animation.pause();
-        animation.currentTime = 0;
-      }
-      const stage = game.field.canvas.getBoundingClientRect();
-      return ["judgement", "combo"].map(id => {
-        const rect = document.getElementById(id).getBoundingClientRect();
-        const edge = game.field.x(3.5, rect.bottom - stage.top);
-        return Math.min(rect.left - stage.left - edge, stage.right - rect.right);
+  for (const width of [568, 812, 1280]) {
+    test("centred timing above Ion Storm and independent combo at " + width, async ({ page }) => {
+      await page.setViewportSize({ width, height: Math.round(width * .48) });
+      await openAttempt(page, { mapTitle: "Ion Storm" });
+      await page.evaluate(() => document.fonts.ready);
+      const margins = await page.evaluate(() => {
+        const game = window.attempt;
+        game.run.combo = 100;
+        game.updateCombo();
+        game.feedback("Идеально", "#ffa9dc", "Рано · 35 мс");
+        for (const animation of document.getAnimations()) {
+          animation.pause();
+          animation.currentTime = 0;
+        }
+        const bounds = id => document.getElementById(id).getBoundingClientRect();
+        const stage = game.field.canvas.getBoundingClientRect();
+        const combo = bounds("combo");
+        const label = bounds("judgement");
+        const detail = bounds("judgement-detail");
+        const middle = (stage.right + stage.left) / 2;
+        return {
+          offset: Math.max(...[label, detail].map(r => Math.abs(middle - (r.left + r.right) / 2))),
+          gap: Math.min(detail.top - label.bottom, stage.top + game.field.spawn - detail.bottom,
+            combo.left - stage.left - game.field.x(3.5, combo.bottom - stage.top), stage.right - combo.right)
+        };
       });
+      expect(margins.offset).toBeLessThan(1);
+      expect(margins.gap).toBeGreaterThanOrEqual(-.1);
     });
-    expect(Math.min(...margins)).toBeGreaterThan(0);
-  });
+  }
 });

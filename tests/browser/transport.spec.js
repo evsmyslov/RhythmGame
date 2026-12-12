@@ -443,13 +443,29 @@ test.describe("touch video rendering", () => {
       field.illuminate(2, 16);
       game.draw(1);
       const flashes = result.flashes;
+      // Once moving notes and a pad's last glow have gone, nothing should
+      // be left on the transparent foreground or cleared again on each frame.
+      let erases = 0;
+      const clear = field.ctx.clearRect.bind(field.ctx);
+      field.ctx.clearRect = (...args) => { erases++; clear(...args); };
+      const empty = () => field.draw([], 0, 1, game.settings, null, true);
+      now += 300;
+      empty();
+      const afterGlow = erases;
+      for (let i = 0; i < 120; i++) {
+        now += 1000 / 120;
+        empty();
+      }
+      const transparent = !field.ctx.getImageData(0, 0, field.canvas.width, field.canvas.height).data.some(Boolean);
+      const idleErases = erases - afterGlow;
       field.setEffectsMode("full");
       const full = filter();
       field.setEffectsMode("low");
-      return { idle, flashes, full, low: filter(), mounted: frame.isConnected };
+      return { idle, flashes, afterGlow, idleErases, transparent, full, low: filter(), mounted: frame.isConnected };
     });
     expect(metrics.idle).toEqual({ auto: "none", notes: 120, clears: 0, ambient: 0, flashes: 0 });
     expect(metrics.flashes).toBeGreaterThan(0);
+    expect(metrics).toMatchObject({ afterGlow: 1, idleErases: 0, transparent: true });
     expect(metrics.full).toContain("blur");
     expect(metrics.low).toBe("none");
     expect(metrics.mounted).toBe(true);

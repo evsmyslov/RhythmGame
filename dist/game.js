@@ -4,11 +4,11 @@ import { StreamClock } from "./core/stream-clock.js?v=2";
 import { RunState } from "./core/run-state.js?v=1";
 import { preferences } from "./settings.js?v=22";
 import { formatNumber, t } from "./i18n.js?v=38";
-import { StreamLevel, tempoChart } from "./stream-level.js?v=38";
+import { StreamLevel, tempoChart } from "./stream-level.js?v=46";
 import { catalog } from "./catalog.js?v=22";
-import { difficulties } from "./audio.js?v=29";
+import { difficulties, maxDuration } from "./audio.js?v=46";
 import { gesturePractice } from "./practice.js?v=38";
-import { GameField, laneAt } from "./game-field.js?v=45";
+import { GameField, laneAt } from "./game-field.js?v=46";
 import { HitSounds } from "./sound.js?v=43";
 import { audibleTime, timingOffset } from "./timing.js?v=38";
 import { finishRecord, readBest } from "./records.js?v=22";
@@ -322,8 +322,15 @@ export class RhythmGame {
     const level = this.settings.stars + " · " + t(this.settings.name);
     if (intro) showChartIntro(this.track, level);
     else if (this.track.reference && !paused) {
-      item("ready-title").textContent = t(this.track.reference.provider);
-      item("ready-description").textContent = level + t(" · Ноты по заданному темпу", " · Tempo-based chart");
+      const provider = this.track.reference.provider;
+      const title = this.stream?.player?.title?.() || this.track.title || this.track.historyEntry?.title;
+      const display = provider === "YouTube" && title
+        ? title.replace(/\s*[(\[]official (?:music )?(?:video|audio|lyric video|visualizer)(?: HD)?[)\]]\s*$/i, "").trim() : title;
+      item("ready-title").textContent = display || title || t(provider);
+      if (title) item("ready-title").title = title;
+      item("ready-description").textContent = level;
+      item("ready-source").hidden = !title;
+      item("ready-source").textContent = t(provider);
     } else {
       item("ready-description").textContent = level + " · " + t("Ноты", "Notes") + " " + formatNumber(this.notes.length);
     }
@@ -413,18 +420,25 @@ export class RhythmGame {
       item("pause-button").disabled = false;
       item("combo").hidden = true;
       this.draw(resuming ? this.offset : 0);
+      // Build while the clip is paused. Some players only report the real
+      // length after play(), so the first live sample still has the final say.
+      const duration = !resuming && track.reference?.provider === "YouTube" ? this.stream.player.read().duration : 0;
+      const phase = this.stream?.phase;
+      const beats = this.stream?.beats;
+      const prepared = duration >= 2 && duration <= maxDuration
+        ? tempoChart(track.reference, track.difficulty, duration, bpm, phase, beats) : null;
       await this.countBeforePlay(ctx, bpm, resuming ? 2 : 4, controller.signal);
       controller.signal.throwIfAborted();
       if (this.stream) {
         item("stage-overlay").hidden = false;
-        const phase = this.stream.phase;
         item("tempo-controls").hidden = true;
         item("ready-screen").hidden = false;
         item("ready-description").textContent = t("Запускаем трек…", "Starting track…");
         const clock = await this.stream.play(resuming ? this.offset : 0, resuming, controller.signal);
         if (controller.signal.aborted) return;
         if (!resuming) {
-          Object.assign(track, tempoChart(track.reference, track.difficulty, clock.duration, bpm, phase, this.stream.beats));
+          Object.assign(track, prepared?.duration === clock.duration ? prepared
+            : tempoChart(track.reference, track.difficulty, clock.duration, bpm, phase, beats));
           this.field.setTrack(track);
           this.slideCount = track.notes.filter(note => note.path).length;
           this.reset();
@@ -832,8 +846,11 @@ export class RhythmGame {
   renderHealth() {
     const value = this.run.health;
     if (this.renderedHealth === value) return;
-    if (value < 100) {
+    if (value < 100 && this.renderedHealth === 100) {
       this.healthMeter.classList.remove("reset-health");
+    }
+    if (this.renderedHealth === undefined || (this.renderedHealth <= 25) !== (value <= 25)) {
+      this.healthMeter.classList.toggle("critical", value <= 25);
     }
     this.renderedHealth = value;
     const percent = Math.ceil(value);
@@ -841,7 +858,6 @@ export class RhythmGame {
       this.healthMeter.setAttribute("aria-valuenow", String(percent));
       this.displayHealth = percent;
     }
-    this.healthMeter.classList.toggle("critical", value <= 25);
     this.healthFill.style.transform = "scaleX(" + value / 100 + ")";
   }
 
@@ -896,7 +912,7 @@ export class RhythmGame {
     const moving = !this.field.motion?.matches;
     this.feedbackAnimation?.cancel();
     this.feedbackAnimation = message.animate?.([
-      { opacity: .85, transform: moving ? "scale(1.22)" : "none" },
+      { opacity: .85, transform: moving ? "scale(1.10)" : "none" },
       { opacity: 1, transform: "none", offset: .22 },
       { opacity: 1, transform: "none", offset: .62 },
       { opacity: 0, transform: moving ? "translateY(-4px)" : "none" }

@@ -1,5 +1,5 @@
 import { catalog } from "./catalog.js?v=22";
-import { difficulties } from "./audio.js?v=29";
+import { difficulties } from "./audio.js?v=46";
 import { parseTrackLink, streamingReference } from "./track-links.js?v=22";
 import { t } from "./i18n.js?v=38";
 

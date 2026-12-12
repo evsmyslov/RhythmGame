@@ -5,7 +5,7 @@ body[data-menu] {
   --edge: #364568;
   --sides: clamp(16px, 4.5vw, 72px);
 }
-body[data-menu]:not(.playing-view) { background: var(--ink); color: var(--paper); }
+body[data-menu]:not(.playing-view) { background-color: var(--ink); color: var(--paper); }
 body[data-menu]:not(.playing-view) :focus-visible { outline-color: var(--signal); }
 body:not([data-menu="title"]) :is(.header-inner, .home.page-width) {
   max-width: 1180px;
@@ -281,13 +281,31 @@ body[data-menu] .listen-file[aria-pressed="true"] { background: var(--signal); }
   #game .ready-actions .primary-button { font-size: .8rem; padding-inline: 8px; }
 }
 
-/* Keep judgements outside the perspective highway, including rotated WebView. */
-#game .stage { container-type: size; }
+/* Keep the hit readout on the centre line, above the note spawn.
+   The combo can grow independently to the right of the highway. */
+#game .stage, #game .game-layout { container-type: size; }
 #game .hit-feedback {
-  left: auto; right: 5%; width: 27%; top: max(calc(78px + var(--safe-top)), 23%); gap: 3px;
+  left: auto; right: 5%; width: 27%; top: max(calc(76px + var(--safe-top)), 23%);
 }
-#game .judgement { font-size: clamp(.75rem, min(2cqw, 4.4cqh), 1.7rem); }
-#game .judgement-detail { font-size: clamp(.7rem, 1.6cqw, .95rem); }
+#game .judgement-message {
+  position: absolute; z-index: 4; inset: calc(6px + var(--safe-top)) 0 auto;
+  margin: 0 auto; width: max-content; text-align: center; font-weight: 800; pointer-events: none;
+}
+#game .judgement { font-size: clamp(.71rem, min(2cqw, 4.4cqh), 1.15rem); line-height: 1.15; }
+#game .judgement-detail {
+  position: static; transform: none; font-size: clamp(.69rem, 1.55cqw, .85rem); line-height: 1.2;
+}
+@container (max-width: 865px) {
+  #game .game-layout .game-toolbar { grid-template-columns: minmax(56px, 1fr) minmax(98px, 17cqw) auto; }
+  #game .game-toolbar .health-hud { max-width: 27cqw; }
+}
+@container (max-width: 760px) {
+  #game .game-layout .game-toolbar { grid-template-columns: minmax(54px, 13cqw) minmax(90px, 19cqw) 1fr; }
+  #game .game-toolbar .game-actions { justify-self: end; }
+  #game .game-toolbar .health-hud { grid-template-columns: 23px 1fr; }
+  #game .game-toolbar .scorebar span { font-size: .58rem; }
+  #game .judgement { font-size: min(2cqw, .86rem); }
+}
 #game #combo { font-size: clamp(1.4rem, min(3.7cqw, 7.6cqh), 4rem); }
 
 #stream-wait {
@@ -417,4 +435,75 @@ body[data-menu] :is(#settings-dialog,#timing-dialog,#help-dialog) .icon-button {
   #settings-dialog .settings-extras button { font-size: .7rem; padding-inline: 6px; }
   #help-dialog .guide-actions { gap: 8px; flex-wrap: wrap; }
   #help-dialog #help-practice { padding-inline: 9px; }
+}
+
+/* Clip and tempo share a sleeve. Keep the same provider iframe mounted
+   through setup, playback and pause. Only the ready view uses this layout. */
+#game .with-player:not(.video-backdrop) #player-panel {
+  border-radius: 19px; border: 1px solid var(--edge); background: var(--ink);
+  box-shadow: 0 6px #080c1e; scrollbar-width: thin; padding: 7px;
+}
+#tempo-controls {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px;
+  padding-top: 7px; color: var(--paper); font: 700 .81rem Manrope, sans-serif;
+}
+#tempo-controls .bpm-field, #tempo-controls button {
+  display: flex; align-items: center; justify-content: center; min-height: 44px;
+  border: none; border-radius: 13px; padding: 0 8px; background: var(--panel);
+}
+#tempo-controls .bpm-field { flex: 1; color: var(--accent); font-size: .67rem; }
+#tempo-controls input {
+  color: var(--paper); background: none; border: 0; font: 800 1rem Manrope,sans-serif;
+  padding: 0; margin: 0 5px 0 0; width: 4.3em; text-align: center; appearance: textfield;
+}
+#stream-tempo::-webkit-inner-spin-button { display: none; }
+#tempo-controls .bpm-field:focus-within { outline: 2px solid var(--signal); }
+#tempo-controls button { flex: 1; white-space: nowrap; font: inherit; color: var(--paper); }
+#tempo-controls #auto-tempo { background: var(--accent); color: var(--ink); }
+#tempo-controls button:active { background: var(--signal); color: var(--ink); }
+#tempo-hint { flex: 1 0 100%; margin: 0; text-align: center; color: var(--muted-title); font-size: .76rem; }
+#game .with-player:not(.video-backdrop,.run-failed):has(#player-host[data-provider="YouTube"]) {
+  --player-width: clamp(250px, 42cqw, 486px);
+}
+#game .with-player:not(.video-backdrop,.run-failed) #player-panel:has([data-provider="YouTube"]) {
+  inset: calc(55px + var(--safe-top)) max(4cqw, var(--safe-right)) max(10px,var(--safe-bottom)) auto;
+  width: var(--player-width); max-height: calc(100% - 65px - var(--safe-top) - var(--safe-bottom));
+  height: fit-content; margin-block: auto;
+}
+#game .with-player:not(.video-backdrop) #player-host[data-provider="YouTube"] {
+  width: 100%; aspect-ratio: 16/9; height: auto; min-height: 200px; background: #090d1d;
+}
+#game .with-player:not(.video-backdrop,.run-failed):has([data-provider="YouTube"]) .stage {
+  inset: 0;
+}
+#game .with-player:not(.video-backdrop,.run-failed):has([data-provider="YouTube"]) .stage-overlay {
+  padding: calc(55px + var(--safe-top)) calc(var(--player-width) + max(8cqw, var(--safe-right))) max(10px,var(--safe-bottom)) max(4cqw,var(--safe-left));
+}
+#game .with-player #ready-screen:has(#pause-actions[hidden]) {
+  background: none; border: none; box-shadow: none; padding: 0; max-width: 450px; text-align: left;
+}
+#game .with-player #ready-screen .overlay-icon { display: none; }
+#game .with-player #ready-source {
+  font: 650 .84rem var(--display); color: var(--accent); margin-bottom: 9px;
+}
+#game .with-player #ready-title {
+  font-size: clamp(1.1rem, 4cqw, 2.3rem); line-height: 1.18; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+}
+#game .with-player #ready-detail { color: var(--paper); font-weight: 700; font-size: clamp(.75rem, 2.1cqw, 1rem); }
+@container (max-height: 359px) {
+  #game .with-player:not(.video-backdrop) #player-panel:has([data-provider="YouTube"]) {
+    padding: 0; border-radius: 12px; bottom: 4px; max-height: calc(100% - 59px - var(--safe-top));
+  }
+  #game #tempo-controls { gap: 2px; padding: 2px; }
+  #game #tempo-controls :is(button,.bpm-field) { min-height: 38px; }
+  #game #tempo-hint { font-size: .69rem; }
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  #game:not(.mobile-play) .with-player:not(.video-backdrop) #player-panel:has([data-provider="YouTube"]) {
+    display: block; inset: 56px 0 auto; width: min(96%, 352px); margin: 0 auto;
+  }
+  #game:not(.mobile-play) .with-player:not(.video-backdrop):has([data-provider="YouTube"]) .stage-overlay {
+    padding: 365px 16px 12px;
+  }
 }
