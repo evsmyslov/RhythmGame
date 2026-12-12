@@ -1,16 +1,16 @@
 import { FrameIntervals } from "./core/frame-intervals.js?v=1";
 import { InputTimingLog } from "./core/input-timing.js?v=1";
 import { StreamClock } from "./core/stream-clock.js?v=2";
-import { RunState, extraTapCost } from "./core/run-state.js?v=2";
+import { RunState } from "./core/run-state.js?v=2";
 import { preferences } from "./settings.js?v=22";
-import { formatNumber, t } from "./i18n.js?v=38";
-import { StreamLevel, tempoChart } from "./stream-level.js?v=46";
+import { formatNumber, t } from "./i18n.js?v=51";
+import { StreamLevel, tempoChart } from "./stream-level.js?v=51";
 import { catalog } from "./catalog.js?v=22";
 import { difficulties, maxDuration } from "./audio.js?v=46";
 import { gesturePractice } from "./practice.js?v=38";
 import { GameField, laneAt } from "./game-field.js?v=50";
-import { HitSounds } from "./sound.js?v=43";
-import { audibleTime, timingOffset } from "./timing.js?v=38";
+import { HitSounds } from "./sound.js?v=51";
+import { audibleTime, timingOffset } from "./timing.js?v=51";
 import { finishRecord, readBest } from "./records.js?v=22";
 const releaseLead = .055;
 const slideTick = .18;
@@ -698,16 +698,14 @@ export class RhythmGame {
       if (late >= 0 && late < feedbackWindow && !this.lateTapUsed[lane]) {
         this.lateTapUsed[lane] = true;
       } else if (!this.track.practiceSource && this.run.emptyTap(time)) {
-        if (!this.checkHealth(time)) {
-          this.feedback(t("Лишний удар", "Extra tap"), "#ff859c", "−" + extraTapCost + " HP");
-        }
+        if (!this.checkHealth(time)) this.showMiss();
         return;
       }
       if (this.slide) return;
       if (late < Math.abs(delta)) delta = late;
       if (closest || late < feedbackWindow) {
         this.feedback(delta < 0 ? "Рано" : "Поздно", "#ffceb9", this.timingText(hitOffsetMs(delta), false));
-      } else if (otherLane) this.feedback("Другая дорожка", "#ffceb9");
+      } else if (otherLane) this.feedback("Не та дорожка", "#ffceb9");
       return;
     }
 
@@ -758,7 +756,7 @@ export class RhythmGame {
     const end = path.at(-1);
     const grace = this.settings.slideGrace;
     if (slide.offPathSince !== null && time > Math.max(slide.offPathSince + grace, slide.resumeUntil)) {
-      this.failSlide(time, this.slideFailure("Удержание ушло с маршрута"));
+      this.failSlide(time, this.slideFailure("Вне ленты"));
       return;
     }
     const checkpoint = path[slide.checkpoint];
@@ -767,7 +765,7 @@ export class RhythmGame {
       const lead = Math.min(.13, (checkpoint.time - previous.time) * .42);
       const deadline = Math.max(checkpoint.time + grace, slide.resumeUntil);
       if (time > deadline) {
-        this.failSlide(time, this.slideFailure(checkpoint === end ? "Конец на другой дорожке" : "Пропущен поворот"));
+        this.failSlide(time, this.slideFailure(checkpoint === end ? "Мимо финиша" : "Мимо поворота"));
         return;
       }
       if (time >= checkpoint.time - lead && this.slideTouches(checkpoint.lane - slideLaneTolerance, checkpoint.lane + slideLaneTolerance)) {
@@ -798,12 +796,12 @@ export class RhythmGame {
     if (slide.checkpoint !== path.length || time < end.time) return;
     if (this.slideTouches(end.lane - slideLaneTolerance, end.lane + slideLaneTolerance)) this.completeSlide();
     else if (time > Math.max(end.time + grace, slide.resumeUntil)) {
-      this.failSlide(time, this.slideFailure("Конец на другой дорожке"));
+      this.failSlide(time, this.slideFailure("Мимо финиша"));
     }
   }
 
   slideFailure(fallback) {
-    return this.keys.size || this.pointers.size ? fallback : "Отпущен раньше конца";
+    return this.keys.size || this.pointers.size ? fallback : "Держи до конца";
   }
 
   releasePointer(event, cancelled) {
@@ -841,7 +839,7 @@ export class RhythmGame {
     this.field.fadeSlide(note, time, true);
     note.judged = true;
     if (this.registerMiss(time)) return;
-    this.feedback("Слайд сорван", "#ffceb9", reason);
+    this.showMiss(reason);
     this.updateScores();
   }
 
@@ -856,7 +854,7 @@ export class RhythmGame {
     this.celebrateCombo(lane);
     this.renderHealth();
     this.field.illuminate(lane, note.path ? 25 : perfect ? 19 : 10);
-    this.feedback(perfect ? t("Точно!", "Perfect") : "Хорошо", perfect ? "#71f5da" : "#d6bbff",
+    this.feedback(perfect ? "Идеально" : "Хорошо", perfect ? "#71f5da" : "#d6bbff",
       this.timingText(offsetMs));
     this.updateScores();
   }
@@ -918,7 +916,8 @@ export class RhythmGame {
     }
     if (changed) {
       this.updateScores();
-      if (!all && this.feedbackUntil + 50 < performance.now()) this.feedback("Пропуск", "#d0b5ec");
+      // A nearby hit may still be visible when the next note expires.
+      if (!all) this.showMiss();
     }
   }
 
@@ -930,20 +929,27 @@ export class RhythmGame {
   clearFeedback() {
     this.feedbackAnimation?.cancel();
     this.feedbackAnimation = null;
+    item("judgement-message").classList.remove("missed");
     item("judgement").textContent = "";
     item("judgement-detail").textContent = "";
   }
 
-  feedback(label, color, detail = "") {
+  showMiss(detail = "") {
+    this.feedback("Промах", "#ff8997", detail, true);
+  }
+
+  feedback(label, color, detail = "", missed = false) {
     const judgement = item("judgement");
     judgement.textContent = t(label);
     judgement.style.color = color;
     item("judgement-detail").textContent = t(detail);
     const message = item("judgement-message");
+    message.classList.toggle("missed", missed);
     const moving = !this.field.motion?.matches;
     this.feedbackAnimation?.cancel();
+    const entry = missed ? "scale(1.08)" : "translateY(2px)";
     this.feedbackAnimation = message.animate?.([
-      { opacity: .85, transform: moving ? "translateY(2px)" : "none" },
+      { opacity: missed ? 1 : .85, transform: moving ? entry : "none" },
       { opacity: 1, transform: "none", offset: .22 },
       { opacity: 1, transform: "none", offset: .62 },
       { opacity: 0, transform: moving ? "translateY(-2px)" : "none" }

@@ -96,7 +96,7 @@ test.describe("dense touch charts", () => {
         }
         return samples;
       }, inset);
-      await expect(page.locator("#judgement")).toHaveText("Точно!");
+      await expect(page.locator("#judgement")).toHaveText("Идеально");
       await expect(page.locator("#judgement-detail")).toHaveText("−35 мс");
       expect(Math.max(...frames.map(f => f.offset))).toBeLessThan(1);
       expect(Math.min(...frames.map(f => f.gap))).toBeGreaterThan(0);
@@ -115,11 +115,12 @@ test.describe("dense touch charts", () => {
       document.querySelector(".game-layout").style.setProperty("--safe-left", "44px");
       const bounds = selector => document.querySelector(selector).getBoundingClientRect();
       const obstacles = [".health-hud", ".scorebar", ".progress", ".game-actions"].map(bounds);
-      return [["Лишний удар", "−6 HP", 5], ["Удерживай клавишу", "", 5],
-        ["Слайд сорван", "Удержание ушло с маршрута", 0]].map(([label, detail, combo]) => {
+      return [["Промах", "", 5], ["Удерживай клавишу", "", 5],
+        ["Промах", "Держи до конца", 0]].map(([label, detail, combo]) => {
         game.run.combo = combo;
         game.updateCombo();
-        game.feedback(label, "#ff859c", detail);
+        if (label === "Промах") game.showMiss(detail);
+        else game.feedback(label, "#ff859c", detail);
         const r = bounds("#judgement-message");
         return Math.min(game.field.spawn - r.bottom, ...obstacles.map(t =>
           Math.max(t.left - r.right, r.left - t.right, r.top - t.bottom)));

@@ -336,6 +336,15 @@ body[data-menu] .listen-file[aria-pressed="true"] { background: var(--signal); }
 #game #combo::after { left: calc(100% + .37em); transform: translateY(-50%); }
 #game .hit-feedback:has(#combo[hidden]) .judgement-message { grid-row: 2; }
 #game .hit-feedback:has(#combo[hidden]) .judgement-detail { font-size: 1em; }
+/* A lost note frees the number row. An extra tap keeps its combo. */
+#game .missed #judgement {
+  font-size: 1.45em; line-height: 1.05;
+  text-shadow: 0 .08em 0 #872449, 0 .15em 0 #0b1026, 0 0 .3em #0b1026;
+}
+#game .hit-feedback:has(#combo[hidden]) .missed #judgement { font-size: var(--digits); }
+#game .hit-feedback:has(#combo[hidden]) .missed:has(.judgement-detail:not(:empty)) {
+  grid-row: 1 / 3; flex-direction: column; gap: .32em;
+}
 /* Keep the longer hints clear of the score, including landscape notches. */
 @container (max-width: 1030px) {
   #game .game-layout .game-toolbar {

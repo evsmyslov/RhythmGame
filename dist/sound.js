@@ -1,4 +1,4 @@
-import { t } from "./i18n.js?v=38";
+import { t } from "./i18n.js?v=51";
 import { preferences } from "./settings.js?v=22";
 
 const previewSeconds = 12;

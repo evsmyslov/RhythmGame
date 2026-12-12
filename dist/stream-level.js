@@ -1,6 +1,6 @@
 import { spaceGestures } from "./chart-spacing.js?v=46";
 import { videoGrid } from "./beat-start.js?v=46";
-import { t } from "./i18n.js?v=38";
+import { t } from "./i18n.js?v=51";
 import { maxDuration } from "./audio.js?v=46";
 import { connectPlayer, waitFor } from "./stream-player.js?v=46";
 

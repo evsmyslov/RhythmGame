@@ -50,8 +50,8 @@ test("one empty tap is free, a real chord does not reset a burst and repeat keyd
   expect(r.chord).toMatchObject({ health: 100, score: 2012, perfect: 2, combo: 2, accuracy: 1 });
   expect(r.burst).toEqual({ ...r.chord, health: 94 });
   expect(r.extra).toBe(1);
-  await expect(page.locator("#judgement")).toHaveText("Extra tap");
-  await expect(page.locator("#judgement-detail")).toHaveText("−6 HP");
+  await expect(page.locator("#judgement")).toHaveText("Miss");
+  await expect(page.locator("#judgement-detail")).toBeEmpty();
 });
 
 test("a late input after an automatic miss is protected once, even on skipped frames", async ({ page }) => {
@@ -145,4 +145,45 @@ test("pause ends a burst, retry resets its counter, and training stays penalty-f
     for (let i = 0; i < 30; i++) driver.tap(3);
     return [attempt.phase, attempt.run.extraTaps];
   })).toEqual(["playing", 0]);
+});
+
+test.describe("Russian feedback", () => {
+  test.use({ hasTouch: true, locale: "ru-RU", viewport: { width: 568, height: 320 } });
+
+  test("hits keep their grades and misses show one prominent label without HP loss values", async ({ page }, info) => {
+    const path = [{ time: 5, lane: 0 }, { time: 6, lane: 1 }];
+    await openAttempt(page, { duration: 7, notes: [
+      { time: .5, lane: 1 }, { time: 1.5, lane: 2 }, { time: 1.8, lane: 0 },
+      { time: 3.5, lane: 3 }, { ...path[0], path }
+    ] });
+    async function check(ms, lane, label, detail, file) {
+      const cue = await page.evaluate(({ ms, lane }) => {
+        driver.advance(ms);
+        if (lane !== null) driver.tap(lane);
+        for (const animation of [attempt.feedbackAnimation, attempt.comboAnimation]) {
+          if (!animation) continue;
+          animation.pause();
+          animation.currentTime = 110;
+        }
+        return ["judgement", "judgement-detail"].map(id => document.getElementById(id).textContent);
+      }, { ms, lane });
+      expect(cue).toEqual([label, detail]);
+      const size = await page.locator("#judgement").evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+      if (label === "Промах") expect(size).toBeGreaterThanOrEqual(22);
+      await page.screenshot({ path: info.outputPath(file + ".png") });
+    }
+    await check(468, 1, "Идеально", "−32 мс", "perfect");
+    await check(1620, 2, "Хорошо", "+120 мс", "good");
+    // Automatic miss while the Good animation is still active.
+    await check(2100, null, "Промах", "", "miss");
+    await check(3460, 2, "Не та дорожка", "", "wrong-lane");
+    await check(3500, 1, "Промах", "", "penalty");
+    await page.evaluate(() => {
+      driver.tap(3);
+      driver.advance(5000);
+      driver.tap(0);
+    });
+    await check(5300, null, "Промах", "Держи до конца", "release");
+    expect(await page.evaluate(() => [attempt.run.misses, attempt.run.extraTaps])).toEqual([2, 1]);
+  });
 });
