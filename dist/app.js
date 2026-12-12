@@ -26,9 +26,10 @@ const removeFile = item("remove-file");
 const errorMessage = item("source-error");
 const home = item("home");
 const gameScreen = item("game");
-const nativeApp = location.hostname === "appassets.androidplatform.net";
+const iphoneApp = location.origin === "http://127.0.0.1:48726" && navigator.userAgent.includes("Pulsewake-iOS/1");
+const nativeApp = iphoneApp || location.hostname === "appassets.androidplatform.net";
 document.documentElement.classList.toggle("native-app", nativeApp);
-let androidPaused = false;
+let nativePaused = false;
 const game = new RhythmGame(() => {
   lobbyMusic.clearFilePreview();
   enterLandscape();
@@ -124,7 +125,7 @@ bindCalibration(button => {
     game.open(calibrationLesson.practiceSource);
   }
   calibrationLesson = null;
-  if (gameScreen.hidden && !androidPaused) lobbyMusic.setInLobby(true);
+  if (gameScreen.hidden && !nativePaused) lobbyMusic.setInLobby(true);
 });
 
 if (location.hash === "#play") history.replaceState(null, "", location.pathname + location.search);
@@ -478,7 +479,7 @@ lessonButton.onclick = async () => {
   item("help-error").hidden = true;
   try {
     const original = await loadMap(catalog.find(map => map.id === "glass-ferry"), controller.signal);
-    if (!guide.open || document.hidden || androidPaused || !gameScreen.hidden) return;
+    if (!guide.open || document.hidden || nativePaused || !gameScreen.hidden) return;
     guide.close();
     returnFocus = item("help-button");
     showGame(original);
@@ -629,14 +630,14 @@ window.pulsewakeBack = () => {
 
 if (nativeApp) {
   window.addEventListener("pulsewake-pause", () => {
-    androidPaused = true;
+    nativePaused = true;
     game.pause(false);
     game.stream?.player?.pause();
     if (item("timing-dialog").open) item("timing-dialog").close();
     lobbyMusic.setInLobby(false);
   });
   window.addEventListener("pulsewake-resume", () => {
-    androidPaused = false;
+    nativePaused = false;
     if (gameScreen.hidden && !item("timing-dialog").open) lobbyMusic.setInLobby(true);
   });
 }

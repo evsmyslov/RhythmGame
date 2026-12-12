@@ -1,0 +1,22 @@
+name: Pulsewake iPhone
+on:
+  push:
+    branches: ['reengineering/pulsewake-2']
+    paths: ['ios/**', 'dist/**', '.github/workflows/ios.yml']
+  pull_request:
+    paths: ['ios/**', 'dist/**', '.github/workflows/ios.yml']
+permissions:
+  contents: read
+jobs:
+  iphone:
+    runs-on: macos-15
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile for iPhone and play a bundled track in the simulator
+        run: bash ios/verify.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ runner.temp }}/Pulsewake-simulator.zip
+          retention-days: 14

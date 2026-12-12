@@ -1,6 +1,6 @@
-const currentCache = "ritm-v46";
+const currentCache = "ritm-v47";
 const files = [
-  "./", "./index.html", "./styles.css?v=46", "./pulsewake.css?v=46", "./assets/covers/neon-pulse.webp", "./app.js?v=46", "./audio.js?v=46", "./sound.js?v=43", "./game.js?v=46", "./core/run-state.js?v=1", "./core/stream-clock.js?v=2", "./core/input-timing.js?v=1", "./core/frame-intervals.js?v=1", "./core/audio-clock.js?v=1",
+  "./", "./index.html", "./styles.css?v=46", "./pulsewake.css?v=46", "./assets/covers/neon-pulse.webp", "./app.js?v=47", "./audio.js?v=46", "./sound.js?v=43", "./game.js?v=46", "./core/run-state.js?v=1", "./core/stream-clock.js?v=2", "./core/input-timing.js?v=1", "./core/frame-intervals.js?v=1", "./core/audio-clock.js?v=1",
   "./practice.js?v=38", "./played-tracks.js?v=46", "./chart-spacing.js?v=46", "./settings.js?v=22", "./provider-import.js?v=22", "./mp3-export.js?v=38", "./mp3-worker.js?v=22", "./vendor/lamejs/lame.min.js",
   "./beat-start.js?v=46", "./assets/video-timing.json", "./assets/barlow-condensed-extrabold-italic.ttf",
   "./i18n.js?v=38", "./library.js?v=46", "./catalog.js?v=22",
