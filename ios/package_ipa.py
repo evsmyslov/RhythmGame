@@ -22,8 +22,10 @@ def package(app: Path, dist: Path) -> bytes:
             files[path.relative_to(app).as_posix()] = path
 
     assets = {"dist/" + p.relative_to(dist).as_posix(): p for p in dist.rglob("*") if p.is_file()}
-    # actool can also emit loose iPhone renditions alongside the compiled catalog.
-    renditions = files.keys() & {"AppIcon60x60@2x.png", "AppIcon60x60@3x.png"}
+    # The universal iOS icon can emit an iPad PNG even for an iPhone-only target.
+    renditions = files.keys() & {
+        "AppIcon60x60@2x.png", "AppIcon60x60@3x.png", "AppIcon76x76@2x~ipad.png"
+    }
     expected = {"Pulsewake", "Info.plist", "PkgInfo", "Assets.car"} | assets.keys() | renditions
     if files.keys() != expected or "dist/index.html" not in assets:
         raise ValueError(f"Unexpected or missing bundle files: {sorted(expected ^ files.keys())}")

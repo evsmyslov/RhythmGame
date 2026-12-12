@@ -44,6 +44,12 @@ class PackageTests(unittest.TestCase):
                 self.assertEqual(ipa.read(name), (self.app / Path(name).relative_to("Payload/Pulsewake.app")).read_bytes())
             self.assertEqual((ipa.getinfo("Payload/Pulsewake.app/Pulsewake").external_attr >> 16) & 0o777, 0o755)
 
+    def test_preserves_optional_ipad_rendition_from_universal_catalog(self):
+        name = "AppIcon76x76@2x~ipad.png"
+        (self.app / name).write_bytes(b"rendition")
+        with ZipFile(BytesIO(package(self.app, self.dist))) as ipa:
+            self.assertEqual(ipa.read("Payload/Pulsewake.app/" + name), b"rendition")
+
     def test_rejects_empty_catalog_and_missing_primary_icon(self):
         catalog = self.app / "Assets.car"
         catalog.write_bytes(b"")
@@ -65,7 +71,7 @@ class PackageTests(unittest.TestCase):
 
     def test_rejects_profile_signature_debug_and_extra_assets(self):
         for name in ("embedded.mobileprovision", "_CodeSignature/CodeResources",
-                     "Pulsewake.debug.dylib", "AppIcon-extra.png", "dist/extra.js"):
+                     "Pulsewake.debug.dylib", "AppIcon-extra.png", "AppIcon76x76@2x~ipad.png.bak", "dist/extra.js"):
             with self.subTest(name=name):
                 path = self.app / name
                 path.parent.mkdir(exist_ok=True)
