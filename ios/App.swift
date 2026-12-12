@@ -22,6 +22,18 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.rootViewController = game
         self.window = window
         window.makeKeyAndVisible()
+        game.receive(options.urlContexts.map { $0.url })
+        #if DEBUG && targetEnvironment(simulator)
+        // Feed the same cold-start queue as Files without requiring an iCloud account.
+        if CommandLine.arguments.contains("--smoke-import"),
+           let song = Bundle.main.url(forResource: "neon-pulse", withExtension: "mp3", subdirectory: "dist/assets") {
+            game.receive([song])
+        }
+        #endif
+    }
+
+    func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
+        game.receive(contexts.map { $0.url })
     }
 
     func sceneWillResignActive(_ scene: UIScene) { game.pause() }
@@ -34,6 +46,10 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
     private var interruption: NSObjectProtocol?
     private var downloads: [ObjectIdentifier: URL] = [:]
     private var active = false
+    private var pageReady = false
+    private var pending: [URL] = []
+    private var importing = false
+    private var importError: SongImport.Failure?
 
     override var prefersStatusBarHidden: Bool { true }
     override var prefersHomeIndicatorAutoHidden: Bool { true }
@@ -74,6 +90,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
     }
 
     private func launch() {
+        pageReady = false
         do {
             let assets = try AssetServer()
             server = assets
@@ -103,16 +120,59 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         active = true
         // JS only resumes lobby music. A suspended attempt needs a new user gesture.
         web?.evaluateJavaScript("window.dispatchEvent(new Event('pulsewake-resume'))")
+        handleDocuments()
+    }
+
+    func receive(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        pending.append(contentsOf: urls)
+        handleDocuments()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        handleDocuments()
+    }
+
+    private func handleDocuments() {
+        guard pageReady, active, !importing, presentedViewController == nil else { return }
+        if pending.count > 1 {
+            pending.removeAll()
+            importError = .multiple
+        }
+        if let issue = importError {
+            importError = nil
+            let ru = Locale.preferredLanguages.first?.hasPrefix("ru") == true
+            let alert = UIAlertController(title: "Pulsewake", message: issue.message(ru: ru), preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "OK", style: .default) { [weak self, weak alert] _ in
+                // Another file can arrive while the first alert is visible.
+                alert?.dismiss(animated: true) { self?.handleDocuments() }
+            })
+            present(alert, animated: true)
+            return
+        }
+        guard let url = pending.popLast() else { return }
+        importing = true
+        Task {
+            do { try await SongImport.open(url, in: web) }
+            catch { importError = (error as? SongImport.Failure) ?? .unreadable }
+            importing = false
+            handleDocuments()
+        }
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        pageReady = true
         if !active { pause() }
+        handleDocuments()
         #if DEBUG && targetEnvironment(simulator)
-        if CommandLine.arguments.contains("--smoke") { smokeTest(webView) }
+        if let mode = CommandLine.arguments.first(where: { ["--smoke", "--smoke-guards", "--smoke-import", "--smoke-reopen"].contains($0) }) {
+            smokeTest(webView, mode: mode)
+        }
         #endif
     }
 
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { pageReady = false; webView.reload() }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         if (error as NSError).code != NSURLErrorCancelled { unavailable() }

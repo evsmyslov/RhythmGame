@@ -22,17 +22,22 @@ xcrun simctl bootstatus "$device" -b
 xcrun simctl install "$device" "$app"
 bundle=app.pulsewake.mobile
 home=$(xcrun simctl get_app_container "$device" "$bundle" data)
-xcrun simctl launch "$device" "$bundle" --smoke
-for _ in {1..90}; do
-  if [[ -f "$home/Documents/smoke.txt" ]]; then
-    cat "$home/Documents/smoke.txt"
-    echo
-    grep -q '^PASS ' "$home/Documents/smoke.txt"
-    ditto -c -k --keepParent "$app" "${RUNNER_TEMP:-$out}/Pulsewake-simulator.zip"
-    exit 0
+# Separate report names prevent stale successes. Keep the same app container
+# between import and replay so the last launch must read the saved audio.
+for mode in --smoke --smoke-guards --smoke-import --smoke-reopen; do
+  report="$home/Documents/$mode.txt"
+  xcrun simctl launch "$device" "$bundle" "$mode"
+  for _ in {1..90}; do
+    [[ -f "$report" ]] && break
+    sleep 1
+  done
+  if [[ ! -f "$report" ]]; then
+    echo "Timed out waiting for $mode" >&2
+    xcrun simctl spawn "$device" log show --last 1m --predicate 'process == "Pulsewake"' | tail -50
+    exit 1
   fi
-  sleep 1
+  echo "$mode $(cat "$report")"
+  grep -q '^PASS ' "$report"
+  xcrun simctl terminate "$device" "$bundle"
 done
-echo "Timed out waiting for simulator report" >&2
-xcrun simctl spawn "$device" log show --last 1m --predicate 'process == "Pulsewake"' | tail -50
-exit 1
+ditto -c -k --keepParent "$app" "${RUNNER_TEMP:-$out}/Pulsewake-simulator.zip"

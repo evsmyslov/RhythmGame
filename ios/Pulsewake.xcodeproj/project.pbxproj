@@ -7,17 +7,19 @@
     A10000000000000000000001 = {isa = PBXBuildFile; fileRef = A20000000000000000000001; };
     A10000000000000000000002 = {isa = PBXBuildFile; fileRef = A20000000000000000000002; };
     A10000000000000000000003 = {isa = PBXBuildFile; fileRef = A20000000000000000000003; };
+    A10000000000000000000007 = {isa = PBXBuildFile; fileRef = A20000000000000000000007; };
     A10000000000000000000004 = {isa = PBXBuildFile; fileRef = A20000000000000000000004; };
     A20000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
     A20000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssetServer.swift; sourceTree = "<group>"; };
     A20000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Smoke.swift; sourceTree = "<group>"; };
+    A20000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongImport.swift; sourceTree = "<group>"; };
     A20000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = folder; path = ../dist; sourceTree = "<group>"; };
     A20000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
     A20000000000000000000006 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Pulsewake.app; sourceTree = BUILT_PRODUCTS_DIR; };
 
     A30000000000000000000001 = {
       isa = PBXGroup;
-      children = (A20000000000000000000001, A20000000000000000000002, A20000000000000000000003, A20000000000000000000004, A20000000000000000000005, A30000000000000000000002);
+      children = (A20000000000000000000001, A20000000000000000000002, A20000000000000000000003, A20000000000000000000007, A20000000000000000000004, A20000000000000000000005, A30000000000000000000002);
       sourceTree = "<group>";
     };
     A30000000000000000000002 = {isa = PBXGroup; children = (A20000000000000000000006); name = Products; sourceTree = "<group>"; };
@@ -32,7 +34,7 @@
       productReference = A20000000000000000000006;
       productType = "com.apple.product-type.application";
     };
-    A50000000000000000000001 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A10000000000000000000002, A10000000000000000000003); runOnlyForDeploymentPostprocessing = 0; };
+    A50000000000000000000001 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A10000000000000000000002, A10000000000000000000003, A10000000000000000000007); runOnlyForDeploymentPostprocessing = 0; };
     A50000000000000000000002 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
     A50000000000000000000003 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000004); runOnlyForDeploymentPostprocessing = 0; };
 
@@ -54,6 +56,7 @@
       isa = XCBuildConfiguration;
       name = Debug;
       buildSettings = {
+        ALWAYS_SEARCH_USER_PATHS = NO;
         SDKROOT = iphoneos;
         IPHONEOS_DEPLOYMENT_TARGET = 17.0;
         SWIFT_VERSION = 5.0;
@@ -66,6 +69,7 @@
       isa = XCBuildConfiguration;
       name = Release;
       buildSettings = {
+        ALWAYS_SEARCH_USER_PATHS = NO;
         SDKROOT = iphoneos;
         IPHONEOS_DEPLOYMENT_TARGET = 17.0;
         SWIFT_VERSION = 5.0;
@@ -78,7 +82,7 @@
       name = Debug;
       buildSettings = {
         CODE_SIGN_STYLE = Automatic;
-        CURRENT_PROJECT_VERSION = 1;
+        CURRENT_PROJECT_VERSION = 2;
         INFOPLIST_FILE = Info.plist;
         MARKETING_VERSION = 2.0.0;
         PRODUCT_BUNDLE_IDENTIFIER = app.pulsewake.mobile;
@@ -91,7 +95,7 @@
       name = Release;
       buildSettings = {
         CODE_SIGN_STYLE = Automatic;
-        CURRENT_PROJECT_VERSION = 1;
+        CURRENT_PROJECT_VERSION = 2;
         INFOPLIST_FILE = Info.plist;
         MARKETING_VERSION = 2.0.0;
         PRODUCT_BUNDLE_IDENTIFIER = app.pulsewake.mobile;

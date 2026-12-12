@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
-      - name: Compile for iPhone and play a bundled track in the simulator
+      - name: Build for iPhone and check playback, import and library persistence in Simulator
         run: bash ios/verify.sh
       - uses: actions/upload-artifact@v7
         with:
