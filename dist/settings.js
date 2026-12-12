@@ -1,4 +1,4 @@
-const defaults = { music: 85, hits: 75, lobby: 45, vibration: false, frameStats: false, effects: "auto" };
+const defaults = { music: 85, hits: 75, lobby: 45, vibration: false, frameStats: false, practiceHints: true, effects: "auto" };
 const effectsModes = ["auto", "low", "full"];
 export const preferences = { ...defaults };
 try {
@@ -6,6 +6,7 @@ try {
   for (const key of ["music", "hits", "lobby"]) {
     if (Number.isFinite(saved?.[key])) preferences[key] = Math.max(0, Math.min(100, Math.round(saved[key])));
   }
+  preferences.practiceHints = saved?.practiceHints !== false;
   preferences.frameStats = saved?.frameStats === true;
   preferences.vibration = saved?.vibration === true;
   if (effectsModes.includes(saved?.effects)) preferences.effects = saved.effects;
@@ -17,7 +18,7 @@ export function bindSettings(game, lobbyAudio) {
     lobbyAudio.volume = preferences.lobby / 100;
     game.applyPreferences();
   }
-  for (const control of dialog.querySelectorAll("[data-pref]")) {
+  for (const control of document.querySelectorAll("[data-pref]")) {
     const key = control.dataset.pref;
     const range = control.type === "range";
     const output = range && control.parentElement.querySelector("output");

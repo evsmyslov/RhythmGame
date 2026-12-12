@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { waveFile } from "../fixtures/click-track.js";
 
 async function finishGlassFerry(page) {
   await page.goto("./");
@@ -84,4 +85,61 @@ test.describe("Russian touch layout", () => {
     await expect(page.locator("#countdown")).toBeVisible();
     await expect(page.locator(".scorebar")).toBeVisible();
   });
+});
+
+test("a local recording keeps its best on replay and after reopening from the offline library", async ({ page, context }) => {
+  await page.goto("./");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await page.locator('#title-pane [data-tab="custom"]').click();
+  await page.locator("#track-file").setInputFiles({ name: "practice-beats.wav", mimeType: "audio/wav", buffer: waveFile(12) });
+  await page.locator("#generate-button").click();
+  await expect(page.locator("#ready-screen")).toBeVisible();
+  await page.evaluate(async () => {
+    const url = performance.getEntriesByType("resource").find(e => new URL(e.name).pathname.endsWith("/game.js")).name;
+    const { RhythmGame } = await import(url);
+    RhythmGame.prototype.countBeforePlay = async function () {
+      window.runGame = this;
+      window.replayTime = 0;
+    };
+    RhythmGame.prototype.playedTime = () => window.replayTime;
+  });
+  let best;
+  for (const button of ["start-button", "replay-button"]) {
+    await page.locator("#" + button).click();
+    await page.waitForFunction(() => window.runGame?.phase === "playing" && window.runGame.recordedPlay);
+    const run = await page.evaluate(() => {
+      const key = (type, lane) => document.dispatchEvent(new KeyboardEvent(type, { code: ["KeyD", "KeyF", "KeyJ", "KeyK"][lane], bubbles: true }));
+      for (const note of runGame.notes) {
+        window.replayTime = note.time;
+        let lane = note.lane;
+        key("keydown", lane);
+        for (const next of note.path?.slice(1) || []) {
+          window.replayTime = next.time;
+          if (next.lane !== lane) {
+            key("keydown", next.lane);
+            key("keyup", lane);
+            lane = next.lane;
+          }
+        }
+        key("keyup", lane);
+      }
+      window.replayTime = runGame.track.duration + 1;
+      return [runGame.notes.length, runGame.track.difficulty];
+    });
+    expect(run[0]).toBeGreaterThan(0);
+    await expect(page.locator("#result-back")).toBeVisible();
+    await expect(page.locator("#result-accuracy")).toHaveText("100%");
+    const score = await page.locator("#result-score").innerText();
+    if (best) expect(score).toBe(best);
+    await expect(page.locator("#result-record")).toContainText(best ? "Matched personal best" : "New personal best");
+    best = score;
+    console.log("PW-034 file replay", { notes: run[0], level: run[1], score });
+  }
+  await page.locator("#result-back").click();
+  await context.setOffline(true);
+  await page.reload();
+  await page.locator('#title-pane [data-tab="history"]').click();
+  await page.locator("#played-list li").filter({ hasText: "practice-beats.wav" }).locator(".history-play").click();
+  await expect(page.locator("#ready-record")).toContainText(best);
 });

@@ -932,12 +932,32 @@ body[data-menu="title"] :is(.header-inner,#title-pane) :focus-visible { outline:
 @keyframes kick { 50% { transform: rotate(-12deg); } }
 @keyframes ripple { from { transform: scale(.9); stroke: #9380ed; } to { transform: scale(1.15); stroke: transparent; } }
 #practice-hint {
-  position: absolute; top: calc(56px + var(--safe-top)); left: max(12px, var(--safe-left));
-  z-index: 1; max-width: min(32%, 222px); padding: 7px 10px; margin: 0;
-  border-inline-start: 3px solid #ffd18c; border-radius: 3px;
-  color: #fff5e5; background: #141522ed; font-size: clamp(.76rem, 2.8vh, .94rem);
-  line-height: 1.32; font-weight: 650; pointer-events: none;
+  --side: max(12px, var(--safe-left));
+  position: absolute; top: calc(56px + var(--safe-top)); left: var(--side);
+  z-index: 1; width: min(238px, 30cqw - var(--side)); padding: 7px 10px; margin: 0;
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px;
+  border-radius: 14px; background: #10162cee; box-shadow: 0 3px 0 #090d2080;
+  color: var(--paper); font: 650 clamp(12px, .8rem, min(2.3cqw, 17px))/1.25 Manrope, sans-serif;
+  pointer-events: none;
 }
+#practice-hint strong { color: var(--signal); font: 650 clamp(11px, 1.7cqw, 16px)/1.2 var(--display); letter-spacing: -.025em; }
+#practice-hint span { grid-column: 1/-1; text-wrap: balance; }
+#practice-hint svg { width: clamp(48px, 9cqw, 88px); height: auto; color: #8689bb; stroke-width: 2.5; }
+#practice-hint svg > circle { fill: var(--signal); stroke: var(--paper); stroke-width: 2; }
+#practice-hint rect { fill: var(--orbit); stroke: var(--accent); }
+#practice-hint:not([data-gesture="slide"]) rect, #practice-hint:not([data-gesture="chord"]) .second-finger { display: none; }
+
+#practice-review {
+  display: flex; justify-content: space-between; gap: 4px; flex-wrap: wrap;
+  list-style: none; padding: 0; margin: 8px 0;
+}
+#practice-review li {
+  display: flex; align-items: center; gap: .4em;
+  color: #ff9baa; font-size: clamp(12px, .82rem, 16px);
+}
+#practice-review .complete { color: var(--signal); }
+#practice-review svg { width: 1.3em; height: 1.3em; stroke-width: 3; }
+#practice-review .complete svg { color: var(--ink); border-radius: 50%; background: var(--signal); }
 #practice-button { min-height: 44px; }
 
 #results-screen #practice-calibrate { min-height: 44px; margin: 0; padding-inline: 0; }

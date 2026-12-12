@@ -9,6 +9,7 @@ test("four gestures on the real field, then the original Glass Ferry with its be
   await openAttempt(page, { practice: true });
   const hint = page.locator("#practice-hint");
   await expect(hint).toContainText("Tap when");
+  await expect(page.locator("#practice-finger")).toHaveAttribute("cx", "10");
   await page.evaluate(() => {
     const beat = 60000 / 76;
     driver.advance(4 * beat); driver.tap(0);
@@ -16,6 +17,7 @@ test("four gestures on the real field, then the original Glass Ferry with its be
     driver.advance(7.1 * beat);
   });
   await expect(hint).toContainText("Hold lane three");
+  await expect(page.locator("#practice-finger")).toHaveAttribute("cx", "50");
   await page.evaluate(() => {
     const beat = 60000 / 76;
     driver.advance(9 * beat); driver.send(driver.pointer("pointerdown", 2));
@@ -23,8 +25,11 @@ test("four gestures on the real field, then the original Glass Ferry with its be
     driver.advance(14 * beat); driver.send(driver.pointer("pointerdown", 1, 17));
     driver.advance(15.3 * beat);
   });
-  await expect(hint).toContainText("from lane two to lane three");
+  await expect(hint).toContainText("from lane 2 to 3 without lifting");
   await expect(hint).toBeInViewport({ ratio: 1 });
+  const finger = Number(await page.locator("#practice-finger").getAttribute("cx"));
+  expect(finger).toBeGreaterThan(40);
+  expect(finger).toBeLessThan(50);
   await page.screenshot({ path: info.outputPath("practice-slide-en.jpg"), type: "jpeg", quality: 92 });
   await page.evaluate(() => {
     const beat = 60000 / 76;
@@ -33,6 +38,7 @@ test("four gestures on the real field, then the original Glass Ferry with its be
     driver.advance(18 * beat);
   });
   await expect(hint).toContainText("two outer lanes");
+  await expect(hint.locator(".second-finger")).toBeVisible();
   await page.evaluate(() => {
     const beat = 60000 / 76;
     driver.advance(20 * beat);
@@ -44,6 +50,8 @@ test("four gestures on the real field, then the original Glass Ferry with its be
   expect(await page.evaluate(() => driver.state())).toMatchObject({ perfect: 6, misses: 0, phase: "finished" });
   await expect(hint).toBeHidden();
   await expect(page.locator("#result-level")).toHaveText("Unranked");
+  await expect(page.locator("#practice-review .complete strong")).toHaveText(["Tap", "Hold", "Slide", "Chord"]);
+  await expect(page.locator("#result-art")).toHaveAttribute("src", /glass-ferry.webp$/);
   await expect(page.locator("#result-record")).toBeHidden();
   await expect(page.locator("#result-board")).toBeHidden();
   expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("ritm-best-v1:")))).toEqual([best]);
@@ -64,10 +72,19 @@ test.describe("Russian training on a small landscape screen", () => {
     await expect(page.locator("#practice-hint")).toContainText("Нажми");
     await page.locator("#pause-button").click();
     await expect(page.locator("#practice-hint")).toBeHidden();
+    const hints = page.getByRole("checkbox", { name: "Подсказки жестов" });
+    await expect(hints).toBeChecked();
+    await hints.uncheck();
+    await page.locator("#start-button").click();
+    await page.waitForFunction(() => window.attempt.phase === "playing");
+    await expect(page.locator("#practice-hint")).toBeHidden();
+    await page.locator("#pause-button").click();
+    await expect(hints).not.toBeChecked();
     await expect(page.locator("#practice-button")).toHaveText("К треку Glass Ferry");
     await page.locator("#practice-button").click();
     await expect(page.locator("#ready-detail")).toContainText("34");
     await expect(page.locator("#practice-button")).toHaveText("Пройти тренировку");
+    await expect(page.locator("#practice-options")).toBeHidden();
     await expect(page.locator("#practice-button")).toBeInViewport({ ratio: 1 });
     await expect(page.locator("#start-button")).toBeInViewport({ ratio: 1 });
     await page.locator("#start-button").click();
@@ -92,6 +109,58 @@ test("the training countdown can be cancelled offline and the map still starts",
   await page.locator("#start-button").click();
   await expect(page.locator("#countdown")).toBeVisible();
   await expect(page.locator("#practice-hint")).toBeHidden();
+});
+
+test("practice hints stay off across an offline reload and can be restored from pause", async ({ page, context }) => {
+  await page.goto("./");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await context.setOffline(true);
+  const hints = page.getByRole("checkbox", { name: "Gesture hints" });
+  for (const enabled of [true, false]) {
+    await page.locator("#help-button").click();
+    await page.locator("#help-practice").click();
+    await expect(page.locator("#countdown")).toBeVisible();
+    await expect(page.locator("#countdown")).toBeHidden({ timeout: 10000 });
+    await expect(page.locator("#practice-hint")).toBeVisible({ visible: enabled });
+    await page.locator("#pause-button").click();
+    await expect(hints).toBeChecked({ checked: enabled });
+    await hints.setChecked(!enabled);
+    if (enabled) await page.reload();
+  }
+  await page.locator("#restart-button").click();
+  await expect(page.locator("#practice-hint")).toBeVisible({ timeout: 10000 });
+});
+
+test("small lesson, larger text and reduced motion keep missed gestures separate", async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openAttempt(page, { practice: true });
+  await page.addStyleTag({ content: "html { font-size: 125% }" });
+  const hint = page.locator("#practice-hint");
+  await page.evaluate(() => {
+    const beat = 60000 / 76;
+    driver.advance(4 * beat); driver.tap(0);
+    driver.advance(6 * beat); driver.tap(1);
+    driver.advance(9 * beat); driver.send(driver.pointer("pointerdown", 2));
+    driver.advance(11.1 * beat); driver.send(driver.pointer("pointerup", 2));
+    driver.advance(14 * beat); driver.tap(1);
+    driver.advance(15.3 * beat);
+  });
+  await expect(hint).toContainText("Slide");
+  await expect(page.locator("#practice-finger")).toHaveAttribute("cx", "30");
+  expect(await hint.evaluate(el => {
+    const field = window.attempt.field;
+    const edge = (field.width - field.spanAt(el.offsetTop + el.offsetHeight)) / 2;
+    return el.scrollWidth <= el.clientWidth && el.offsetLeft + el.offsetWidth < edge;
+  })).toBe(true);
+  await page.evaluate(() => {
+    driver.advance(20 * 60000 / 76); driver.tap(0);
+    driver.advance(18000);
+  });
+  await expect(page.locator("#practice-review .complete strong")).toHaveText(["Tap", "Hold"]);
+  await expect(page.locator("#practice-review li:not(.complete) strong")).toHaveText(["Slide", "Chord"]);
+  await expect(page.locator("#practice-calibrate")).toBeInViewport({ ratio: 1 });
 });
 
 async function expectCalibrationControlsInView(page) {

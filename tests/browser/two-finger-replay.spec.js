@@ -96,6 +96,9 @@ test.describe("dense touch charts", () => {
         }
         return samples;
       }, inset);
+      expect(await page.locator("#combo").evaluate(el =>
+        ["::before", "::after"].map(side => getComputedStyle(el, side).content)
+      )).toEqual(["none", "none"]);
       await expect(page.locator("#judgement")).toHaveText("Идеально");
       await expect(page.locator("#judgement-detail")).toHaveText("−35 мс");
       expect(Math.max(...frames.map(f => f.offset))).toBeLessThan(1);

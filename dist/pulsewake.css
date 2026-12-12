@@ -269,7 +269,7 @@ body[data-menu] .listen-file[aria-pressed="true"] { background: var(--signal); }
 #game .pause-actions .secondary-button { min-height: 44px; margin-top: 4px; }
 #game .game-toolbar .scorebar { container-type: inline-size; }
 #game .game-toolbar .scorebar span { color: var(--accent); letter-spacing: 0; }
-#game .game-toolbar .scorebar strong { font: 700 clamp(.75rem,9.2cqw,1.1rem)/1.25 var(--display); letter-spacing: -.04em; }
+#game .game-toolbar .scorebar strong { font: 700 min(11.5cqw, clamp(.75rem,9.2cqw,1.1rem))/1.25 var(--display); letter-spacing: -.04em; }
 #game .progress { background: var(--panel); height: 4px; }
 #game .progress span { background: linear-gradient(90deg,var(--accent),var(--signal)); box-shadow: none; }
 #game .health-orb { width: 100%; height: 29px; border: none; stroke: none; color: var(--signal); background: none; filter: none; }
@@ -324,16 +324,9 @@ body[data-menu] .listen-file[aria-pressed="true"] { background: var(--signal); }
 }
 #game .judgement-detail:empty { display: none; }
 #game #combo {
-  position: relative; grid-row: 2; font-size: var(--digits); transform-origin: center;
+  grid-row: 2; font-size: var(--digits); transform-origin: center;
   color: #fffaff; text-shadow: 0 .075em 0 #7964ba, 0 .14em 0 #10142d, 0 0 .24em #0b1026;
 }
-#game #combo::before, #game #combo::after {
-  content: ""; position: absolute; top: 50%; width: .11em; height: .48em;
-  border-radius: 1em; background: var(--signal);
-  box-shadow: .2em 0 0 -.018em var(--accent), .4em 0 0 -.032em var(--signal);
-}
-#game #combo::before { right: calc(100% + .37em); transform: translateY(-50%) rotate(180deg); }
-#game #combo::after { left: calc(100% + .37em); transform: translateY(-50%); }
 #game .hit-feedback:has(#combo[hidden]) .judgement-message { grid-row: 2; }
 #game .hit-feedback:has(#combo[hidden]) .judgement-detail { font-size: 1em; }
 /* A lost note frees the number row. An extra tap keeps its combo. */
@@ -353,7 +346,53 @@ body[data-menu] .listen-file[aria-pressed="true"] { background: var(--signal); }
   }
   #game .game-toolbar .game-actions { justify-self: end; }
   #game .game-toolbar .health-hud { grid-template-columns: clamp(23px, 3.5cqw, 32px) 1fr; }
-  #game .game-toolbar .scorebar span { font-size: clamp(.58rem, 1.32cqw, .7rem); }
+  #game .game-toolbar .scorebar span { font-size: min(9.6cqw, clamp(.58rem, 1.32cqw, .7rem)); }
+}
+
+#practice-options {
+  cursor: pointer; min-height: 44px; padding: 6px 12px; border-radius: 16px;
+  font: 600 clamp(12px, .8rem, 15px)/1.3 var(--display); background: var(--panel); text-align: start;
+}
+#ready-screen:has(#practice-options:not([hidden]) input:not(:checked)) .ready-hint { display: none; }
+@container (min-width: 520px) {
+  #game #ready-screen:has(#practice-options:not([hidden])) {
+    width: min(100%, 556px); text-align: start;
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px 10px;
+    & .overlay-icon { display: none; }
+    & #ready-title { grid-column: span 3; font-size: clamp(20px, 4cqw, 30px); margin: 0; }
+    & #ready-detail { grid-column: span 3; margin: 0 0 6px; font-size: min(.9rem, 15px); }
+    & #practice-options { grid-area: 1 / 4 / 3 / -1; align-self: center; }
+    & .ready-hint, & .play-error { grid-column: 1/-1; margin: 0 0 6px; }
+    & .ready-actions, & .pause-actions { display: contents; }
+    & button { grid-column: span 3; min-height: 44px; padding-inline: 4px; margin: 0; }
+    & .text-button { text-align: center; justify-content: center; order: 1; font-size: min(.8rem, 14px); }
+    &:has(#pause-actions:not([hidden])) :is(#practice-button, #pause-settings, #pause-exit) {
+      grid-column: span 2; padding-inline: 0; font-size: min(2.1cqw, 12.5px);
+    }
+    & #ready-frames, & #ready-frames-input { order: 2; border-top: 1px solid var(--edge); font-size: .75rem; }
+    & #start-button, & #restart-button { margin: 0; font-size: min(1rem, 17px); }
+  }
+}
+
+/* Keep the lesson actions in reach even when the OS enlarges text. */
+#game .stage-overlay:has(#results-screen:not([hidden]) #practice-review:not([hidden])) {
+  padding-inline: max(12px, var(--safe-left)) max(12px, var(--safe-right));
+}
+#game #results-screen:has(#practice-review:not([hidden])) .result-diagnostics:not([open]) {
+  display: inline-block; margin-inline-start: 16px;
+}
+@container (max-height: 360px) {
+  #game #results-screen:has(#practice-review:not([hidden])) {
+    padding-block: 8px 4px;
+    & #result-art { width: 28px; height: 28px; }
+    & .result-metrics { margin-block: 5px 2px; padding-top: 3px; }
+    & #result-score { font-size: min(1.65rem, 26px); }
+    & .result-metrics dd:not(#result-score) { font-size: min(1.15rem, 21px); }
+    & #result-hit-timing > div { display: flex; align-items: baseline; gap: 5px; padding-inline: 7px; }
+    & #practice-review { margin-block: 4px 7px; }
+    & .result-actions button { font-size: min(.9rem, 15px); }
+    & #practice-calibrate { font-size: min(.78rem, 14px); }
+  }
 }
 
 #stream-wait {
@@ -447,13 +486,13 @@ body[data-menu] :is(#settings-dialog,#timing-dialog,#help-dialog,#install-dialog
 #settings-dialog :is(.range-setting,.pref-inline), #timing-dialog .pref-inline { font-weight: 650; font-size: clamp(.8rem,1.8vw,.94rem); }
 #settings-dialog .range-setting output { color: var(--signal); font: 650 .82rem var(--display); }
 #settings-dialog input[type="range"], #timing-dialog input[type="range"] { accent-color: var(--signal); height: 30px; cursor: pointer; }
-#settings-dialog input[type="checkbox"] {
+:is(#settings-dialog, #practice-options) input[type="checkbox"] {
   appearance: none; width: 46px; height: 26px; margin: 0; flex: none; border-radius: 20px;
   background: var(--edge); border: 1px solid #64719b; padding: 3px; cursor: pointer;
 }
-#settings-dialog input[type="checkbox"]::before { content: ""; display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--paper); }
-#settings-dialog input[type="checkbox"]:checked { background: var(--signal); border-color: var(--signal); }
-#settings-dialog input[type="checkbox"]:checked::before { transform: translateX(20px); background: var(--ink); }
+:is(#settings-dialog, #practice-options) input[type="checkbox"]::before { content: ""; display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--paper); }
+:is(#settings-dialog, #practice-options) input[type="checkbox"]:checked { background: var(--signal); border-color: var(--signal); }
+:is(#settings-dialog, #practice-options) input[type="checkbox"]:checked::before { transform: translateX(20px); background: var(--ink); }
 #settings-dialog .pref-inline { min-height: 44px; }
 :is(#settings-dialog,#timing-dialog) :is(.quiet-button,select) {
   background: var(--panel); color: var(--paper); border: 1px solid var(--edge); box-shadow: none;
@@ -488,7 +527,7 @@ body[data-menu] :is(#settings-dialog,#timing-dialog,#help-dialog,#install-dialog
   body:not(:has(#effects-mode option[value="low"]:checked)) #help-dialog[open] .guide-tap { animation: guide-press 1.58s ease-in-out infinite; }
   body:not(:has(#effects-mode option[value="low"]:checked)) #help-dialog[open] .guide-slide { animation: guide-sweep 1.58s ease-in-out infinite; }
   body:not(:has(#effects-mode option[value="low"]:checked)) #help-dialog[open] .guide-hold { animation: guide-glow 1.58s ease-in-out infinite; }
-  #settings-dialog input[type="checkbox"]::before { transition: transform .16s ease-out; }
+  :is(#settings-dialog, #practice-options) input[type="checkbox"]::before { transition: transform .16s ease-out; }
 }
 @media (min-width: 560px) and (orientation:landscape) {
   #settings-dialog, #help-dialog { width: min(94vw,760px); }

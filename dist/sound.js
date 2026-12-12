@@ -1,5 +1,5 @@
 import { t } from "./i18n.js?v=51";
-import { preferences } from "./settings.js?v=22";
+import { preferences } from "./settings.js?v=52";
 
 const previewSeconds = 12;
 const lobbyPreference = "ritm-lobby-music";

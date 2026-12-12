@@ -8,7 +8,7 @@
 | Веб | Сохранение origin, scope и пути запуска PWA. Тестируются переходы с `ritm-v22`, `ritm-v25`, `ritm-v26`, `ritm-v27` и `ritm-v28` на `ritm-v29`. Новые версии app/game/timing и core перечислены в sw.js. Закрытие старых клиентов даёт ожидающему worker активироваться. |
 | Личные рекорды | `ritm-best-v1:<songId>:<difficulty>`. Для авторской версии используется `<id>-v2`, для варианта встроенной карты — `<id>-remix-v2`. Ранние ключи остаются доступны previousTracks. |
 | Библиотека | IndexedDB `pulsewake-played`, версия 1; stores `entries` и `audio`. Каталог, демо, поток и собственный файл различаются полем kind. |
-| Предпочтения | `pulsewake-settings`, `pulsewake-language`, `ritm-timing-offset`, `pulsewake-timing-profiles-v1`, `ritm-lobby-music`. Для рейтинга сохраняются `pulsewake-player-name` и локальный `pulsewake-ranking-key`. |
+| Предпочтения | `pulsewake-settings`, `pulsewake-language`, `ritm-timing-offset`, `pulsewake-timing-profiles-v1`, `ritm-lobby-music`. В Slice.18 в `pulsewake-settings` добавлено поле `practiceHints`. Только явное `false` отключает подсказки тренировки. Старые настройки читаются без миграции. Для рейтинга сохраняются `pulsewake-player-name` и локальный `pulsewake-ranking-key`. |
 | Сервер | Первичный ключ D1 — (map, player), где player — хеш токена. Числовая шкала очков и ID авторских карт сохранены. |
 
 Браузерный тест upgrade запускает точное дерево беты, создаёт запись библиотеки с аудио, меняет дерево на том же origin, ждёт активации нового SW и повторяет файл на другой сложности уже без сети. Проверяются best и настройки. Это воспроизводимая проверка перехода между версиями веб-клиента.
