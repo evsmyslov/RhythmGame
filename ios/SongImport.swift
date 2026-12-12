@@ -6,7 +6,7 @@ import WebKit
 /// expose a user's song via the loopback server, a path in JS or a global bridge.
 enum SongImport {
     enum Failure: Error {
-        case busy, draft, tooLarge, unreadable, multiple
+        case busy, draft, tooLarge, unreadable, multiple, unsupported, empty, transfer
 
         func message(ru: Bool) -> String {
             switch self {
@@ -20,7 +20,7 @@ enum SongImport {
                 return ru ? "Выбери аудиофайл до 60 МБ." : "Choose an audio file up to 60 MB."
             case .multiple:
                 return ru ? "Открой одну песню за раз." : "Open one song at a time."
-            case .unreadable:
+            case .unreadable, .unsupported, .empty, .transfer:
                 return ru ? "Не удалось открыть песню. Проверь доступ к файлу или выбери его в «Своей музыке»." :
                     "Could not open the song. Check access or choose the file in My music."
             }
@@ -37,11 +37,17 @@ enum SongImport {
         var result: Result<Data, Error>?
         NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinationError) { file in
             result = Result {
-                let meta = try file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
-                guard meta.isRegularFile == true, let size = meta.fileSize, size > 0 else { throw Failure.unreadable }
-                guard size <= limit else { throw Failure.tooLarge }
+                // A provider can update the same URL between attempts. Its cached
+                // resource values need not reflect the file we are about to read.
+                let meta = try FileManager.default.attributesOfItem(atPath: file.path)
+                guard meta[.type] as? FileAttributeType == .typeRegular else { throw Failure.unreadable }
                 let handle = try FileHandle(forReadingFrom: file)
                 defer { try? handle.close() }
+                let length = try handle.seekToEnd()
+                guard length > 0 else { throw Failure.empty }
+                guard length <= UInt64(limit) else { throw Failure.tooLarge }
+                try handle.seek(toOffset: 0)
+                let size = Int(length)
                 guard let data = try handle.read(upToCount: size + 1), data.count == size else { throw Failure.unreadable }
                 return data
             }
@@ -84,7 +90,7 @@ enum SongImport {
     @MainActor
     static func open(_ url: URL, in web: WKWebView) async throws {
         guard url.isFileURL, let type = UTType(filenameExtension: url.pathExtension),
-              type.conforms(to: .audio) else { throw Failure.unreadable }
+              type.conforms(to: .audio) else { throw Failure.unsupported }
         let world = WKContentWorld.world(name: "PulsewakeDocument")
         func run(_ script: String, _ args: [String: Any] = [:]) async throws {
             guard let page = web.url, page.scheme == AssetServer.start.scheme,
@@ -101,7 +107,7 @@ enum SongImport {
             case "ok": return
             case "busy": throw Failure.busy
             case "draft": throw Failure.draft
-            default: throw Failure.unreadable
+            default: throw Failure.transfer
             }
         }
 

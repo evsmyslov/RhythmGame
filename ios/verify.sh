@@ -37,6 +37,7 @@ bundle=app.pulsewake.mobile
 home=$(xcrun simctl get_app_container "$device" "$bundle" data)
 # Separate report names prevent stale successes. Keep the same app container
 # between import and replay so the last launch must read the saved audio.
+failed=0
 for mode in --smoke --smoke-guards --smoke-import --smoke-reopen; do
   report="$home/Documents/$mode.txt"
   xcrun simctl launch "$device" "$bundle" "$mode"
@@ -50,8 +51,11 @@ for mode in --smoke --smoke-guards --smoke-import --smoke-reopen; do
     exit 1
   fi
   echo "$mode $(cat "$report")"
-  grep -q '^PASS ' "$report"
+  # Run independent checks even if a previous report failed. Never publish
+  # either artifact unless every launch passed.
+  grep -q '^PASS ' "$report" || failed=1
   xcrun simctl terminate "$device" "$bundle"
 done
+[[ "$failed" == 0 ]] || exit 1
 ditto -c -k --keepParent "$app" "${RUNNER_TEMP:-$out}/Pulsewake-simulator.zip"
 ditto -c -k --keepParent "$archive" "${RUNNER_TEMP:-$out}/Pulsewake-iPhone-unsigned.xcarchive.zip"

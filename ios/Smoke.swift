@@ -89,12 +89,18 @@ extension GameController {
             do {
                 try await SongImport.open(file, in: browser)
                 throw CheckError.acceptedInvalidSong
-            } catch let error as SongImport.Failure where error == issue { }
+            } catch let error as SongImport.Failure {
+                guard error == issue else {
+                    throw NSError(domain: "Pulsewake.import", code: 1,
+                                  userInfo: [NSLocalizedDescriptionKey: "Expected \(issue), got \(error)"])
+                }
+            }
         }
-        try await expect(.unreadable)
+        try await expect(.empty)
         let handle = try FileHandle(forWritingTo: file)
         try handle.truncate(atOffset: 60 * 1024 * 1024 + 1)
         try handle.close()
+        // Reuse the same URL to catch stale size metadata from the empty file.
         try await expect(.tooLarge)
         // Draft protection must run before reading even a very large song.
         _ = try await browser.evaluateJavaScript("document.getElementById('track-url').value = 'https://example.org/draft'")
