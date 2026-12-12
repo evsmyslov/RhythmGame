@@ -463,9 +463,9 @@ test.describe("touch video rendering", () => {
       field.setEffectsMode("low");
       game.run.combo = 1;
       game.updateCombo();
-      game.feedback("Perfect", "#ffa9dc", "Early · 35 ms");
+      game.feedback("Perfect", "#71f5da", "−35 ms");
       const canvas = field.canvas.getBoundingClientRect();
-      const offsets = ["combo", "judgement", "judgement-detail"].map(id => {
+      const offsets = ["combo", "judgement-message"].map(id => {
         const rect = document.getElementById(id).getBoundingClientRect();
         return Math.abs((rect.left + rect.right - canvas.left - canvas.right) / 2);
       });

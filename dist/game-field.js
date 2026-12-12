@@ -562,7 +562,10 @@ export class GameField {
     const pulse = rest ? .5 : .5 + Math.cos(elapsed * tau / .18) * .5;
     ctx.save();
     ctx.globalAlpha = .62 + pulse * .28;
-    drawLaneSprite(ctx, this.laneSprites[lane].aura, x, y, radius * (1.42 + pulse * .11), .83);
+    // Keep the contact glow near the receptor when less road is visible
+    // below the HUD. The ring and the hit position still use the full radius.
+    const glowRadius = Math.min(radius, this.travel * .18) * (1.42 + pulse * .11);
+    drawLaneSprite(ctx, this.laneSprites[lane].aura, x, y, glowRadius, .83);
     ctx.lineCap = "round";
     for (let side = 0; side < 2; side++) {
       const start = rest ? side * Math.PI : elapsed * 7 + side * Math.PI;

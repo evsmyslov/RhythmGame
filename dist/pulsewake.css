@@ -278,8 +278,7 @@ body[data-menu] .listen-file[aria-pressed="true"] { background: var(--signal); }
 #game .health-name { color: var(--signal); background: none; font: 700 .6rem var(--display); padding: 0; }
 #game .critical :is(.health-name,.health-orb) { color: var(--punch); }
 #game .critical .health-rail span { background: var(--punch); }
-#game :is(#countdown,#judgement,#combo) { text-shadow: 0 3px 0 #10122c, 0 0 12px #0b1229; }
-#game #countdown { color: var(--signal); }
+#game #countdown { color: var(--signal); text-shadow: 0 3px 0 #10122c, 0 0 12px #0b1229; }
 #game #results-screen { padding-bottom: 14px; }
 #game #result-art { transform: rotate(-5deg); border-radius: 20%; }
 #game #result-level { color: var(--accent); }
@@ -298,29 +297,55 @@ body[data-menu] .listen-file[aria-pressed="true"] { background: var(--signal); }
   #game .ready-actions .primary-button { font-size: .8rem; padding-inline: 8px; }
 }
 
-/* Reserve the same space even when the judgement fades or the streak resets. */
+/* Keep space for the largest pulse even between hits. GameField reads this
+   height on resize so the lane entry point never jumps with the score. */
 #game .stage, #game .game-layout { container-type: size; }
 #game .hit-feedback {
-  inset: var(--safe-top) 0 auto; z-index: 4; height: clamp(68px, 21cqh, 118px);
-  padding-top: 4px; align-content: start; gap: 3px;
+  --digits: clamp(21px, min(7.4cqh, 4.4cqw), 46px);
+  --caption: clamp(12px, min(3.8cqh, 2cqw), 21px);
+  inset: var(--safe-top) 0 auto; z-index: 4;
+  height: clamp(84px, 27cqh, 162px);
+  grid-template-rows: calc(1.5 * var(--caption)) calc(1.46 * var(--digits));
+  grid-template-columns: 100%; align-content: end; align-items: center;
+  padding-bottom: clamp(5px, 1.7cqh, 10px);
 }
-#game .judgement-message { width: max-content; }
-#game .judgement { font-size: clamp(.71rem, min(2cqw, 4.4cqh), 1.15rem); line-height: 1.15; }
+#game .judgement-message {
+  grid-row: 1; display: flex; align-items: center; justify-content: center; gap: .55em;
+  width: max-content; font-size: var(--caption); white-space: nowrap;
+}
+#game #judgement {
+  min-height: 0; font-size: 1em; line-height: 1.12; text-transform: none;
+  text-shadow: 0 2px 0 #0b1026, 0 0 5px #0b1026;
+}
 #game .judgement-detail {
-  position: static; transform: none; font-size: clamp(.69rem, 1.55cqw, .85rem); line-height: 1.2;
+  position: static; transform: none; min-height: 0;
+  font: 750 max(11px, .88em)/1.12 Manrope,sans-serif;
+  font-variant-numeric: tabular-nums; color: #e4defd; text-shadow: 0 1px 2px #080d23, 0 0 6px #080d23;
 }
-@container (max-width: 865px) {
-  #game .game-layout .game-toolbar { grid-template-columns: minmax(56px, 1fr) minmax(98px, 17cqw) auto; }
-  #game .game-toolbar .health-hud { max-width: 27cqw; }
+#game .judgement-detail:empty { display: none; }
+#game #combo {
+  position: relative; grid-row: 2; font-size: var(--digits); transform-origin: center;
+  color: #fffaff; text-shadow: 0 .075em 0 #7964ba, 0 .14em 0 #10142d, 0 0 .24em #0b1026;
 }
-@container (max-width: 760px) {
-  #game .game-layout .game-toolbar { grid-template-columns: minmax(54px, 13cqw) minmax(90px, 19cqw) 1fr; }
+#game #combo::before, #game #combo::after {
+  content: ""; position: absolute; top: 50%; width: .11em; height: .48em;
+  border-radius: 1em; background: var(--signal);
+  box-shadow: .2em 0 0 -.018em var(--accent), .4em 0 0 -.032em var(--signal);
+}
+#game #combo::before { right: calc(100% + .37em); transform: translateY(-50%) rotate(180deg); }
+#game #combo::after { left: calc(100% + .37em); transform: translateY(-50%); }
+#game .hit-feedback:has(#combo[hidden]) .judgement-message { grid-row: 2; }
+#game .hit-feedback:has(#combo[hidden]) .judgement-detail { font-size: 1em; }
+/* Keep the longer hints clear of the score, including landscape notches. */
+@container (max-width: 1030px) {
+  #game .game-layout .game-toolbar {
+    --stats-width: clamp(100px,18cqw,160px);
+    grid-template-columns: minmax(54px, calc(50% - var(--stats-width) - 16cqw)) var(--stats-width) 1fr;
+  }
   #game .game-toolbar .game-actions { justify-self: end; }
-  #game .game-toolbar .health-hud { grid-template-columns: 23px 1fr; }
-  #game .game-toolbar .scorebar span { font-size: .58rem; }
-  #game .judgement { font-size: min(2cqw, .86rem); }
+  #game .game-toolbar .health-hud { grid-template-columns: clamp(23px, 3.5cqw, 32px) 1fr; }
+  #game .game-toolbar .scorebar span { font-size: clamp(.58rem, 1.32cqw, .7rem); }
 }
-#game #combo { font-size: clamp(1rem, min(3cqw, 5cqh), 2.35rem); }
 
 #stream-wait {
   position: absolute; z-index: 1; left: 50%; top: 38%; transform: translateX(-50%);

@@ -12,8 +12,8 @@
   <link rel="icon" href="assets/icon-192.png?v=48">
   <link rel="apple-touch-icon" href="assets/icon-192.png?v=48">
   <link rel="stylesheet" href="styles.css?v=48">
-  <link rel="stylesheet" href="pulsewake.css?v=49">
-  <script type="module" src="app.js?v=49"></script>
+  <link rel="stylesheet" href="pulsewake.css?v=50">
+  <script type="module" src="app.js?v=50"></script>
 </head>
 <body data-menu="title">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -557,7 +557,7 @@
     <div class="timing-adjustment">
       <label class="timing-label" for="timing-value">Смещение <output id="timing-output" for="timing-value">0 мс</output></label>
       <input id="timing-value" type="range" min="-220" max="220" step="1" value="0" aria-describedby="timing-hint">
-      <p id="timing-hint" class="timing-hint">Если игра часто показывает «Поздно», сдвинь смещение вправо.</p>
+      <p id="timing-hint" class="timing-hint" data-en="− means early, + means late. If you often see +, move the slider right.">Минус — рано, плюс — поздно. Если часто видишь плюс, сдвинь ползунок вправо.</p>
     </div>
     <div class="timing-actions">
       <button class="text-button" id="timing-reset" type="button">Сбросить</button>

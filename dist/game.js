@@ -8,7 +8,7 @@ import { StreamLevel, tempoChart } from "./stream-level.js?v=46";
 import { catalog } from "./catalog.js?v=22";
 import { difficulties, maxDuration } from "./audio.js?v=46";
 import { gesturePractice } from "./practice.js?v=38";
-import { GameField, laneAt } from "./game-field.js?v=49";
+import { GameField, laneAt } from "./game-field.js?v=50";
 import { HitSounds } from "./sound.js?v=43";
 import { audibleTime, timingOffset } from "./timing.js?v=38";
 import { finishRecord, readBest } from "./records.js?v=22";
@@ -23,10 +23,10 @@ const percent = value => Math.round(value * 100) + "%";
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const item = id => document.getElementById(id);
 const comboTiers = [null,
-  { scale: .15, color: "#c8ffed", duration: 270 },
-  { scale: .25, color: "#b7f9ff", duration: 370 },
-  { scale: .37, color: "#ffde9e", duration: 520 },
-  { scale: .50, color: "#ffdcff", duration: 720 }
+  { scale: .08, color: "#c8ffed", duration: 270 },
+  { scale: .12, color: "#b7f9ff", duration: 370 },
+  { scale: .16, color: "#ffde9e", duration: 520 },
+  { scale: .20, color: "#ffdcff", duration: 720 }
 ];
 
 function comboTier(combo) {
@@ -856,7 +856,7 @@ export class RhythmGame {
     this.celebrateCombo(lane);
     this.renderHealth();
     this.field.illuminate(lane, note.path ? 25 : perfect ? 19 : 10);
-    this.feedback(perfect ? "Идеально" : "Хорошо", perfect ? "#ffa9dc" : "#9decf5",
+    this.feedback(perfect ? t("Точно!", "Perfect") : "Хорошо", perfect ? "#71f5da" : "#d6bbff",
       this.timingText(offsetMs));
     this.updateScores();
   }
@@ -923,12 +923,11 @@ export class RhythmGame {
   }
 
   timingText(offsetMs, withDirection = true) {
-    const side = t(offsetMs < 0 ? "Рано" : "Поздно");
-    return (withDirection && offsetMs ? side + " · " : "") + Math.abs(offsetMs) + t(" мс", " ms");
+    const sign = !withDirection || !offsetMs ? "" : offsetMs < 0 ? "−" : "+";
+    return sign + Math.abs(offsetMs) + t(" мс", " ms");
   }
 
   clearFeedback() {
-    item("combo").style.removeProperty("--judgement-color");
     this.feedbackAnimation?.cancel();
     this.feedbackAnimation = null;
     item("judgement").textContent = "";
@@ -939,16 +938,15 @@ export class RhythmGame {
     const judgement = item("judgement");
     judgement.textContent = t(label);
     judgement.style.color = color;
-    item("combo").style.setProperty("--judgement-color", color);
     item("judgement-detail").textContent = t(detail);
     const message = item("judgement-message");
     const moving = !this.field.motion?.matches;
     this.feedbackAnimation?.cancel();
     this.feedbackAnimation = message.animate?.([
-      { opacity: .85, transform: moving ? "scale(1.10)" : "none" },
+      { opacity: .85, transform: moving ? "translateY(2px)" : "none" },
       { opacity: 1, transform: "none", offset: .22 },
       { opacity: 1, transform: "none", offset: .62 },
-      { opacity: 0, transform: moving ? "translateY(-4px)" : "none" }
+      { opacity: 0, transform: moving ? "translateY(-2px)" : "none" }
     ], { duration: feedbackDuration, fill: "both" });
     this.feedbackUntil = performance.now() + feedbackDuration;
   }
@@ -973,7 +971,7 @@ export class RhythmGame {
     label.hidden = !this.run.combo;
     this.displayedCombo = this.run.combo;
 
-    const scale = 1 + Math.min(.33, Math.log2(1 + this.run.combo / 7) * .105);
+    const scale = 1 + Math.min(.13, Math.log2(1 + this.run.combo / 7) * .045);
     const stable = "scale(" + scale + ")";
     label.style.setProperty("--combo-scale", scale);
     const increasing = this.run.combo > previous;

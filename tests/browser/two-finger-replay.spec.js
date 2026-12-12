@@ -56,41 +56,75 @@ for (const map of catalog) {
 test.describe("dense touch charts", () => {
   test.use({ hasTouch: true, locale: "ru-RU", viewport: { width: 812, height: 375 } });
 
-  for (const width of [568, 812, 1280]) {
-    test("centred timing and combo stay above Ion Storm throughout the pulse at " + width, async ({ page }) => {
-      await page.setViewportSize({ width, height: Math.round(width * .48) });
+  for (const [width, height, inset = 0] of [[568, 273], [568, 320], [812, 375], [852, 393, 59], [1280, 720]]) {
+    test(`Ion Storm HUD stays centred and clear of the lane entry at ${width} × ${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
       await openAttempt(page, { mapTitle: "Ion Storm" });
-      await page.evaluate(() => document.fonts.ready);
-      const frames = await page.evaluate(() => {
+      const frames = await page.evaluate(async inset => {
+        await document.fonts.ready;
         const game = window.attempt;
+        document.querySelector(".game-layout").style.setProperty("--safe-left", inset + "px");
+        const first = game.notes[0];
+        driver.advance(first.time * 1000 - 35);
+        driver.tap(first.lane);
         const stage = game.field.canvas.getBoundingClientRect();
         const middle = (stage.right + stage.left) / 2;
-        const bounds = id => document.getElementById(id).getBoundingClientRect();
+        const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+        const toolbar = [".scorebar", ".health-hud", ".progress", ".game-actions"].map(bounds);
         const samples = [];
         for (const count of [1, 100, 1000]) {
           game.run.combo = count;
           game.updateCombo();
-          game.feedback("Идеально", "#ffa9dc", "Рано · 35 мс");
           for (const fraction of [0, .1, .2, .42, .64, 1]) {
             for (const animation of [game.comboAnimation, game.feedbackAnimation]) {
               if (!animation) continue;
               animation.pause();
               animation.currentTime = fraction * animation.effect.getTiming().duration;
             }
-            const label = bounds("judgement");
-            const detail = bounds("judgement-detail");
-            const combo = bounds("combo");
+            const row = bounds("#judgement-message");
+            const combo = bounds("#combo");
+            const detail = bounds("#judgement-detail");
+            const label = bounds("#judgement");
             samples.push({
-              offset: Math.max(...[label, detail, combo].map(r => Math.abs(middle - (r.left + r.right) / 2))),
-              gap: Math.min(detail.top - label.bottom, combo.top - detail.bottom,
-                stage.top + game.field.spawn - combo.bottom)
+              offset: Math.max(...[row, combo].map(r => Math.abs(middle - (r.left + r.right) / 2))),
+              gap: Math.min(detail.left - label.right, combo.top - row.bottom,
+                stage.top + game.field.spawn - combo.bottom),
+              centre: (combo.top + combo.bottom) / 2 - stage.top,
+              clear: [row, combo].every(r => toolbar.every(t => r.right <= t.left || r.left >= t.right || r.top >= t.bottom))
             });
           }
         }
         return samples;
-      });
+      }, inset);
+      await expect(page.locator("#judgement")).toHaveText("Точно!");
+      await expect(page.locator("#judgement-detail")).toHaveText("−35 мс");
       expect(Math.max(...frames.map(f => f.offset))).toBeLessThan(1);
-      expect(Math.min(...frames.map(f => f.gap))).toBeGreaterThanOrEqual(-.1);
+      expect(Math.min(...frames.map(f => f.gap))).toBeGreaterThan(0);
+      expect(frames.every(f => f.clear)).toBe(true);
+      const centres = frames.map(f => f.centre);
+      expect(Math.max(...centres) - Math.min(...centres)).toBeLessThan(1);
+      expect(Math.min(...centres)).toBeGreaterThan(Math.min(height * .18, 110));
     });
   }
+
+  test("long feedback clears the score and controls around a landscape cutout", async ({ page }) => {
+    await openAttempt(page, { mapTitle: "Ion Storm" });
+    const gaps = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const game = window.attempt;
+      document.querySelector(".game-layout").style.setProperty("--safe-left", "44px");
+      const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+      const obstacles = [".health-hud", ".scorebar", ".progress", ".game-actions"].map(bounds);
+      return [["Лишний удар", "−6 HP", 5], ["Удерживай клавишу", "", 5],
+        ["Слайд сорван", "Удержание ушло с маршрута", 0]].map(([label, detail, combo]) => {
+        game.run.combo = combo;
+        game.updateCombo();
+        game.feedback(label, "#ff859c", detail);
+        const r = bounds("#judgement-message");
+        return Math.min(game.field.spawn - r.bottom, ...obstacles.map(t =>
+          Math.max(t.left - r.right, r.left - t.right, r.top - t.bottom)));
+      });
+    });
+    expect(Math.min(...gaps)).toBeGreaterThan(0);
+  });
 });
