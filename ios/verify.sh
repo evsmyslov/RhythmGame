@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 out=$(mktemp -d)
 echo "Build products in $out"
+python3 -B -m unittest discover -s tests/ios -v
 plutil -lint ios/Info.plist ios/Pulsewake.xcodeproj/project.pbxproj
 build=(xcodebuild -quiet -project ios/Pulsewake.xcodeproj -scheme Pulsewake -derivedDataPath "$out" SWIFT_TREAT_WARNINGS_AS_ERRORS=YES)
 # Keep the actual device build and matching crash symbols without using a
@@ -21,6 +22,7 @@ uuid=$(xcrun dwarfdump --uuid "$release/Pulsewake" | awk '{print $2}')
 symbols=$(xcrun dwarfdump --uuid "$archive/dSYMs/Pulsewake.app.dSYM" | awk '{print $2}')
 [[ -n "$uuid" && "$uuid" == "$symbols" ]] || { echo "dSYM mismatch: $uuid / $symbols" >&2; exit 1; }
 echo "Unsigned iPhone archive with matching dSYM: $uuid"
+python3 ios/package_ipa.py "$release" "${RUNNER_TEMP:-$out}/Pulsewake-iPhone-unsigned.ipa"
 
 runtime=$(xcrun simctl list runtimes available -j | python3 -c 'import json,sys
 ios = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and ".iOS-" in r["identifier"]]
@@ -52,7 +54,7 @@ for mode in --smoke --smoke-guards --smoke-import --smoke-reopen; do
   fi
   echo "$mode $(cat "$report")"
   # Run independent checks even if a previous report failed. Never publish
-  # either artifact unless every launch passed.
+  # any artifact unless every launch passed.
   grep -q '^PASS ' "$report" || failed=1
   xcrun simctl terminate "$device" "$bundle"
 done

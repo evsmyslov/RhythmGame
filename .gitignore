@@ -145,3 +145,9 @@ crashlytics-build.properties
 *.jks
 *.keystore
 *.apk.idsig
+
+# iPhone build products and local provisioning
+*.ipa
+*.xcarchive/
+*.mobileprovision
+__pycache__/

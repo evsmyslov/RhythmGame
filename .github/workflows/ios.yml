@@ -2,9 +2,9 @@ name: Pulsewake iPhone
 on:
   push:
     branches: ['reengineering/pulsewake-2']
-    paths: ['ios/**', 'dist/**', '.github/workflows/ios.yml']
+    paths: ['ios/**', 'tests/ios/**', 'dist/**', '.github/workflows/ios.yml']
   pull_request:
-    paths: ['ios/**', 'dist/**', '.github/workflows/ios.yml']
+    paths: ['ios/**', 'tests/ios/**', 'dist/**', '.github/workflows/ios.yml']
 permissions:
   contents: read
 jobs:
@@ -15,6 +15,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build for iPhone and check playback, import and library persistence in Simulator
         run: bash ios/verify.sh
+      - name: Upload unsigned iPhone IPA for local signing
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ runner.temp }}/Pulsewake-iPhone-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v7
         with:
           archive: false
