@@ -14,7 +14,7 @@ export default defineConfig({
     trace: "retain-on-failure"
   },
   webServer: {
-    command: "python3 -m http.server 4173 --bind 127.0.0.1",
+    command: `python3 "${resolve("tests/fixtures/serve-client.py")}"`,
     cwd: resolve(process.env.PULSEWAKE_DIST || "dist"),
     url: "http://127.0.0.1:4173/index.html",
     reuseExistingServer: false,

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { readFile, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { measureClockSample } from "../fixtures/pcm-clock-sample.js";
 
 const span = process.env.PW_LONG_AUDIO === "1" ? 300 : 6;
@@ -25,8 +25,7 @@ test("input and field stay aligned with rendered PCM through a long local run an
   await page.locator('#title-pane [data-tab="maps"]').click();
   await page.locator("#play-map").click();
   await expect(page.locator("#ready-screen")).toBeVisible();
-  const worklet = await readFile(new URL("../fixtures/pcm-marker-worklet.js", import.meta.url), "utf8");
-  const metadata = await page.evaluate(async ({ span, worklet, stall }) => {
+  const metadata = await page.evaluate(async ({ span, stall }) => {
     const game = window.gameUnderTest;
     const ctx = game.makeContext();
     const duration = span + 10;
@@ -34,8 +33,7 @@ test("input and field stay aligned with rendered PCM through a long local run an
     const pcm = buffer.getChannelData(0);
     for (let sec = 1; sec < duration; sec++) pcm.fill(sec / 512, sec * ctx.sampleRate, sec * ctx.sampleRate + 16);
     game.track = { ...game.track, buffer, duration, notes: [], bpm: 240, songId: null, id: null };
-    const url = URL.createObjectURL(new Blob([worklet], { type: "text/javascript" }));
-    try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+    await ctx.audioWorklet.addModule("/__pw/pcm-marker-worklet.js");
     const probe = new AudioWorkletNode(ctx, "pcm-marker");
     probe.connect(ctx.destination); // A silent observer branch, upstream of the game's volume setting.
 
@@ -96,7 +94,7 @@ test("input and field stay aligned with rendered PCM through a long local run an
     };
     return { sampleRate: ctx.sampleRate, baseLatency: ctx.baseLatency, outputLatency: ctx.outputLatency,
       offsetMs: game.timingOffset * 1000, browser: navigator.userAgent };
-  }, { span, worklet, stall });
+  }, { span, stall });
 
   async function startSegment() {
     await page.locator("#start-button").click();

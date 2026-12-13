@@ -55,6 +55,8 @@ node --check leaderboard/dist/server/index.js
 
 ## Slice.22
 
+**PW-010 / PW-053.** В [Foundation 1c15244](https://github.com/evsmyslov/RhythmGame/actions/runs/49110604746) прошли 157 из 158 браузерных сценариев. До первой PCM-метки Chromium прервал загрузку тестового AudioWorklet через `blob:`. Ошибка воспроизвелась локально. [Сервер Playwright](../tests/fixtures/serve-client.py) теперь отдаёт только один дополнительный файл по пути `/__pw/pcm-marker-worklet.js` с того же origin. В пакет игры он не входит. Политика CSP и пороги [измерения](../tests/browser/clock-drift.spec.js) сохранены. На том же клиенте прошли `npx playwright test clock-drift.spec.js provider-policy.spec.js`, 58 тестов Node, проверка типов, 66 запросов PWA и сборка Worker.
+
 **PW-054.** [Сценарий касаний](../tests/browser/two-finger-replay.spec.js) проводит до конца каждую авторскую карту, включая аккорды и движение по ленте. Используются управляемые часы в Chromium. Сверяются точность 100%, отсутствие лишних нажатий, количество идеальных попаданий, итоговый счёт и максимальное комбо. Значения зафиксированы по полному прохождению без изменения правил.
 
 | Трек | Сложность | Касаний одновременно | Очки | Комбо |
