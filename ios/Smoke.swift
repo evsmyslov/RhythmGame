@@ -25,68 +25,92 @@ extension GameController {
           }
           throw Error(reason);
         };
-        if (!document.documentElement.classList.contains('native-app')) throw Error('native bootstrap');
-        const sample = await fetch('assets/tracks/glass-ferry.mp3', {headers: {Range:'bytes=0-15'}});
-        if (sample.status !== 206 || (await sample.arrayBuffer()).byteLength !== 16) throw Error('audio range');
-        const checkPicker = async id => {
-          await document.fonts.ready;
-          const row = document.querySelector('.source-row');
-          const card = row.getBoundingClientRect();
-          const button = byId(id).getBoundingClientRect();
-          if (!button.width || row.scrollWidth > row.clientWidth + 1 ||
-              button.left < card.left || button.right > card.right ||
-              button.top < card.top || button.bottom > card.bottom) throw Error('clipped ' + id);
-        };
-        if (mode === '--smoke-import') {
-          await wait(() => !byId('file-tag').hidden, 'document handoff');
-          if (byId('file-name').textContent !== 'neon-pulse.mp3' || document.body.dataset.menu !== 'custom') throw Error('song name');
-          await checkPicker('replace-file');
-          document.querySelector('input[name=difficulty][value="3"]').click();
-          byId('generate-button').click();
-        } else if (mode === '--smoke-reopen') {
-          await wait(() => !byId('recent-track').hidden, 'saved track');
-          if (byId('recent-title').textContent !== 'neon-pulse.mp3') throw Error('wrong recent song');
-          byId('recent-play').click();
-        } else {
-          document.querySelector('#title-pane [data-tab="custom"]').click();
-          await checkPicker('file-button');
-          byId('menu-back').click();
-          document.querySelector('#title-pane [data-tab="maps"]').click();
-          byId('play-map').click();
+        // A rejected Promise may carry an Error or DOMException which WebKit
+        // cannot serialize. Send only strings, including the failing check.
+        let stage = 'bootstrap';
+        try {
+          if (!document.documentElement.classList.contains('native-app')) throw Error('native bootstrap');
+          stage = 'audio range';
+          const sample = await fetch('assets/tracks/glass-ferry.mp3', {headers: {Range:'bytes=0-15'}});
+          if (sample.status !== 206 || (await sample.arrayBuffer()).byteLength !== 16) throw Error('expected 16 bytes with status 206');
+          const checkPicker = async id => {
+            await document.fonts.ready;
+            const row = document.querySelector('.source-row');
+            const card = row.getBoundingClientRect();
+            const button = byId(id).getBoundingClientRect();
+            if (!button.width || row.scrollWidth > row.clientWidth + 1 ||
+                button.left < card.left || button.right > card.right ||
+                button.top < card.top || button.bottom > card.bottom) throw Error('clipped ' + id);
+          };
+          stage = 'selection ' + mode;
+          if (mode === '--smoke-import') {
+            await wait(() => !byId('file-tag').hidden, 'document handoff');
+            if (byId('file-name').textContent !== 'neon-pulse.mp3' || document.body.dataset.menu !== 'custom') throw Error('song name');
+            await checkPicker('replace-file');
+            document.querySelector('input[name=difficulty][value="3"]').click();
+            byId('generate-button').click();
+          } else if (mode === '--smoke-reopen') {
+            await wait(() => !byId('recent-track').hidden, 'saved track');
+            if (byId('recent-title').textContent !== 'neon-pulse.mp3') throw Error('wrong recent song');
+            byId('recent-play').click();
+          } else {
+            document.querySelector('#title-pane [data-tab="custom"]').click();
+            await checkPicker('file-button');
+            byId('menu-back').click();
+            document.querySelector('#title-pane [data-tab="maps"]').click();
+            byId('play-map').click();
+          }
+          stage = 'chart';
+          await wait(() => !byId('game').hidden && byId('ready-screen').classList.contains('chart-intro'), 'load map');
+          const title = byId('ready-title').textContent;
+          if (title !== (mode === '--smoke' ? 'Glass Ferry' : 'neon-pulse.mp3')) throw Error('wrong song');
+          if (mode !== '--smoke') {
+            const stars = byId('ready-level').textContent.match(/★/g);
+            if (stars?.length !== 3) throw Error('chart or difficulty');
+          }
+          stage = 'playback';
+          byId('start-button').click();
+          await wait(() => Number(byId('game-progress').getAttribute('aria-valuenow')) > 0, 'audio clock');
+          if (mode !== '--smoke') {
+            stage = 'library';
+            const original = await (await fetch('assets/neon-pulse.mp3')).arrayBuffer();
+            const blob = await new Promise((resolve, reject) => {
+              const request = indexedDB.open('pulsewake-played');
+              request.onerror = () => reject(request.error);
+              request.onsuccess = () => {
+                const db = request.result;
+                const get = db.transaction('audio').objectStore('audio').getAll();
+                get.onerror = () => reject(get.error);
+                get.onsuccess = () => resolve(get.result.length === 1 ? get.result[0] : null);
+                db.close();
+              };
+            });
+            const digest = async data => String(new Uint8Array(await crypto.subtle.digest('SHA-256', data)));
+            if (!blob || await digest(await blob.arrayBuffer()) !== await digest(original)) throw Error('saved audio bytes');
+          }
+          return 'PASS ' + title;
+        } catch (error) {
+          return 'FAIL ' + stage + ': ' + String(error?.message ?? error);
         }
-        await wait(() => !byId('game').hidden && byId('ready-screen').classList.contains('chart-intro'), 'load map');
-        if (mode !== '--smoke') {
-          const stars = byId('ready-level').textContent.match(/★/g);
-          if (stars?.length !== 3 || byId('ready-title').textContent !== 'neon-pulse.mp3') throw Error('chart or difficulty');
-        }
-        byId('start-button').click();
-        await wait(() => Number(byId('game-progress').getAttribute('aria-valuenow')) > 0, 'audio clock');
-        if (mode !== '--smoke') {
-          const original = await (await fetch('assets/neon-pulse.mp3')).arrayBuffer();
-          const blob = await new Promise((resolve, reject) => {
-            const request = indexedDB.open('pulsewake-played');
-            request.onerror = () => reject(request.error);
-            request.onsuccess = () => {
-              const db = request.result;
-              const get = db.transaction('audio').objectStore('audio').getAll();
-              get.onerror = () => reject(get.error);
-              get.onsuccess = () => resolve(get.result.length === 1 ? get.result[0] : null);
-              db.close();
-            };
-          });
-          const digest = async data => String(new Uint8Array(await crypto.subtle.digest('SHA-256', data)));
-          if (!blob || await digest(await blob.arrayBuffer()) !== await digest(original)) throw Error('saved audio bytes');
-        }
-        return byId('ready-title').textContent;
         """
         browser.callAsyncJavaScript(script, arguments: ["mode": mode], in: nil, in: .page) { result in
             switch result {
             case .failure(let error):
-                self.report(mode, "FAIL \(error as NSError)")
-            case .success(let title):
+                self.report(mode, "FAIL WebKit \(error as NSError)")
+            case .success(let value):
+                let expected = mode == "--smoke" ? "PASS Glass Ferry" : "PASS neon-pulse.mp3"
+                guard let message = value as? String, message == expected else {
+                    let issue = value as? String ?? ""
+                    self.report(mode, issue.hasPrefix("FAIL ") ? issue : "FAIL unexpected script result")
+                    return
+                }
                 self.pause()
-                browser.evaluateJavaScript("!document.getElementById('pause-actions').hidden") { value, _ in
-                    self.report(mode, (value as? Bool == true) ? "PASS \(String(describing: title))" : "FAIL pause")
+                browser.evaluateJavaScript("!document.getElementById('pause-actions').hidden") { value, error in
+                    if let error {
+                        self.report(mode, "FAIL pause \(error as NSError)")
+                    } else {
+                        self.report(mode, (value as? Bool == true) ? message : "FAIL pause")
+                    }
                 }
             }
         }
