@@ -45,6 +45,7 @@ test("indexed video, manual tempo, restore, short screens and changing provider 
   const input = page.locator("#stream-tempo");
   await expect(input).toHaveValue("111");
   await expect(page.locator("#ready-title")).toHaveText("Test - Track");
+  await expect(page.locator("#ready-source")).toHaveText("YouTube · Плеер · 3:09");
   await input.fill("132");
   await expect(page.locator("#tempo-hint")).toHaveText("Вручную");
   await page.locator("#auto-tempo").click();

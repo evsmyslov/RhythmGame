@@ -1,15 +1,17 @@
 import { catalog } from "./catalog.js?v=22";
-import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=51";
+import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=53";
 import { bindLibrary, loadMap } from "./library.js?v=51";
 import { initLanguage, t } from "./i18n.js?v=51";
 import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=46";
 import { parseTrackLink, streamingReference } from "./track-links.js?v=22";
-import { RhythmGame } from "./game.js?v=52";
+import { RhythmGame } from "./game.js?v=53";
 import { LobbyMusic } from "./sound.js?v=52";
 import { bindCalibration } from "./timing.js?v=51";
 
 import { bindSettings } from "./settings.js?v=52";
-import { providerReference, resolveProvider } from "./provider-import.js?v=22";
+import { providerReference, resolveProvider } from "./provider-import.js?v=53";
+import { fullAudio, forIntent, playerOnly } from "./core/import-result.js?v=1";
+import { showSourceChoice } from "./source-choice.js?v=1";
 import { exportMp3 } from "./mp3-export.js?v=51";
 
 initLanguage();
@@ -84,7 +86,6 @@ document.addEventListener("fullscreenchange", () => {
 const homeHash = location.hash === "#play" ? "" : location.hash;
 let job = null;
 let file = null;
-let choice = null;
 const referenceOf = value => streamingReference(value) || providerReference(value);
 let returnFocus = startGeneration;
 
@@ -106,7 +107,6 @@ describeDifficulty();
 document.addEventListener("languagechange", () => {
   describeDifficulty();
   updateStreamingSource();
-  if (choice) renderChoice();
   if (game.phase === "paused") game.showReady(true, false);
 });
 
@@ -136,6 +136,7 @@ function setError(message = "", onLink = false) {
   errorMessage.hidden = !message;
   if (message && onLink) trackURL.setAttribute("aria-invalid", "true");
   else trackURL.removeAttribute("aria-invalid");
+  if (message) errorMessage.scrollIntoView({ block: "nearest" });
 }
 
 function updateStreamingSource() {
@@ -186,8 +187,7 @@ removeFile.addEventListener("click", () => {
 });
 
 function resetImport() {
-  choice = null;
-  item("source-choice").hidden = true;
+  item("source-choice").close();
   item("import-result").textContent = "";
 }
 item("clear-url").onclick = () => {
@@ -251,14 +251,14 @@ form.addEventListener("submit", event => {
 demoButton.addEventListener("click", () => generate(true));
 
 item("download-mp3").onclick = () => generate(false, "save");
-item("play-provider").onclick = () => { if (choice) generate(false, choice.intent, choice.source); };
 updateStreamingSource();
 
 function setBusy(busy) {
   const controls = [startGeneration, demoButton, item("paste-button"), item("clear-url"), item("menu-back"),
-    item("download-mp3"), item("play-provider"), ...form.querySelectorAll("[data-tab]"), trackURL, trackFile, fileButton, replaceFile, removeFile, item("timing-button"), ...difficultyControl];
+    item("download-mp3"), ...form.querySelectorAll("[data-tab]"), trackURL, trackFile, fileButton, replaceFile, removeFile, item("timing-button"), ...difficultyControl];
   controls.forEach(control => { control.disabled = busy; });
   item("generation-status").hidden = !busy;
+  if (busy) item("cancel-generation").scrollIntoView({ block: "nearest" });
 }
 function cancelJob() {
   job?.abort();
@@ -268,84 +268,52 @@ function cancelJob() {
 }
 item("cancel-generation").onclick = cancelJob;
 
-function renderChoice() {
-  const { source, intent } = choice;
-  const preview = source.status === "preview";
-  const title = [source.artist, source.title].filter(Boolean).join(" — ");
-  const label = preview
-    ? t("Сервис открыл только демофрагмент. Для полной песни выбери файл с телефона.",
-        "Only a preview is available. Choose a file from your device to use the full song.")
-    : t("Можно сыграть через плеер сервиса или выбрать аудиофайл. Длительность задаёт сервис.",
-        "Play through the service’s player or choose an audio file. The service controls playback length.");
-  item("choice-text").textContent = title ? title + ". " + label : label;
-  item("play-provider").textContent = preview ? (intent === "save"
-    ? t("Скачать фрагмент MP3", "Save preview MP3") : t("Играть фрагмент", "Play preview"))
-    : t("Открыть плеер", "Open player");
-  item("source-choice").hidden = false;
+async function importSource(demo, value, signal, update) {
+  if (demo) return fullAudio("", "Neon Pulse");
+  if (file) return fullAudio("", "");
+  if (!value) throw new Error("Вставь ссылку на трек или выбери файл.");
+  const reference = referenceOf(value);
+  if (!reference) return fullAudio("Аудио", "", parseTrackLink(value).href);
+  update(t("Проверяем ссылку…", "Checking link…"));
+  return resolveProvider(reference, signal);
 }
+
 async function generate(demo, intent = "game", accepted = null) {
   if (job) return;
   resetImport();
   setError();
   const value = trackURL.value.trim();
-  const reference = !demo && !file && referenceOf(value);
   const difficulty = Number(difficultyControl.value);
   const controller = job = new AbortController();
   const { signal } = controller;
   returnFocus = demo ? demoButton : intent === "save" ? item("download-mp3") : startGeneration;
   const update = message => { if (!signal.aborted) item("status-text").textContent = t(message); };
-  const unavailable = () => new Error(t("Сервис не предоставляет файл для скачивания. Выбери аудио с телефона или вставь прямую ссылку на файл.",
-    "The service does not provide a downloadable file. Choose audio from your device or paste a direct file link."));
+  // Present a choice only after the form is unlocked so dismissing it restores focus.
+  let pending = null;
   setBusy(true);
   try {
-    let url, title = "", preview = false;
-    if (reference) {
-      update(t("Проверяем ссылку…", "Checking link…"));
-      if (reference.provider === "YouTube") {
-        if (intent === "save") throw unavailable();
-        showGame({ reference, difficulty });
-        return;
-      }
-      const source = accepted || await resolveProvider(reference, signal);
-      signal.throwIfAborted();
-      if (source.reason === "choose-track") {
-        const result = item("import-result");
-        result.textContent = t("Выбери запись из альбома", "Choose a recording");
-        for (const track of source.choices) {
-          const button = document.createElement("button");
-          button.type = "button";
-          button.textContent = track.title;
-          button.className = "text-button";
-          button.onclick = () => {
-            trackURL.value = track.url;
-            trackURL.dispatchEvent(new Event("input"));
-            generate(false, intent);
-          };
-          result.append(button);
-        }
-        return;
-      }
-      if (source.status === "blocked" || (source.status === "embed-only" && intent === "save")) throw unavailable();
-      preview = source.status === "preview";
-      if (!accepted && (preview || source.status === "embed-only")) {
-        choice = { source, intent };
-        renderChoice();
-        return;
-      }
-      if (source.status === "embed-only") {
-        showGame({ reference: source.reference, title: [source.artist, source.title].filter(Boolean).join(" — "), difficulty });
-        return;
-      }
-      url = parseTrackLink(source.mediaUrl);
-      title = [source.artist, source.title].filter(Boolean).join(" — ");
-    } else if (!demo && !file) {
-      if (!value) throw new Error("Вставь ссылку на трек или выбери файл.");
-      url = parseTrackLink(value);
+    const source = forIntent(accepted || await importSource(demo, value, signal, update), intent);
+    signal.throwIfAborted();
+    const { provider, title } = source;
+    const preview = source.kind === "Preview";
+    if (source.kind === "EmbedOnly" && (accepted || provider === "YouTube")) {
+      const historyEntry = { provider, title, preview: source.preview };
+      showGame({ reference: source.reference, title, historyEntry, difficulty });
+      return;
     }
+    if (source.kind !== "FullAudio" && !(preview && accepted)) {
+      pending = source;
+      return;
+    }
+    const url = source.mediaUrl ? parseTrackLink(source.mediaUrl) : null;
     const decoded = await decodeTrack({ file: demo ? null : file, url, demo, keepAudio: intent === "game" }, signal, update);
     signal.throwIfAborted();
+    // Cross-origin playback can still work when the browser cannot decode the bytes.
+    if (decoded.reference) {
+      pending = forIntent(playerOnly(decoded.reference, source, preview), intent);
+      return;
+    }
     if (intent === "save") {
-      if (!decoded.buffer) throw unavailable();
       const basename = file?.name || url?.pathname.split("/").pop() || "Pulsewake";
       const filename = (title || basename.replace(/\.[a-z0-9]{1,5}$/i, "")) + (preview ? " (preview)" : "");
       await exportMp3(decoded.buffer, { filename, signal, onProgress: fraction =>
@@ -360,7 +328,7 @@ async function generate(demo, intent = "game", accepted = null) {
       try { fallback = decodeURIComponent(fallback); } catch { /* Keep the supplied filename. */ }
       const historyEntry = demo ? { kind: "demo", key: "demo", title: "Neon Pulse" }
         : { kind: "audio", key: "audio:" + track.paletteId, title: title || fallback,
-            filename: file?.name || fallback, preview, provider: reference?.provider || (url ? "Аудио" : "") };
+            filename: file?.name || fallback, preview, provider };
       showGame({ ...track, title: historyEntry.title, historyEntry }, Boolean(file && !demo));
     }
   } catch (error) {
@@ -369,6 +337,11 @@ async function generate(demo, intent = "game", accepted = null) {
     if (job === controller) {
       job = null;
       setBusy(false);
+      if (item("import-result").textContent) item("import-result").scrollIntoView({ block: "nearest" });
+      if (pending) {
+        returnFocus.focus({ preventScroll: true });
+        showSourceChoice(pending, intent, next => generate(false, intent, next));
+      }
     }
   }
 }

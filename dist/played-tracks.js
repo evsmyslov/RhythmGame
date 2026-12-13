@@ -97,7 +97,7 @@ export function bindPlayedTracks(openTrack) {
   function sourceLabel(entry) {
     if (entry.kind === "map") return t("Карта", "Built-in");
     if (entry.kind === "demo") return t("Демо", "Demo");
-    if (entry.reference) return t(entry.reference.provider);
+    if (entry.reference) return t(entry.provider || entry.reference.provider);
     return entry.provider ? t(entry.provider) : t("На устройстве", "On device");
   }
 
@@ -248,6 +248,7 @@ export function bindPlayedTracks(openTrack) {
       else if (reference) {
         entry = { key: "stream:" + reference.url, kind: "stream", reference,
           title: stream?.player?.title?.() || source?.title || track.title || linkTitle(reference),
+          preview: Boolean(source?.preview), provider: source?.provider || reference.provider,
           bpm: stream.tempo.valueAsNumber, phase: stream.phase, timingSource: stream.timingSource };
       } else entry = source;
       if (!entry) return;

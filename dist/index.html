@@ -11,9 +11,9 @@
   <link rel="manifest" href="manifest.webmanifest?v=48">
   <link rel="icon" href="assets/icon-192.png?v=48">
   <link rel="apple-touch-icon" href="assets/icon-192.png?v=48">
-  <link rel="stylesheet" href="styles.css?v=52">
-  <link rel="stylesheet" href="pulsewake.css?v=52">
-  <script type="module" src="app.js?v=52"></script>
+  <link rel="stylesheet" href="styles.css?v=53">
+  <link rel="stylesheet" href="pulsewake.css?v=53">
+  <script type="module" src="app.js?v=53"></script>
 </head>
 <body data-menu="title">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -296,9 +296,6 @@
       <div class="import-actions"><button class="primary-button generate-button" id="generate-button" type="submit"><svg><use href="#i-bolt"/></svg>Сгенерировать уровень</button>
         <button type="button" class="secondary-button" id="download-mp3"><svg><use href="#i-download"/></svg><span data-en="Save MP3">Скачать MP3</span></button>
       </div>
-      <div class="source-choice" id="source-choice" hidden><p id="choice-text" role="status"></p>
-        <button type="button" class="secondary-button" id="play-provider"></button>
-      </div>
       <div id="import-result" role="status"></div>
       <div class="generation-status" id="generation-status" hidden><span class="spinner" aria-hidden="true"></span><span id="status-text" role="status"></span><button class="text-button" id="cancel-generation" type="button">Отмена</button></div>
     </form>
@@ -478,6 +475,50 @@
     <p id="defeat-level-status" role="status"></p>
     <button id="retry-level" class="primary-button" type="button" data-en="Play">Играть</button>
   </dialog>
+  <dialog class="info-dialog" id="source-choice" aria-labelledby="choice-title" aria-describedby="choice-provider choice-track choice-text">
+    <form method="dialog"><button class="icon-button" aria-label="Закрыть" autofocus><svg><use href="#i-close"/></svg></button></form>
+    <svg class="tape" aria-hidden="true" viewBox="0 0 220 190">
+      <ellipse cx="111" cy="170" rx="73" ry="7" fill="#090e21" stroke="none"/>
+      <g class="tape-body" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round">
+        <g transform="rotate(-10 110 95)">
+          <rect x="24" y="48" width="172" height="111" rx="16" fill="#7067b5"/>
+          <rect x="24" y="41" width="172" height="111" rx="16" fill="var(--accent)"/>
+          <rect x="36" y="54" width="148" height="75" rx="9" fill="var(--paper)"/>
+          <path d="M38 72h144v38H38z" fill="var(--tape)" stroke="none"/>
+          <path d="M38 74h144M38 110h144" stroke-width="3"/>
+          <rect x="48" y="68" width="124" height="46" rx="23" fill="var(--ink)"/>
+          <g fill="var(--paper)">
+            <circle cx="72" cy="91" r="19"/><circle cx="148" cy="91" r="19"/>
+          </g>
+          <g fill="var(--ink)" stroke="none">
+            <ellipse cx="76" cy="89" rx="7" ry="11"/><ellipse cx="152" cy="89" rx="7" ry="11"/>
+            <path fill="var(--paper)" d="M74 82a3 3 0 1 0 .01 0m76 0a3 3 0 1 0 .01 0"/>
+          </g>
+          <path class="tape-smile" d="M98 91q12 19 24 0" fill="none" stroke="var(--tape)"/>
+          <path d="M65 152l5-16h80l5 16" fill="var(--tape)"/>
+          <path d="M44 143h3m126 0h3" stroke-width="6"/>
+          <path d="M91 144h38" stroke-width="4"/>
+        </g>
+      </g>
+      <g stroke="none" fill="var(--signal)">
+        <path d="M26 14q2 16 17 18-15 2-17 18-2-16-17-18 15-2 17-18M191 136q2 15 15 17-13 2-15 16-2-14-16-16 14-2 16-17"/>
+        <path d="M62 7v21c-12-2-13 11-5 10 7 0 9-4 9-9V18l16-5v10c-12-1-13 11-4 10 6 0 9-4 9-11V1Z" fill="var(--punch)"/>
+      </g>
+    </svg>
+    <div class="choice-info">
+      <strong id="choice-provider"></strong>
+      <h2 id="choice-title"></h2>
+      <p id="choice-track" dir="auto"></p>
+      <p id="choice-text"></p>
+    </div>
+    <div id="choice-recordings" hidden></div>
+    <div class="choice-actions">
+      <button type="button" class="primary-button" id="play-provider"></button>
+      <button type="button" class="secondary-button" id="choice-player" hidden data-en="Try player">Попробовать плеер</button>
+      <button type="button" class="secondary-button" id="choice-file" data-en="Choose file">Выбрать файл</button>
+    </div>
+  </dialog>
+
   <dialog class="info-dialog preferences" id="settings-dialog" aria-labelledby="settings-title">
     <div class="dialog-heading"><h2 id="settings-title" data-en="Settings">Настройки</h2><form method="dialog"><button class="icon-button" aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></form></div>
     <div class="pref-grid">

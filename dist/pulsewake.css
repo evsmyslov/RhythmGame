@@ -154,7 +154,7 @@ body[data-menu="custom"] #home { overflow: auto; padding-bottom: max(12px,env(sa
 #replace-file { grid-area: 2 / 2; background: var(--ink); color: var(--paper); }
 #clear-url { background: none; color: var(--accent); }
 #home .field-label, #played-search label { color: var(--paper); font: 550 .83rem/1.35 var(--display); }
-#home :is(.url-field,.source-choice,.streaming-source), #home input:not([type=radio]):not(#track-url), #home select, #defeat-level select {
+#home :is(.url-field,.streaming-source), #home input:not([type=radio]):not(#track-url), #home select, #defeat-level select {
   border: 1px solid var(--edge); background: var(--panel); color: var(--paper); border-radius: 14px;
 }
 #setup .url-field { padding-inline: 10px 5px; min-height: 52px; gap: 6px; }
@@ -175,6 +175,82 @@ body[data-menu="custom"] #home { overflow: auto; padding-bottom: max(12px,env(sa
 #setup .import-actions button { padding-inline: 7px; font-size: clamp(.76rem,1.65vw,.96rem); }
 #home #download-mp3 { background: none; color: var(--accent); font-size: .76rem; }
 #setup .field-error { margin-block: 6px; }
+/* Keep the current request in the same space as the action that started it. */
+#setup:has(#generation-status:not([hidden])) .import-actions { display: none; }
+#setup #generation-status {
+  align-self: start; gap: 4px 9px; margin: 0; padding: 5px 10px; min-height: 54px;
+  color: var(--paper); border-radius: 16px; background: var(--panel);
+}
+#setup #status-text { flex: 1; font-weight: 700; font-size: .84rem; }
+#setup #cancel-generation { min-height: 44px; }
+#setup .spinner { border-color: var(--edge); border-top-color: var(--signal); }
+@media (min-width: 720px), (orientation: landscape) and (min-width: 520px) {
+  #setup #generation-status { grid-area: 3 / 2; }
+}
+
+/* The recording choice stays in the visible safe area over the import form. */
+#source-choice {
+  --tape: var(--signal); width: min(92vw, 660px);
+  padding: clamp(16px, 3.5vw, 28px);
+}
+#source-choice[open] {
+  display: grid; grid-template-columns: 32% minmax(0, 1fr);
+  align-items: center; gap: clamp(8px, 3vh, 22px) clamp(12px, 3vw, 24px);
+}
+#source-choice form { position: absolute; top: 10px; right: 10px; }
+#source-choice .icon-button { width: 44px; height: 44px; background: var(--panel); }
+#source-choice .tape { width: 100%; height: auto; max-height: 165px; justify-self: center; }
+#source-choice:is([data-kind="Error"],[data-kind="Unsupported"]) { --tape: #ff9bab; }
+#source-choice:is([data-kind="Error"],[data-kind="Unsupported"]) .tape-smile { transform: translateY(190px) scaleY(-1); }
+#source-choice .choice-info { min-width: 0; }
+#choice-provider { display: block; color: var(--tape); margin-right: 32px; font: 650 .82rem/1.35 var(--display); }
+#source-choice h2 { margin: 8px 0; font: 740 clamp(1.15rem, 3.3vw, 1.82rem)/1.16 var(--display); letter-spacing: -.04em; }
+#source-choice p { font-size: clamp(.84rem, 1.9vw, 1rem); margin: 0; color: var(--muted-title); line-height: 1.35; }
+#source-choice #choice-track {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  color: var(--paper); font-weight: 800; margin: 0 0 5px; overflow-wrap: anywhere;
+}
+#source-choice .choice-actions {
+  grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+}
+#source-choice .choice-actions button {
+  margin: 0; min-height: 46px; width: auto; flex: 1 1 auto;
+  padding-inline: clamp(8px, 1.6vw, 15px); font-size: clamp(.73rem, 1.58vw, .93rem);
+}
+#choice-recordings {
+  grid-column: 1/-1; max-height: min(32dvh,234px); overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-color: var(--accent) var(--ink); padding: 2px;
+}
+#choice-recordings button {
+  display: flex; align-items: center; gap: 12px; min-height: 46px; width: 100%;
+  border: none; border-top: 1px solid var(--edge); padding: 6px 12px;
+  overflow-wrap: anywhere; text-align: left; background: none; color: var(--paper); font-weight: 750;
+}
+#choice-recordings button:is(:focus-visible,:hover) { background: var(--panel); border-radius: 12px; outline-offset: -2px; }
+#choice-recordings button span { color: var(--signal); font: 650 .8rem var(--display); }
+#source-choice[data-kind="Collection"] .tape { max-height: 94px; }
+#source-choice[data-kind="Collection"] #choice-track { margin: 0; -webkit-line-clamp: 1; }
+@media (max-width: 519px) {
+  #source-choice[open] { grid-template-columns: 100%; text-align: center; padding-block: 15px 24px; }
+  #source-choice .tape { width: min(48vw, 22dvh); }
+  #choice-provider { margin-right: 0; }
+  #source-choice .choice-actions { flex-direction: column; }
+}
+@media (orientation: landscape) and (max-height: 375px) {
+  #source-choice[open] { padding: 14px 18px 18px; row-gap: 10px; }
+  #source-choice .tape { max-height: 124px; }
+  #source-choice h2 { margin: 5px 0; }
+  #source-choice[data-kind="Collection"] .tape { max-height: 70px; }
+  #choice-recordings { max-height: 96px; }
+  #source-choice .choice-actions button { min-height: 44px; }
+}
+@keyframes tape-nod { 0% { transform: rotate(8deg); } 55% { transform: rotate(-4deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(:has(#effects-mode option[value="low"]:checked)) #source-choice[open] .tape-body {
+    transform-origin: center; animation: tape-nod .46s ease-out;
+  }
+}
+
 @media (min-width: 720px), (orientation: landscape) and (min-width: 520px) {
   body[data-menu="custom"]:not(.editing-url) #home #setup {
     display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: clamp(18px,5vw,62px);

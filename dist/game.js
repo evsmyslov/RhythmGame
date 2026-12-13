@@ -37,6 +37,11 @@ function comboTier(combo) {
   return combo % 10 === 0 ? 1 : 0;
 }
 
+function formatDuration(duration) {
+  const seconds = Math.round(duration);
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+}
+
 function showChartIntro(track, level) {
   const entry = track.historyEntry;
   const map = catalog.find(song => song.id === (track.id || entry?.map));
@@ -48,8 +53,7 @@ function showChartIntro(track, level) {
   if (map) source = track.id ? t("Авторская карта", "Original chart") : t("Автокарта", "Generated chart");
   else if (entry?.kind === "demo") source = t("Демо", "Demo");
   if (entry?.preview) source += t(" · Фрагмент", " · Preview");
-  const seconds = Math.round(track.duration);
-  const duration = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+  const duration = formatDuration(track.duration);
   item("ready-source").textContent = [source, map && map.bpm + " BPM", duration].filter(Boolean).join("  ·  ");
   item("ready-title").textContent = track.title || entry?.title || t("Уровень готов");
   item("ready-title").title = item("ready-title").textContent;
@@ -304,6 +308,19 @@ export class RhythmGame {
     this.updateProgress(0);
   }
 
+  // Indexed videos can be ready to play before the iframe reports a length.
+  // Refresh only the label. Never delay Start or poll while playing.
+  showPlayerDuration(stream, label, delay = 150) {
+    if (stream !== this.stream || this.phase !== "ready") return;
+    const duration = stream.player.read().duration;
+    const known = Number.isFinite(duration) && duration > 0;
+    item("ready-source").textContent = label + " · " + (known ? formatDuration(duration)
+      : t("Длительность пока неизвестна", "Duration not yet known"));
+    if (!known && delay <= 2400) {
+      setTimeout(() => this.showPlayerDuration(stream, label, delay * 2), delay);
+    }
+  }
+
   showReady(paused, focus = true) {
     this.stage.parentElement.classList.remove("run-failed");
     this.phase = paused ? "paused" : "ready";
@@ -330,9 +347,13 @@ export class RhythmGame {
         ? title.replace(/\s*[(\[]official (?:music )?(?:video|audio|lyric video|visualizer)(?: HD)?[)\]]\s*$/i, "").trim() : title;
       item("ready-title").textContent = display || title || t(provider);
       if (title) item("ready-title").title = title;
+      const entry = this.track.historyEntry;
+      const source = entry?.provider || provider;
+      const label = [title || source !== provider ? t(source) : "",
+        entry?.preview ? t("Фрагмент", "Preview") : t("Плеер", "Player")].filter(Boolean).join(" · ");
       item("ready-description").textContent = level;
-      item("ready-source").hidden = !title;
-      item("ready-source").textContent = t(provider);
+      item("ready-source").hidden = !this.stream?.player;
+      if (this.stream?.player) this.showPlayerDuration(this.stream, label);
     } else {
       item("ready-description").textContent = level + " · " + t("Ноты", "Notes") + " " + formatNumber(this.notes.length);
     }

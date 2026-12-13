@@ -605,11 +605,8 @@ body[data-menu]:not(.playing-view) :focus-visible { outline-color: #ffbf69; }
 .home .primary-button:hover:not(:disabled) { background: #ffca7f; box-shadow: none; }
 .score-panel { width: min(100%, 700px); margin: auto; padding: clamp(14px,3vw,28px); background: #22211e; border: 1px solid #454039; border-radius: 8px; box-shadow: none; }
 .import-actions { display: flex; align-items: stretch; flex-wrap: wrap; gap: 8px; }
-.import-actions .secondary-button, .source-choice .secondary-button { width: auto; min-height: 44px; padding: 7px 15px; border: 1px solid #716654; border-radius: 5px; background: #292620; color: #f6e8d2; box-shadow: none; }
-.source-choice { padding: 10px 12px; border: 1px solid #655b4a; border-radius: 5px; margin-top: 10px; }
-.source-choice p { margin: 0 0 8px; font-size: .88rem; }
+.import-actions .secondary-button { width: auto; min-height: 44px; padding: 7px 15px; border: 1px solid #716654; border-radius: 5px; background: #292620; color: #f6e8d2; box-shadow: none; }
 #import-result:not(:empty) { margin-top: 10px; font-size:.87rem; }
-#import-result button { display:block; }
 .board-heading select,#submit-score input,.pref-inline select { max-width:100%; color:inherit; background:#181816; border:1px solid #61594d; border-radius:5px; padding:8px; min-height:40px; font:inherit; }
 #board-rows { padding-left: 2em; } #board-rows li { padding: 8px; border-bottom: 1px solid #433e34; }
 #board-rows li strong { float: right; font-variant-numeric: tabular-nums; }
