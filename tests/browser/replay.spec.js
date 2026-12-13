@@ -1,8 +1,9 @@
 import { test, expect } from "@playwright/test";
+import { beginLog, checkLog } from "../fixtures/attempt-log.js";
 import { localLeaderboard } from "../fixtures/local-leaderboard.js";
 import { waveFile } from "../fixtures/click-track.js";
 
-async function finishGlassFerry(page) {
+async function finishGlassFerry(page, record = false) {
   await page.goto("./");
   await page.locator('#title-pane [data-tab="maps"]').click();
   await page.locator("#play-map").click();
@@ -10,12 +11,16 @@ async function finishGlassFerry(page) {
     // Keep the real handlers, judgement, renderer and record writer. Only drive the local media clock.
     const moduleUrl = performance.getEntriesByType("resource").find(e => new URL(e.name).pathname.endsWith("/game.js")).name;
     const { RhythmGame } = await import(moduleUrl);
-    RhythmGame.prototype.playedTime = () => window.replayTime;
+    RhythmGame.prototype.playedTime = function () {
+      window.attempt = this;
+      return window.replayTime;
+    };
     window.replayTime = 0;
   });
   await page.locator("#start-button").click();
   await expect(page.locator("#countdown")).toBeVisible();
   await expect(page.locator("#countdown")).toBeHidden({ timeout: 10000 });
+  if (record) await beginLog(page, { animation: true });
   await page.evaluate(async () => {
     const { catalog } = await import("./catalog.js");
     const track = catalog[0];
@@ -75,7 +80,10 @@ test("PW-052 submits the Glass Ferry best twice to a local Worker and keeps one 
       });
       await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() });
     });
-    await finishGlassFerry(page);
+    await finishGlassFerry(page, true);
+    const { claimed } = await checkLog(page);
+    expect(claimed).toMatchObject({ phase: "finished", score: 42550, maxCombo: 85 });
+    expect(Math.round(claimed.accuracy * 100)).toBe(96);
     await page.locator("#result-board").click();
     await expect(page.locator("#board-status")).toHaveText("No scores yet");
     await page.locator("#player-name").fill("Ferry");

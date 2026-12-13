@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+import { beginLog, checkLog } from "../fixtures/attempt-log.js";
+import { matchesCompletion } from "../../leaderboard/offline/replay.js";
 import { catalog } from "../../dist/catalog.js";
 import { measureFingerDemand } from "../fixtures/finger-demand.js";
 import { openAttempt } from "../fixtures/pointer-attempt.js";
@@ -61,7 +63,9 @@ function playTouches(earlyRelease = -1) {
 for (const map of catalog) {
   test(`PW-022 plays ${map.title} with at most two touch pointers`, async ({ page }) => {
     await openAttempt(page, { mapTitle: map.title });
+    await beginLog(page);
     const report = await page.evaluate(playTouches);
+    await checkLog(page, true);
     expect(report).toMatchObject({ id: map.id, phase: "finished", extraTaps: 0, perfect: map.notes.length,
       misses: 0, good: 0, accuracy: 1 });
     expect(report).toMatchObject(perfectRuns[map.id]);
@@ -79,17 +83,21 @@ for (const fps of [30, 60, 120]) {
     expect(firstSlide).toBeGreaterThanOrEqual(0);
     const play = async earlyRelease => {
       await openAttempt(page, { mapTitle: map.title, fps });
+      await beginLog(page);
       const report = await page.evaluate(playTouches, earlyRelease);
+      const { json, claimed } = await checkLog(page);
       const csv = await page.evaluate(() => window.attempt.inputTiming.report().csv);
       expect(csv.split("\n")).toHaveLength(map.notes.length + 1);
       expect(report).toMatchObject({ phase: "finished", extraTaps: 0 });
-      return { report, csv };
+      return { report, csv, json, claimed };
     };
     const held = await play(-1);
     const dropped = await play(firstSlide);
     expect(held.report).toMatchObject({ ...perfectRuns[map.id], misses: 0 });
     expect(dropped.report).toMatchObject({ score: 41406, maxCombo: 76, misses: 1 });
     expect(dropped.csv).toEqual(held.csv);
+    expect(matchesCompletion(dropped.json, held.claimed)).toBe(false);
+    expect(matchesCompletion(held.json, dropped.claimed)).toBe(false);
     expect(await page.pageErrors()).toEqual([]);
   });
 }
