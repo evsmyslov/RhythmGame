@@ -138,6 +138,8 @@ async function driveVideo(page) {
 }
 
 test("frozen YouTube PLAYING blocks input, pauses and resumes the same attempt", async ({ page }) => {
+  // Chromium cannot resize a fullscreen game window after Start.
+  await page.setViewportSize({ width: 568, height: 320 });
   await driveVideo(page);
   const before = await page.evaluate(() => stats());
   expect(before[1]).toBeGreaterThan(0);
@@ -157,7 +159,6 @@ test("frozen YouTube PLAYING blocks input, pauses and resumes the same attempt",
   const waited = await page.evaluate(() => game.stallMs);
   expect(waited).toBeGreaterThanOrEqual(3000);
   expect(waited).toBeLessThan(3020);
-  await page.setViewportSize({ width: 568, height: 320 });
   for (const id of ["start-button", "restart-button", "pause-exit", "pause-settings"]) {
     await expect(page.locator("#" + id)).toBeInViewport({ ratio: 1 });
   }
