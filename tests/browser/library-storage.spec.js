@@ -167,10 +167,10 @@ test("PW-051 an immediate library retry waits for decoding and skips cancelled r
   const downloads = [];
   page.on("download", item => downloads.push(item.suggestedFilename()));
   await page.evaluate(() => {
-    const read = File.prototype.arrayBuffer;
+    const read = FileReader.prototype.readAsArrayBuffer;
     const decode = OfflineAudioContext.prototype.decodeAudioData;
     window.calls = { reads: 0, decodes: 0 };
-    File.prototype.arrayBuffer = function () { calls.reads++; return read.call(this); };
+    FileReader.prototype.readAsArrayBuffer = function (file) { calls.reads++; return read.call(this, file); };
     OfflineAudioContext.prototype.decodeAudioData = async function (...args) {
       if (++calls.decodes === 1) await new Promise(resolve => { window.releaseDecoder = resolve; });
       return decode.apply(this, args);

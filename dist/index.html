@@ -18,8 +18,8 @@
   <link rel="icon" href="assets/icon-192.png?v=48">
   <link rel="apple-touch-icon" href="assets/icon-192.png?v=48">
   <link rel="stylesheet" href="styles.css?v=53">
-  <link rel="stylesheet" href="pulsewake.css?v=57">
-  <script type="module" src="app.js?v=59"></script>
+  <link rel="stylesheet" href="pulsewake.css?v=60">
+  <script type="module" src="app.js?v=60"></script>
 </head>
 <body data-menu="title">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -264,8 +264,12 @@
           <button class="file-button" id="file-button" type="button" aria-label="Выбрать аудио или видео"><svg><use href="#i-upload"/></svg><span>Выбрать <span class="file-type-caption">аудио или видео</span><span class="native-file-caption">файл</span></span></button>
           <div id="file-tag" class="file-tag" hidden>
             <button id="listen-file" class="listen-file" type="button" aria-pressed="false" aria-label="Слушать файл" data-en-aria-label="Listen to file"><svg aria-hidden="true"><use href="#i-play"/></svg></button>
-            <span id="file-name" dir="auto"></span>
-            <button id="replace-file" type="button" data-en="Change track">Сменить трек</button>
+            <svg class="file-retry" aria-hidden="true"><use href="#i-upload"/></svg>
+            <div class="file-info">
+              <span id="file-name" dir="auto"></span>
+              <span class="file-retry" id="file-error" role="alert" data-en="File unavailable">Файл недоступен</span>
+            </div>
+            <button id="replace-file" type="button"><span data-en="Change track">Сменить трек</span><span class="file-retry" data-en="Choose again">Выбрать снова</span></button>
             <button class="icon-button" id="remove-file" type="button" aria-label="Убрать файл"><svg><use href="#i-close"/></svg></button>
           </div>
         </div>

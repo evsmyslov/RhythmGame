@@ -1,10 +1,10 @@
 import { catalog } from "./catalog.js?v=22";
-import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=59";
-import { bindLibrary, loadMap } from "./library.js?v=58";
+import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=60";
+import { bindLibrary, loadMap } from "./library.js?v=60";
 import { initLanguage, t } from "./i18n.js?v=51";
-import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=58";
+import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=60";
 import { parseTrackLink, streamingReference } from "./track-links.js?v=22";
-import { RhythmGame } from "./game.js?v=58";
+import { RhythmGame } from "./game.js?v=60";
 import { LobbyMusic } from "./sound.js?v=52";
 import { bindCalibration } from "./timing.js?v=51";
 
@@ -160,6 +160,8 @@ function setFile(selected) {
   if (!selected) trackFile.value = "";
   if (selected && !referenceOf(trackURL.value.trim())) trackURL.value = "";
   fileTag.hidden = !selected;
+  fileTag.removeAttribute("data-unavailable");
+  replaceFile.removeAttribute("aria-describedby");
   fileButton.hidden = Boolean(selected);
   item("file-name").textContent = selected?.name ?? "";
   if (selected) lobbyMusic.previewFile(selected);
@@ -176,7 +178,7 @@ trackFile.addEventListener("change", () => {
   if (!trackFile.files.length) return;
   setError();
   // A first pick can supply audio for a streaming link. A replacement starts a new track.
-  if (file) trackURL.value = "";
+  if (file && !fileTag.hasAttribute("data-unavailable")) trackURL.value = "";
   setFile(trackFile.files[0]);
 });
 
@@ -290,6 +292,7 @@ async function generate(demo, intent = "game", accepted = null) {
   const update = message => { if (!signal.aborted) item("status-text").textContent = t(message); };
   // Present a choice only after the form is unlocked so dismissing it restores focus.
   let pending = null;
+  let retryFile = false;
   setBusy(true);
   try {
     const source = forIntent(accepted || await importSource(demo, value, signal, update), intent);
@@ -337,13 +340,21 @@ async function generate(demo, intent = "game", accepted = null) {
     }
   } catch (error) {
     if (!signal.aborted && error.name !== "AbortError") {
-      setError(intent === "save" || error.name === "RangeError" ? exportErrorMessage(error)
+      if (file && !demo && error.name === "NotReadableError") {
+        // Keep the draft, but let the picker deliver a fresh File for the same path.
+        trackFile.value = "";
+        lobbyMusic.stopPreview();
+        fileTag.setAttribute("data-unavailable", "");
+        replaceFile.setAttribute("aria-describedby", "file-error");
+        retryFile = true;
+      } else setError(intent === "save" || error.name === "RangeError" || error.name === "OutOfMemoryError" ? exportErrorMessage(error)
         : error.message || "Не удалось сгенерировать уровень.", !!value && !file);
     }
   } finally {
     if (job === controller) {
       job = null;
       setBusy(false);
+      if (retryFile) replaceFile.focus();
       if (item("import-result").textContent) item("import-result").scrollIntoView({ block: "nearest" });
       if (pending) {
         returnFocus.focus({ preventScroll: true });

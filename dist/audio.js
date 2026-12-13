@@ -50,7 +50,7 @@ export async function decodeTrack({ file, url, demo, keepAudio = false }, signal
   try {
     signal.throwIfAborted();
     const video = file && (file.type.startsWith("video/") || (!file.type.startsWith("audio/") && /\.(mp4|mov|m4v|webm)$/i.test(file.name)));
-    const bytes = file ? await readFile(file, video) : media;
+    const bytes = file ? await readFile(file, video, signal) : media;
     signal.throwIfAborted();
     return await decodeBytes(bytes, { file, video, demo, keepAudio }, signal, update);
   } finally {
@@ -118,11 +118,35 @@ async function fingerprint(buffer) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function readFile(file, video) {
+async function readFile(file, video, signal) {
   if (file.size > (video ? maxVideoBytes : maxBytes)) {
     throw new Error(video ? "Выбери видео размером до 180 МБ." : "Выбери аудиофайл размером до 60 МБ.");
   }
-  return file.arrayBuffer();
+  // Blob.arrayBuffer() keeps reading even after the user cancels. Let the
+  // next request take the decoder as soon as FileReader stops.
+  const reader = typeof FileReader === "undefined" ? null : new FileReader();
+  const cancel = () => reader.abort();
+  try {
+    if (!reader) return await file.arrayBuffer();
+    return await new Promise((resolve, reject) => {
+      reader.onloadend = () => {
+        if (signal.aborted) reject(signal.reason);
+        else if (reader.error) reject(reader.error);
+        else resolve(reader.result);
+      };
+      signal.addEventListener("abort", cancel, { once: true });
+      reader.readAsArrayBuffer(file);
+    });
+  } catch (error) {
+    signal.throwIfAborted();
+    if (["NotReadableError", "NotFoundError", "NotAllowedError", "SecurityError"].includes(error.name)) {
+      throw new DOMException(t("Файл недоступен. Выбери его снова.", "File unavailable. Choose it again."), "NotReadableError");
+    }
+    throw error;
+  } finally {
+    signal.removeEventListener("abort", cancel);
+    if (reader) reader.onloadend = null;
+  }
 }
 
 async function download(url, signal) {

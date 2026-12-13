@@ -1,5 +1,5 @@
 import { catalog } from "./catalog.js?v=22";
-import { difficulties } from "./audio.js?v=58";
+import { difficulties } from "./audio.js?v=60";
 import { t, formatNumber } from "./i18n.js?v=51";
 import { readBest } from "./records.js?v=22";
 

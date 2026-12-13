@@ -1,8 +1,8 @@
 import { catalog } from "./catalog.js?v=22";
-import { difficulties } from "./audio.js?v=58";
+import { difficulties } from "./audio.js?v=60";
 import { parseTrackLink, streamingReference } from "./track-links.js?v=22";
 import { exportErrorMessage } from "./mp3-export.js?v=59";
-import { bindLibraryExport } from "./library-export.js?v=59";
+import { bindLibraryExport } from "./library-export.js?v=60";
 import { t, formatNumber } from "./i18n.js?v=51";
 
 const item = id => document.getElementById(id);

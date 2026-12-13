@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { writeFile, unlink } from "node:fs/promises";
 import { waveFile } from "../fixtures/click-track.js";
 
 test.use({ hasTouch: true, isMobile: true, locale: "ru-RU", viewport: { width: 812, height: 375 } });
@@ -26,6 +27,60 @@ async function checkCard(page, button) {
   });
   expect(overflow).toEqual([]);
 }
+
+test("PW-042 a missing file can be picked again at the same path without losing the draft", async ({ page }, info) => {
+  await page.setViewportSize({ width: 600, height: 320 });
+  await page.goto("./");
+  await page.locator('#title-pane [data-tab="custom"]').click();
+  await page.locator(".difficulty-option").nth(1).click();
+  const path = info.outputPath("recover.wav");
+  await writeFile(path, waveFile(7));
+  await choose(page, "#file-button", path);
+  await expect(page.locator("#listen-file")).toHaveAttribute("aria-pressed", "true");
+  await unlink(path);
+  await page.locator("#generate-button").click();
+  const error = page.locator("#file-error");
+  await expect(error).toHaveText("Файл недоступен");
+  await expect(error).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("#listen-file")).toBeHidden();
+  await expect(page.locator("#replace-file")).toBeFocused();
+  await checkCard(page, "#replace-file");
+  await choose(page, "#replace-file", []);
+  await expect(page.locator("#file-name")).toHaveText("recover.wav");
+  await writeFile(path, waveFile(4));
+  await choose(page, "#replace-file", path);
+  await expect(error).toBeHidden();
+  await expect(page.locator("#listen-file")).toBeVisible();
+  await page.locator("#generate-button").click();
+  await expect(page.locator("#ready-source")).toContainText("0:04");
+  await expect(page.locator("#ready-level")).toContainText("★★");
+  expect(await page.pageErrors()).toEqual([]);
+});
+
+test("PW-051 cancel stops a local MP3 source read before the next track loads", async ({ page }) => {
+  await page.goto("./");
+  await page.locator('#title-pane [data-tab="custom"]').click();
+  await choose(page, "#file-button", wav("first.wav", 7));
+  await page.evaluate(() => {
+    const read = FileReader.prototype.readAsArrayBuffer;
+    window.reads = [];
+    FileReader.prototype.readAsArrayBuffer = function (file) {
+      this.addEventListener("abort", () => window.reads.push("abort " + file.name));
+      this.addEventListener("load", () => window.reads.push("load " + file.name));
+      read.call(this, file);
+      // Cancel while LOADING regardless of disk speed.
+      if (file.name === "first.wav") document.querySelector("#cancel-generation").click();
+    };
+  });
+  await page.locator("#download-mp3").click();
+  await expect.poll(() => page.evaluate(() => window.reads)).toEqual(["abort first.wav"]);
+  await choose(page, "#replace-file", wav("second.wav", 4));
+  await page.locator("#generate-button").click();
+  await expect(page.locator("#ready-title")).toHaveText("second.wav");
+  expect(await page.evaluate(() => window.reads)).toEqual(["abort first.wav", "load second.wav"]);
+  await expect(page.locator("#source-error")).toBeHidden();
+  expect(await page.pageErrors()).toEqual([]);
+});
 
 test("native file controls stay inside the card with a long title and a narrow viewport", async ({ page }) => {
   await page.goto("./");

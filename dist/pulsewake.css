@@ -144,8 +144,14 @@ body[data-menu="custom"] #home { overflow: auto; padding-bottom: max(12px,env(sa
   display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; grid-template-rows: auto 44px;
   gap: 4px 6px; flex: 1; padding: 0; color: var(--ink); background: none; border: 0; font-weight: 800;
 }
-#file-name { grid-area: 1 / 2; text-align: center; }
-#file-tag #listen-file { grid-area: 1 / 1 / 3; }
+#file-tag .file-info { grid-area: 1 / 2; min-width: 0; text-align: center; }
+#file-name, #file-error { display: block; }
+#file-error { font-weight: 600; font-size: .75rem; }
+#setup .source-row:has(#file-tag[data-unavailable]) { background: #ffb6ca; }
+#file-tag #listen-file, #file-tag > svg { grid-area: 1 / 1 / 3; }
+#file-tag > svg { justify-self: center; width: 26px; height: 26px; }
+#file-tag:not([data-unavailable]) .file-retry,
+#file-tag[data-unavailable] :is(#listen-file, #replace-file span:not(.file-retry)) { display: none; }
 #file-tag #remove-file { grid-area: 1 / 3 / 3; color: inherit; }
 #replace-file, #clear-url {
   min-height: 44px; padding: 0 6px; border: 0; border-radius: 12px;
