@@ -85,7 +85,7 @@
       buildSettings = {
         CODE_SIGN_STYLE = Automatic;
         ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-        CURRENT_PROJECT_VERSION = 11;
+        CURRENT_PROJECT_VERSION = 12;
         INFOPLIST_FILE = Info.plist;
         MARKETING_VERSION = 2.0.0;
         PRODUCT_BUNDLE_IDENTIFIER = app.pulsewake.mobile;
@@ -99,7 +99,7 @@
       buildSettings = {
         CODE_SIGN_STYLE = Automatic;
         ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-        CURRENT_PROJECT_VERSION = 11;
+        CURRENT_PROJECT_VERSION = 12;
         INFOPLIST_FILE = Info.plist;
         MARKETING_VERSION = 2.0.0;
         PRODUCT_BUNDLE_IDENTIFIER = app.pulsewake.mobile;

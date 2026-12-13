@@ -96,13 +96,38 @@ export function bindLibrary(play, exitGame, lobbyMusic) {
   item("next-map").onclick = () => chooseMap(catalog[catalog.indexOf(selected) + 1]);
 
   async function leaderboard(post = false) {
-    request?.abort();
-    const controller = request = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
     const map = catalog.find(map => map.id === select.value);
     const best = readBest(mapKey(map));
     const status = item("board-status");
     const detail = item("board-detail");
+    // The saved best can disappear while the form is open. Refresh the board
+    // without creating a player identity or sending the old value.
+    if (!best) post = false;
+    const controller = new AbortController();
+    const options = { signal: controller.signal, credentials: "omit" };
+    if (post) {
+      const nickname = name.value.trim();
+      if (!/^[\p{L}\p{N} _.-]{1,22}$/u.test(nickname)) {
+        detail.textContent = t("Введи ник до 22 символов.", "Enter a nickname of up to 22 characters.");
+        return;
+      }
+      let key;
+      try {
+        key = playerKey();
+      } catch (error) {
+        detail.textContent = error.name === "QuotaExceededError"
+          ? t("Хранилище заполнено. Освободи место.", "Storage full. Free up space to retry.")
+          : t("Хранилище недоступно. Разреши запись.", "Storage unavailable. Allow data storage.");
+        return;
+      }
+      options.method = "POST";
+      options.headers = { "Content-Type": "application/json", Authorization: "Bearer " + key };
+      options.body = JSON.stringify({ name: nickname, score: best.score });
+      try { localStorage.setItem("pulsewake-player-name", nickname); } catch { /* Optional preference. */ }
+    }
+    request?.abort();
+    request = controller;
+    const timeout = setTimeout(() => controller.abort(), 10000);
     const rows = item("board-rows");
     item("board-cover").src = "./assets/covers/" + map.id + ".webp";
     item("board-best").textContent = best ? formatNumber(best.score) : "—";
@@ -116,15 +141,6 @@ export function bindLibrary(play, exitGame, lobbyMusic) {
     status.textContent = t("Загрузка…", "Loading…");
     detail.textContent = "";
     try {
-      const options = { signal: controller.signal, credentials: "omit" };
-      if (post) {
-        const nickname = name.value.trim();
-        if (!/^[\p{L}\p{N} _.-]{1,22}$/u.test(nickname)) throw new Error("name");
-        options.method = "POST";
-        options.headers = { "Content-Type": "application/json", Authorization: "Bearer " + playerKey() };
-        options.body = JSON.stringify({ name: nickname, score: best.score });
-        localStorage.setItem("pulsewake-player-name", nickname);
-      }
       const response = await fetch(api + mapKey(map).songId + "/scores", options);
       if (!response.ok) throw new Error("network");
       const { scores } = await response.json();
@@ -140,12 +156,10 @@ export function bindLibrary(play, exitGame, lobbyMusic) {
         li.append(nickname, points);
         rows.append(li);
       }
-    } catch (error) {
+    } catch {
       if (request !== controller) return;
-      item("board-retry").hidden = error.message === "name";
-      status.textContent = error.message === "name"
-        ? t("Введи ник до 22 символов.", "Enter a nickname of up to 22 characters.")
-        : t("Нет связи с рейтингом.", "Leaderboard is unavailable.");
+      item("board-retry").hidden = false;
+      status.textContent = t("Нет связи с рейтингом.", "Leaderboard is unavailable.");
     } finally {
       clearTimeout(timeout);
       if (request === controller) item("send-score").disabled = false;

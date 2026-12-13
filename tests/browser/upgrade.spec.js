@@ -39,7 +39,8 @@ const versions = [
   ["4b10cb2b731b742b8c9870aa4904eef76499cf34", "ritm-v52"],
   ["8567a3a6ec7d7fb6d256e758483273c564def943", "ritm-v53"],
   ["d76600d2ec16f9f3ac16079ccc42246cf73441d2", "ritm-v54"],
-  ["7fc88c7a13fa7f7ab5703a2b305441758d2635bc", "ritm-v55"]
+  ["7fc88c7a13fa7f7ab5703a2b305441758d2635bc", "ritm-v55"],
+  ["a5f398a7583ecd69cdc0e83366bffefeae72d418", "ritm-v56"]
 ];
 for (const [baseline, cache] of versions) {
   test("upgrade " + cache + ", keep the library, and play offline", async ({ context }) => {
@@ -67,6 +68,8 @@ async function checkUpgrade(context, baseline, cache) {
       localStorage.setItem("ritm-best-v1:glass-ferry-v2:1", '{"score":7654}');
       localStorage.setItem("pulsewake-settings", '{"music":31}');
       localStorage.setItem("ritm-timing-offset", "-43");
+      localStorage.setItem("pulsewake-ranking-key", "a".repeat(64));
+      localStorage.setItem("pulsewake-player-name", "Ferry");
     });
     const hasProfiles = Number(cache.slice("ritm-v".length)) >= 27;
     if (hasProfiles) {
@@ -107,6 +110,8 @@ async function checkUpgrade(context, baseline, cache) {
     await context.setOffline(true);
     await current.reload();
     expect(await current.evaluate(() => JSON.parse(localStorage.getItem("ritm-best-v1:glass-ferry-v2:1")))).toEqual({ score: 7654 });
+    expect(await current.evaluate(() => localStorage.getItem("pulsewake-ranking-key") === "a".repeat(64))).toBe(true);
+    await expect(current.locator("#player-name")).toHaveValue("Ferry");
     await current.locator("#settings-button").click();
     await expect(current.locator("#music-level")).toHaveValue("31");
     await current.locator("#timing-button").click();

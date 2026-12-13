@@ -4,7 +4,7 @@ import { beginLog, checkLog } from "../fixtures/attempt-log.js";
 import { localLeaderboard } from "../fixtures/local-leaderboard.js";
 import { waveFile } from "../fixtures/click-track.js";
 
-async function finishGlassFerry(page, record = false) {
+async function finishGlassFerry(page, { record = false, perfect = false } = {}) {
   await page.goto("./");
   await page.locator('#title-pane [data-tab="maps"]').click();
   await page.locator("#play-map").click();
@@ -22,14 +22,15 @@ async function finishGlassFerry(page, record = false) {
   await expect(page.locator("#countdown")).toBeVisible();
   await expect(page.locator("#countdown")).toBeHidden({ timeout: 10000 });
   if (record) await beginLog(page, { animation: true });
-  await page.evaluate(async () => {
-    const { catalog } = await import("./catalog.js");
+  await page.evaluate(async perfect => {
+    const url = performance.getEntriesByType("resource").find(e => new URL(e.name).pathname.endsWith("/catalog.js")).name;
+    const { catalog } = await import(url);
     const track = catalog[0];
     const key = (type, lane) => document.dispatchEvent(new KeyboardEvent(type, { code: ["KeyD", "KeyF", "KeyJ", "KeyK"][lane], bubbles: true }));
-    // Leave the first tap unplayed. Hit the second 120 ms late, then play through every slide.
+    // The historical control skips the first tap and hits the second 120 ms late.
     for (const [i, note] of track.notes.entries()) {
-      if (!i) continue;
-      window.replayTime = note.time + (i === 1 ? .12 : 0);
+      if (!perfect && !i) continue;
+      window.replayTime = note.time + (!perfect && i === 1 ? .12 : 0);
       let held = note.lane;
       key("keydown", held);
       for (const checkpoint of note.path?.slice(1) || []) {
@@ -41,7 +42,7 @@ async function finishGlassFerry(page, record = false) {
       key("keyup", held);
     }
     window.replayTime = track.duration + 1;
-  });
+  }, perfect);
   await expect(page.locator("#result-back")).toBeVisible();
 }
 
@@ -81,7 +82,7 @@ test("PW-052 submits the Glass Ferry best twice to a local Worker and keeps one 
       });
       await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() });
     });
-    await finishGlassFerry(page, true);
+    await finishGlassFerry(page, { record: true });
     const { claimed } = await checkLog(page);
     expect(claimed).toMatchObject({ phase: "finished", score: 42550, maxCombo: 85 });
     expect(Math.round(claimed.accuracy * 100)).toBe(96);
@@ -136,7 +137,7 @@ test("PW-052 lost reply after commit keeps the best and a manual resend writes n
       const response = await board.fetch(path);
       await route.fulfill({ headers: Object.fromEntries(response.headers), body: await response.text() });
     });
-    await finishGlassFerry(page, true);
+    await finishGlassFerry(page, { record: true });
     packet = (await checkLog(page)).packed;
     await page.locator("#result-board").click();
     await expect(page.locator("#board-status")).toHaveText("No scores yet");
@@ -157,6 +158,68 @@ test("PW-052 lost reply after commit keeps the best and a manual resend writes n
     expect(await page.pageErrors()).toEqual([]);
   } finally {
     board.db.close();
+  }
+});
+
+test("PW-052 after a weaker offline run and a reload the board publishes the earlier best", async ({ page, context }) => {
+  const board = localLeaderboard();
+  const verification = localLeaderboard();
+  try {
+    const map = "glass-ferry-v2";
+    const player = "a".repeat(64);
+    const ledger = attemptLedger(verification.db, { ttlMs: 120000 });
+    const ticket = ledger.issue(player, map);
+    const posts = [];
+    let connected = false;
+    await page.route(/^https:/, async route => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (path !== "/v1/maps/" + map + "/scores") return route.abort();
+      if (request.method() === "POST") posts.push(request.postDataJSON());
+      if (!connected) return route.abort();
+      const response = await board.fetch(path, {
+        method: request.method(), headers: await request.allHeaders(), body: request.postData()
+      });
+      await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() });
+    });
+
+    await finishGlassFerry(page, { record: true, perfect: true });
+    const first = await checkLog(page);
+    expect(first.claimed.score).toBe(44260);
+    await expect(page.locator("#result-record")).toContainText("New personal best");
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+    await context.setOffline(true);
+    await finishGlassFerry(page, { record: true });
+    const last = await checkLog(page);
+    expect(last.claimed.score).toBe(42550);
+    await expect(page.locator("#result-record")).toContainText("Personal best 44,260");
+    await page.reload();
+    expect(await page.evaluate(() => navigator.onLine)).toBe(false);
+    await page.locator('#title-pane [data-tab="scores"]').click();
+    await expect(page.locator("#board-retry")).toBeVisible();
+    await expect(page.locator("#board-best")).toHaveText("44,260");
+
+    await context.setOffline(false);
+    connected = true;
+    await page.locator("#board-retry").click();
+    await expect(page.locator("#board-status")).toHaveText("No scores yet");
+    expect(posts).toEqual([]);
+    await page.locator("#player-name").fill("Ferry");
+    await page.locator("#send-score").click();
+    await expect(page.locator("#board-rows li strong")).toHaveText(["44,260"]);
+    expect(posts).toEqual([{ name: "Ferry", score: 44260 }]);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("ritm-best-v1:glass-ferry-v2:1"))))
+      .toEqual({ score: 44260 });
+
+    // The two packets stay in the test process. The legacy client has only a number after reload.
+    const entry = { ...ticket, ...posts[0] };
+    expect(ledger.submit(player, { ...entry, packed: last.packed })).toEqual({ status: "invalid" });
+    expect(verification.db.prepare("SELECT count(*) AS n FROM scores").get().n).toBe(0);
+    expect(ledger.submit(player, { ...entry, packed: first.packed })).toEqual({ status: "recorded", score: 44260, best: 44260 });
+    expect(await page.pageErrors()).toEqual([]);
+  } finally {
+    board.db.close();
+    verification.db.close();
   }
 });
 
