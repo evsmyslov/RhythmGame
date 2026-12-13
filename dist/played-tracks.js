@@ -1,7 +1,8 @@
 import { catalog } from "./catalog.js?v=22";
-import { difficulties } from "./audio.js?v=55";
+import { difficulties } from "./audio.js?v=56";
 import { parseTrackLink, streamingReference } from "./track-links.js?v=22";
-import { bindLibraryExport } from "./library-export.js?v=1";
+import { exportErrorMessage } from "./mp3-export.js?v=55";
+import { bindLibraryExport } from "./library-export.js?v=2";
 import { t, formatNumber } from "./i18n.js?v=51";
 
 const item = id => document.getElementById(id);
@@ -186,8 +187,9 @@ export function bindPlayedTracks(openTrack) {
     try {
       await openTrack(entry, controller.signal, button);
       if (!controller.signal.aborted) message.textContent = "";
-    } catch {
-      if (!controller.signal.aborted) message.textContent = t("Не удалось открыть трек. Попробуй ещё раз.", "Could not open the track. Try again.");
+    } catch (error) {
+      if (!controller.signal.aborted) message.textContent = error instanceof RangeError || error.name === "OutOfMemoryError"
+        ? exportErrorMessage(error) : t("Не удалось открыть трек. Попробуй ещё раз.", "Could not open the track. Try again.");
     } finally {
       if (opening === controller) opening = null;
       button.disabled = false;

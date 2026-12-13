@@ -1,0 +1,106 @@
+{
+  "chromium": "156.0.8078.79",
+  "compressedBytes": 2668527,
+  "samples": 162,
+  "readings": [
+    {
+      "stage": "baseline",
+      "pssKiB": 314365,
+      "sampledPeakKiB": 314365,
+      "decoded": 0,
+      "livePcmBytes": 0,
+      "objectUrls": 0,
+      "workers": 0
+    },
+    {
+      "stage": "ready-1",
+      "pssKiB": 549236,
+      "sampledPeakKiB": 636529,
+      "decoded": 1,
+      "livePcmBytes": 153600000,
+      "objectUrls": 1,
+      "workers": 1
+    },
+    {
+      "stage": "playing-1",
+      "pssKiB": 564074,
+      "sampledPeakKiB": 565958,
+      "decoded": 1,
+      "livePcmBytes": 153600000,
+      "objectUrls": 0,
+      "workers": 1
+    },
+    {
+      "stage": "closed-1",
+      "pssKiB": 376035,
+      "sampledPeakKiB": 564162,
+      "decoded": 1,
+      "livePcmBytes": 0,
+      "objectUrls": 0,
+      "workers": 0
+    },
+    {
+      "stage": "ready-2",
+      "pssKiB": 576560,
+      "sampledPeakKiB": 672803,
+      "decoded": 2,
+      "livePcmBytes": 153600000,
+      "objectUrls": 1,
+      "workers": 1
+    },
+    {
+      "stage": "playing-2",
+      "pssKiB": 564853,
+      "sampledPeakKiB": 574582,
+      "decoded": 2,
+      "livePcmBytes": 153600000,
+      "objectUrls": 0,
+      "workers": 1
+    },
+    {
+      "stage": "closed-2",
+      "pssKiB": 376561,
+      "sampledPeakKiB": 566933,
+      "decoded": 2,
+      "livePcmBytes": 0,
+      "objectUrls": 0,
+      "workers": 0
+    },
+    {
+      "stage": "ready-3",
+      "pssKiB": 579361,
+      "sampledPeakKiB": 678529,
+      "decoded": 3,
+      "livePcmBytes": 153600000,
+      "objectUrls": 1,
+      "workers": 1
+    },
+    {
+      "stage": "playing-3",
+      "pssKiB": 565571,
+      "sampledPeakKiB": 577379,
+      "decoded": 3,
+      "livePcmBytes": 153600000,
+      "objectUrls": 0,
+      "workers": 1
+    },
+    {
+      "stage": "closed-3",
+      "pssKiB": 378907,
+      "sampledPeakKiB": 566987,
+      "decoded": 3,
+      "livePcmBytes": 0,
+      "objectUrls": 0,
+      "workers": 0
+    },
+    {
+      "stage": "pagehide",
+      "pssKiB": 378607,
+      "sampledPeakKiB": 378975,
+      "decoded": 3,
+      "livePcmBytes": 0,
+      "objectUrls": 0,
+      "workers": 0
+    }
+  ]
+}

@@ -28,7 +28,7 @@ final class GameAssets {
     }
 
     static boolean isLocal(Uri uri) {
-        return "https".equals(uri.getScheme()) && HOST.equals(uri.getHost()) &&
+        return "https".equals(uri.getScheme()) && HOST.equals(uri.getHost()) && uri.getUserInfo() == null &&
             (uri.getPort() == -1 || uri.getPort() == 443);
     }
 
@@ -38,6 +38,9 @@ final class GameAssets {
         Map<String, String> headers = new HashMap<>();
         headers.put("Cache-Control", "no-store");
         if ("/".equals(path)) path = "/index.html";
+        if ("/index.html".equals(path)) {
+            headers.put("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+        }
         if (path == null || !path.startsWith("/") || path.contains("\\")) return missing(headers);
         for (String segment : path.substring(1).split("/", -1)) {
             if (segment.isEmpty() || segment.equals(".") || segment.equals("..")) return missing(headers);

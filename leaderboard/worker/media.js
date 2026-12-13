@@ -3,6 +3,28 @@
 const spotifyHosts = new Set(["open.spotify.com", "spotify.link", "spotify.app.link"]);
 const soundCloudHosts = new Set(["soundcloud.com", "www.soundcloud.com", "m.soundcloud.com", "on.soundcloud.com"]);
 const metadataLimit = 2 * 1024 * 1024;
+const metadataTypes = {
+  html: new Set(["text/html", "application/xhtml+xml"]),
+  json: new Set(["application/json", "application/json+oembed"]),
+  rss: new Set(["application/rss+xml", "text/xml", "application/xml"])
+};
+
+// Per-isolate backpressure, deliberately independent of player identity and URLs.
+// Resets with the isolate. Edge quotas still need to be verified before release.
+let activeLookups = 0;
+let windowStart = 0;
+let lookups = 0;
+function retryAfter(now) {
+  const elapsed = now - windowStart;
+  if (elapsed >= 60000 || elapsed < 0) { windowStart = now; lookups = 0; }
+  if (lookups >= 120) return Math.ceil((60000 - (now - windowStart)) / 1000);
+  if (activeLookups >= 8) return 1;
+  return 0;
+}
+
+function privateLink(url) {
+  return url.searchParams.has("secret_token") || /\/s-[\w-]+\/?$/.test(url.pathname);
+}
 
 function safeRemote(raw, hosts) {
   let url;
@@ -12,7 +34,10 @@ function safeRemote(raw, hosts) {
 
 async function providerFetch(url, allowedHosts, signal) {
   for (let redirects = 0; redirects <= 4; redirects++) {
-    if (!safeRemote(url, allowedHosts)) throw new Error("unavailable");
+    const target = safeRemote(url, allowedHosts);
+    if (!target) throw new Error("unavailable");
+    if (allowedHosts === soundCloudHosts && privateLink(target)) throw new Error("private");
+    if (signal.aborted) throw new Error("network");
     const response = await fetch(url, { signal, redirect: "manual", headers: { Accept: "*/*" } });
     if (response.status < 300 || response.status > 399) return response;
     const location = response.headers.get("location");
@@ -23,12 +48,14 @@ async function providerFetch(url, allowedHosts, signal) {
   throw new Error("unavailable");
 }
 
-async function textWithin(response, limit = metadataLimit) {
+async function textWithin(response, kind = "html") {
+  const limit = kind === "rss" ? 6 * 1024 * 1024 : metadataLimit;
   if (!response.ok) {
     await response.body?.cancel();
     throw new Error([404, 410].includes(response.status) ? "unavailable" : "network");
   }
-  if (Number(response.headers.get("Content-Length")) > limit) {
+  const type = response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
+  if (!response.body || !metadataTypes[kind].has(type) || Number(response.headers.get("Content-Length")) > limit) {
     await response.body?.cancel();
     throw new Error("unavailable");
   }
@@ -55,7 +82,7 @@ async function spotifyMedia(url, signal) {
   if (!id && url.hostname !== "open.spotify.com" && /^\/[\w-]+\/?$/.test(url.pathname)) {
     const metaURL = new URL("https://open.spotify.com/oembed");
     metaURL.searchParams.set("url", url.href);
-    const metadata = JSON.parse(await textWithin(await providerFetch(metaURL, spotifyHosts, signal)));
+    const metadata = JSON.parse(await textWithin(await providerFetch(metaURL, spotifyHosts, signal), "json"));
     id = /open\.spotify\.com\/embed\/track\/([A-Za-z0-9]{22})/.exec(metadata.html)?.[1];
   }
   if (!id) throw new Error("unavailable");
@@ -80,30 +107,35 @@ async function soundCloudMedia(url, signal) {
   const raw = /window\.__sc_hydration\s*=\s*(\[[\s\S]*?\]);\s*<\/script>/.exec(html)?.[1];
   const sound = raw && JSON.parse(raw).find(item => item.hydratable === "sound")?.data;
   if (!sound) return { status: "embed-only" };
+  if (sound.sharing !== "public") return { status: "embed-only", reason: "private" };
   const id = sound.id;
   const author = sound.user_id || sound.user?.id;
   const details = { status: "embed-only", title: sound.title || "", artist: sound.user?.username || "" };
   if (Number.isSafeInteger(id)) details.id = String(id);
   const canonical = safeRemote(sound.permalink_url, soundCloudHosts);
-  if (canonical && sound.sharing === "public") details.canonicalUrl = canonical.href;
+  if (canonical) {
+    if (privateLink(canonical)) return { status: "embed-only", reason: "private" };
+    canonical.search = canonical.hash = "";
+    details.canonicalUrl = canonical.href;
+  }
   if (sound.policy === "BLOCK" || sound.streamable === false) return { ...details, status: "blocked", reason: "restricted" };
-  if (!Number.isSafeInteger(id) || !Number.isSafeInteger(author) || sound.sharing === "private") return details;
+  if (!Number.isSafeInteger(id) || !Number.isSafeInteger(author) || id <= 0 || author <= 0) return details;
   const feedHost = new Set(["feeds.soundcloud.com"]);
   const rssURL = "https://feeds.soundcloud.com/users/soundcloud:users:" + author + "/sounds.rss";
   let rss;
-  try { rss = await textWithin(await providerFetch(rssURL, feedHost, signal), 6 * 1024 * 1024); }
+  try { rss = await textWithin(await providerFetch(rssURL, feedHost, signal), "rss"); }
   catch { return details; }
   const guid = "tag:soundcloud,2010:tracks/" + id;
   for (const item of rss.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)) {
     if (/<guid\b[^>]*>([^<]*)<\/guid>/i.exec(item[1])?.[1]?.trim() !== guid) continue;
     const rawURL = /<enclosure\b[^>]*?\burl="([^"]+)"/i.exec(item[1])?.[1]?.replaceAll("&amp;", "&");
     const enclosure = safeRemote(rawURL, feedHost);
-    if (!enclosure || !enclosure.pathname.startsWith("/stream/" + id + "-") || !enclosure.pathname.endsWith(".mp3")) break;
+    if (!enclosure || privateLink(enclosure) || !enclosure.pathname.startsWith("/stream/" + id + "-") || !enclosure.pathname.endsWith(".mp3")) break;
     const response = await fetch(enclosure, { signal, redirect: "manual", headers: { Range: "bytes=0-0" } });
     await response.body?.cancel();
     // The public enclosure redirects once, before the CORS-enabled download.
     const media = safeRemote(response.headers.get("location"), new Set(["cf-media.sndcdn.com", "feeds.soundcloud.com"]));
-    if (response.status >= 300 && response.status < 400 && media) return { ...details, status: "downloadable", mediaUrl: media.href };
+    if (response.status >= 300 && response.status < 400 && media && !privateLink(media)) return { ...details, status: "downloadable", mediaUrl: media.href };
     break;
   }
   return details;
@@ -116,12 +148,31 @@ export async function resolveMediaRequest(request) {
   const result = (data, status = 200) => Response.json(data, { status, headers: { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" } });
   if (request.method !== "GET") return result({ error: "method" }, 405);
   if (!url) return result({ error: "unsupported" }, 400);
-  if (url.searchParams.has("secret_token") || /\/s-[\w-]+\/?$/.test(url.pathname)) return result({ status: "embed-only", reason: "private" });
+  if (privateLink(url)) return result({ status: "embed-only", reason: "private" });
   url.search = "";
   url.hash = "";
+  const delay = retryAfter(Date.now());
+  if (delay) {
+    const response = result({ status: "embed-only", reason: "network" }, 429);
+    response.headers.set("Retry-After", String(delay));
+    return response;
+  }
   const abort = new AbortController();
-  const timeout = setTimeout(() => abort.abort(), 12000);
-  try { return result(await (spotifyHosts.has(url.hostname) ? spotifyMedia(url, abort.signal) : soundCloudMedia(url, abort.signal))); }
-  catch (error) { return result({ status: error.message === "unavailable" ? "blocked" : "embed-only", reason: error.message === "unavailable" ? "unavailable" : "network" }); }
-  finally { clearTimeout(timeout); }
+  const cancel = () => abort.abort();
+  if (request.signal.aborted) return result({ status: "embed-only", reason: "network" });
+  request.signal.addEventListener("abort", cancel, { once: true });
+  const timeout = setTimeout(cancel, 12000);
+  activeLookups++;
+  lookups++;
+  try {
+    return result(await (spotifyHosts.has(url.hostname) ? spotifyMedia(url, abort.signal) : soundCloudMedia(url, abort.signal)));
+  } catch (error) {
+    if (error.message === "private") return result({ status: "embed-only", reason: "private" });
+    if (error.message === "unavailable") return result({ status: "blocked", reason: "unavailable" });
+    return result({ status: "embed-only", reason: "network" });
+  } finally {
+    clearTimeout(timeout);
+    request.signal.removeEventListener("abort", cancel);
+    activeLookups--;
+  }
 }

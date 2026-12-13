@@ -21,8 +21,8 @@ self.addEventListener("message", ({ data }) => {
     if (data.reuse && !analysis) throw new Error("No retained analysis");
     retainedAnalysis = data.retain || data.reuse ? analysis : null;
     self.postMessage(makeChart(analysis, data.difficulty));
-  } catch {
-    self.postMessage({ error: "Не удалось построить дорожки для этого трека." });
+  } catch (error) {
+    self.postMessage({ error: "Не удалось построить дорожки для этого трека.", memory: error instanceof RangeError });
   }
 });
 

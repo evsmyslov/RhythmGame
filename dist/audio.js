@@ -180,6 +180,9 @@ function leavePage() {
   generation++;
   discardIdle();
 }
+// A difficulty change reuses the same AudioBuffer. Returning to the menu
+// discards it, so its analysis cannot be reused on the next import.
+globalThis.document?.addEventListener?.("pulsewake-menu", leavePage);
 globalThis.addEventListener?.("pagehide", leavePage);
 globalThis.document?.addEventListener?.("visibilitychange", () => {
   if (document.hidden) leavePage();
@@ -195,16 +198,18 @@ async function scanAudio(buffer, difficulty, signal) {
     if (worker) {
       try {
         chart = await requestChart(worker, { difficulty, reuse: true }, [], signal);
-      } catch {
+      } catch (error) {
         // A discarded or failed idle worker gets one fresh analysis. An aborted
         // generation must never restart in the background.
         worker.terminate();
         worker = null;
         signal.throwIfAborted();
+        // Retrying a failed allocation would allocate a fresh copy of the PCM.
+        if (error instanceof RangeError) throw error;
       }
     }
     if (!worker) {
-      worker = new Worker(new URL("./chart-worker.js?v=46", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./chart-worker.js?v=56", import.meta.url), { type: "module" });
       const samples = monoSamples(buffer);
       chart = await requestChart(worker, { samples, sampleRate: buffer.sampleRate / 2, difficulty, retain: true },
         [samples.buffer], signal);
@@ -235,7 +240,7 @@ function requestChart(worker, message, transfers, signal) {
       settle(reject, new Error("Не удалось запустить анализ аудио. Попробуй открыть игру в обновлённом браузере."));
     }
     function receive({ data }) {
-      if (data.error) settle(reject, new Error(data.error));
+      if (data.error) settle(reject, data.memory ? new RangeError() : new Error(data.error));
       else settle(resolve, data);
     }
     signal.addEventListener("abort", cancel, { once: true });

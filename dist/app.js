@@ -1,10 +1,10 @@
 import { catalog } from "./catalog.js?v=22";
-import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=55";
-import { bindLibrary, loadMap } from "./library.js?v=55";
+import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=56";
+import { bindLibrary, loadMap } from "./library.js?v=56";
 import { initLanguage, t } from "./i18n.js?v=51";
-import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=55";
+import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=56";
 import { parseTrackLink, streamingReference } from "./track-links.js?v=22";
-import { RhythmGame } from "./game.js?v=55";
+import { RhythmGame } from "./game.js?v=56";
 import { LobbyMusic } from "./sound.js?v=52";
 import { bindCalibration } from "./timing.js?v=51";
 
@@ -638,8 +638,9 @@ item("retry-level").onclick = async () => {
       if (restart) await game.start(true);
       else item("start-button").focus({ preventScroll: true });
     }
-  } catch {
-    if (!signal.aborted) item("defeat-level-status").textContent = t("Не удалось подготовить карту.", "Could not prepare the chart.");
+  } catch (error) {
+    if (!signal.aborted) item("defeat-level-status").textContent = error instanceof RangeError ? exportErrorMessage(error)
+      : t("Не удалось подготовить карту.", "Could not prepare the chart.");
   } finally {
     if (rebuilding === controller) rebuilding = null;
     item("new-difficulty").disabled = false;

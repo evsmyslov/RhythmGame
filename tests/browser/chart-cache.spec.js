@@ -10,6 +10,11 @@ async function observeWorkers(page) {
       constructor(...args) { super(...args); this.number = ++number; }
       postMessage(message, ...extra) {
         window.workerLog.requests.push({ worker: this.number, bytes: message.samples?.byteLength || 0, difficulty: message.difficulty });
+        if (message.reuse && window.lowMemory) {
+          window.lowMemory = false;
+          queueMicrotask(() => this.dispatchEvent(new MessageEvent("message", { data: { error: "memory", memory: true } })));
+          return;
+        }
         if (message.reuse && window.breakReuse) {
           window.breakReuse = false;
           queueMicrotask(() => this.dispatchEvent(new MessageEvent("messageerror")));
@@ -158,4 +163,26 @@ test("Back during pre-play generation keeps the file and chart ready for another
   await expect(page.locator("#start-button")).toBeEnabled();
   expect(await page.evaluate(() => window.workerLog.requests.map(r => [r.worker, r.difficulty, r.bytes > 0])))
     .toEqual([[1, 3, true], [1, 2, false], [2, 5, true]]);
+  await page.locator("#back-button").click();
+  await expect(page.locator("#generate-button")).toBeVisible();
+  expect(await page.evaluate(() => window.workerLog.stopped)).toEqual([1, 2]);
+});
+
+test("memory pressure keeps the prepared chart and waits for explicit retry before copying PCM", async ({ page }) => {
+  await observeWorkers(page);
+  await page.goto("./");
+  await page.locator('#title-pane [data-tab="custom"]').click();
+  await page.locator("#track-file").setInputFiles({ name: "memory.wav", mimeType: "audio/wav", buffer: waveFile(6) });
+  await page.locator("#generate-button").click();
+  await page.locator("#ready-level").click();
+  await page.locator("#new-difficulty").selectOption("3");
+  await page.evaluate(() => { window.lowMemory = true; });
+  await page.locator("#retry-level").click();
+  await expect(page.locator("#defeat-level-status")).toContainText("Not enough memory");
+  const { requests, stopped } = await page.evaluate(() => window.workerLog);
+  expect(requests.map(r => r.bytes)).toEqual([6 * 16000 * 4, 0]);
+  expect(stopped).toEqual([1]);
+  await page.locator("#retry-level").click();
+  await expect(page.locator("#ready-level")).toContainText("★★★ · Hard");
+  expect(await page.evaluate(() => window.workerLog.requests.length)).toBe(3);
 });

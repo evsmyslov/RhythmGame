@@ -3,6 +3,16 @@ import { catalog } from "../../dist/catalog.js";
 import { measureFingerDemand } from "../fixtures/finger-demand.js";
 import { openAttempt } from "../fixtures/pointer-attempt.js";
 
+// Captured from the full touch sequence, including every successful hold tick.
+// Glass Ferry's keyboard baseline separately leaves one miss and one Good.
+const perfectRuns = {
+  "glass-ferry": { score: 44260, maxCombo: 86 },
+  "copper-wire": { score: 114510, maxCombo: 121 },
+  "night-market": { score: 192020, maxCombo: 182 },
+  "red-shift": { score: 305790, maxCombo: 266 },
+  "ion-storm": { score: 460800, maxCombo: 383 }
+};
+
 for (const map of catalog) {
   test(`PW-022 plays ${map.title} with at most two touch pointers`, async ({ page }) => {
     await openAttempt(page, { mapTitle: map.title });
@@ -46,6 +56,7 @@ for (const map of catalog) {
     });
     expect(report).toMatchObject({ id: map.id, phase: "finished", extraTaps: 0, perfect: map.notes.length,
       misses: 0, good: 0, accuracy: 1 });
+    expect(report).toMatchObject(perfectRuns[map.id]);
     expect(report.peak).toBeGreaterThanOrEqual(measureFingerDemand(map.notes, { id: map.id }).peak);
     expect(report.peak).toBeLessThanOrEqual(2);
     console.log("PW-022 touch replay", JSON.stringify(report));
