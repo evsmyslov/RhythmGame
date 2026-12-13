@@ -4,7 +4,7 @@ import { gzipSync, gunzipSync } from "node:zlib";
 import { maxEvents, maxLogBytes, replayAttempt } from "./replay.js";
 
 const codec = "frame-delta-v1";
-const limit = 2 * maxLogBytes;
+export const maxPackedBytes = 2 * maxLogBytes;
 
 export function packAttempt(json) {
   replayAttempt(json);
@@ -28,8 +28,8 @@ export function packAttempt(json) {
 }
 
 export function unpackAttempt(bytes) {
-  if (!(bytes instanceof Uint8Array) || bytes.byteLength > limit) throw Error("Packed size");
-  const source = gunzipSync(bytes, { maxOutputLength: limit }).toString("utf8");
+  if (!(bytes instanceof Uint8Array) || bytes.byteLength > maxPackedBytes) throw Error("Packed size");
+  const source = gunzipSync(bytes, { maxOutputLength: maxPackedBytes }).toString("utf8");
   const log = JSON.parse(source);
   if (log && !Object.hasOwn(log, "codec")) return { json: source, result: replayAttempt(source) };
   if (log?.codec !== codec || !Array.isArray(log.events) || log.events.length > maxEvents) throw Error("Frame format");

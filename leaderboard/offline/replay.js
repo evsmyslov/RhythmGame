@@ -14,6 +14,10 @@ const charts = new Map(catalog.map(map => {
   return [map.id + "-v2", { ...map, duration, fingerprint }];
 }));
 
+export function chartFingerprint(map) {
+  return charts.get(map)?.fingerprint;
+}
+
 class InvalidReplay extends Error {}
 function requireReplay(condition, reason) {
   if (!condition) throw new InvalidReplay(reason);

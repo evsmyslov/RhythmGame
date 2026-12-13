@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { attemptLedger } from "../../leaderboard/offline/attempts.js";
 import { beginLog, checkLog } from "../fixtures/attempt-log.js";
 import { localLeaderboard } from "../fixtures/local-leaderboard.js";
 import { waveFile } from "../fixtures/click-track.js";
@@ -102,6 +103,57 @@ test("PW-052 submits the Glass Ferry best twice to a local Worker and keeps one 
     await expect(names).toHaveText(["Ferry 2"]);
     await expect(points).toHaveText(["42,550"]);
     await expect(page.locator("#board-best")).toHaveText("42,550");
+    expect(await page.pageErrors()).toEqual([]);
+  } finally {
+    board.db.close();
+  }
+});
+
+test("PW-052 lost reply after commit keeps the best and a manual resend writes nothing", async ({ page }) => {
+  const board = localLeaderboard();
+  try {
+    // This test adapter provides the identity, ticket and packet out of band.
+    // The unmodified client sends only its existing name and score.
+    const ledger = attemptLedger(board.db, { ttlMs: 120000 });
+    const player = "f".repeat(64);
+    const ticket = ledger.issue(player, "glass-ferry-v2");
+    let packet;
+    const methods = [], receipts = [], writes = [], entries = [];
+    await page.route(/^https:/, async route => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (path !== "/v1/maps/glass-ferry-v2/scores") return route.abort();
+      methods.push(request.method());
+      if (request.method() === "POST") {
+        const entry = request.postDataJSON();
+        entries.push(entry);
+        const receipt = ledger.submit(player, { ...entry, ...ticket, packed: packet });
+        receipts.push(receipt);
+        writes.push(board.db.prepare("SELECT total_changes() AS n").get().n);
+        if (receipts.length === 1) return route.abort();
+        if (receipt.status !== "recorded") return route.fulfill({ status: 400 });
+      }
+      const response = await board.fetch(path);
+      await route.fulfill({ headers: Object.fromEntries(response.headers), body: await response.text() });
+    });
+    await finishGlassFerry(page, true);
+    packet = (await checkLog(page)).packed;
+    await page.locator("#result-board").click();
+    await expect(page.locator("#board-status")).toHaveText("No scores yet");
+    await page.locator("#player-name").fill("Ferry");
+    await page.locator("#send-score").click();
+    await expect(page.locator("#board-retry")).toBeVisible();
+    await expect(page.locator("#board-best")).toHaveText("42,550");
+    await page.locator("#board-retry").click();
+    await expect(page.locator("#board-rows li strong")).toHaveText(["42,550"]);
+    await page.locator("#send-score").click();
+    await expect(page.locator("#board-detail")).toHaveText("Best score published · 42,550");
+    await expect(page.locator("#board-rows li span")).toHaveText(["Ferry"]);
+    expect(methods).toEqual(["GET", "POST", "GET", "POST"]);
+    expect(entries).toEqual(Array(2).fill({ name: "Ferry", score: 42550 }));
+    expect(receipts[0]).toEqual({ status: "recorded", score: 42550, best: 42550 });
+    expect(receipts[1]).toEqual(receipts[0]);
+    expect(writes[1]).toEqual(writes[0]);
     expect(await page.pageErrors()).toEqual([]);
   } finally {
     board.db.close();

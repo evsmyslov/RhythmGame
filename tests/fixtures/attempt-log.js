@@ -96,5 +96,5 @@ export async function checkLog(page, measure = false) {
     console.log("PW-052 replay", JSON.stringify({ map, events: events.length, bytes: Buffer.byteLength(json),
       gzip, packed: packed.length, medianMs: median(timings), unpackAndReplayMs: median(restoredMs) }));
   }
-  return { json, claimed };
+  return { json, claimed, packed };
 }
