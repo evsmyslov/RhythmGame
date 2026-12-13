@@ -1,7 +1,7 @@
-const currentCache = "ritm-v58";
+const currentCache = "ritm-v59";
 const files = [
-  "./", "./index.html", "./styles.css?v=53", "./pulsewake.css?v=57", "./assets/covers/neon-pulse.webp", "./app.js?v=58", "./audio.js?v=58", "./sound.js?v=52", "./game.js?v=58", "./core/run-state.js?v=2", "./core/stream-clock.js?v=3", "./core/input-timing.js?v=1", "./core/frame-intervals.js?v=1", "./core/audio-clock.js?v=1",
-  "./practice.js?v=52", "./played-tracks.js?v=58", "./library-export.js?v=58", "./chart-spacing.js?v=46", "./settings.js?v=52", "./provider-import.js?v=53", "./core/import-result.js?v=1", "./source-choice.js?v=1", "./mp3-export.js?v=58", "./mp3-worker.js?v=55", "./vendor/lamejs/lame.min.js",
+  "./", "./index.html", "./styles.css?v=53", "./pulsewake.css?v=57", "./assets/covers/neon-pulse.webp", "./app.js?v=59", "./audio.js?v=58", "./sound.js?v=52", "./game.js?v=58", "./core/run-state.js?v=2", "./core/stream-clock.js?v=3", "./core/input-timing.js?v=1", "./core/frame-intervals.js?v=1", "./core/audio-clock.js?v=1",
+  "./practice.js?v=52", "./played-tracks.js?v=59", "./library-export.js?v=59", "./chart-spacing.js?v=46", "./settings.js?v=52", "./provider-import.js?v=53", "./core/import-result.js?v=1", "./source-choice.js?v=1", "./mp3-export.js?v=59", "./mp3-worker.js?v=55", "./vendor/lamejs/lame.min.js",
   "./beat-start.js?v=46", "./assets/video-timing.json", "./assets/barlow-condensed-extrabold-italic.ttf",
   "./i18n.js?v=51", "./library.js?v=58", "./catalog.js?v=22",
   ...["glass-ferry", "copper-wire", "night-market", "red-shift", "ion-storm"].flatMap(id => ["./assets/tracks/" + id + ".mp3", "./assets/covers/" + id + ".webp"]),

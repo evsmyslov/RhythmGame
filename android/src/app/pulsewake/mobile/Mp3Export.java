@@ -23,6 +23,8 @@ import org.json.JSONObject;
 final class Mp3Export {
     private static final Uri ORIGIN = Uri.parse("https://appassets.androidplatform.net");
     private static final long MAX_SIZE = 40L * 1024 * 1024;
+    private static final String TEMP_PREFIX = "pulsewake-mp3-";
+    private static boolean cacheChecked;
     private final MainActivity activity;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final HandlerThread thread = new HandlerThread("Pulsewake-MP3");
@@ -30,6 +32,10 @@ final class Mp3Export {
     private final WebMessagePort port;
     private final WebMessagePort pagePort;
     private volatile boolean closed;
+    // The main thread must check this ticket again when it can present the picker.
+    private volatile String pickerTicket;
+    private boolean foreground;
+    private Runnable deferredPicker;
     // Only the IO thread touches the staged bytes and active request.
     private String transfer;
     private String filename;
@@ -41,6 +47,7 @@ final class Mp3Export {
         this.activity = activity;
         thread.start();
         io = new Handler(thread.getLooper());
+        io.post(() -> clearInterruptedFiles(activity.getCacheDir()));
         WebMessagePort[] channel = view.createWebMessageChannel();
         port = channel[0];
         pagePort = channel[1];
@@ -58,6 +65,32 @@ final class Mp3Export {
                 view.postWebMessage(new WebMessage(ticket, new WebMessagePort[] {pagePort}), ORIGIN);
             }
         });
+    }
+
+    // A killed process gets no close(). Run before any transfer in this process.
+    // Another WebView in the same process may still be writing to the shared cache.
+    private static synchronized void clearInterruptedFiles(File cache) {
+        if (cacheChecked) return;
+        cacheChecked = true;
+        if (cache == null) return;
+        File[] stale = cache.listFiles((dir, name) -> name.startsWith(TEMP_PREFIX) && name.endsWith(".tmp"));
+        if (stale != null) for (File old : stale) if (old.isFile()) old.delete();
+    }
+
+    // Called on the Activity thread. Opening the picker also pauses this Activity.
+    void setForeground(boolean value) {
+        foreground = value;
+        if (foreground && deferredPicker != null) {
+            Runnable pending = deferredPicker;
+            deferredPicker = null;
+            pending.run();
+        }
+    }
+
+    private void present(String id, String name) {
+        if (closed || !id.equals(pickerTicket)) return;
+        if (foreground) activity.chooseExportDocument(this, id, name);
+        else deferredPicker = () -> present(id, name);
     }
 
     static boolean trustedPage(String url) {
@@ -84,7 +117,7 @@ final class Mp3Export {
                 filename = filename.replaceAll("[\\p{Cntrl}/\\\\:*?\"<>|]", "_");
                 if (filename.length() > 120) filename = filename.substring(0, 120);
                 if (!filename.endsWith(".mp3")) filename += ".mp3";
-                file = File.createTempFile("pulsewake-mp3-", ".tmp", activity.getCacheDir());
+                file = File.createTempFile(TEMP_PREFIX, ".tmp", activity.getCacheDir());
                 output = new FileOutputStream(file);
             } else {
                 if (!id.equals(transfer)) return;
@@ -103,9 +136,8 @@ final class Mp3Export {
                         output = null;
                         String requestId = id;
                         String displayName = filename;
-                        main.post(() -> {
-                            if (!closed) activity.chooseExportDocument(this, requestId, displayName);
-                        });
+                        pickerTicket = requestId;
+                        main.post(() -> present(requestId, displayName));
                         return;
                     case "cancel":
                         discard();
@@ -124,7 +156,11 @@ final class Mp3Export {
 
     private static String failureStatus(Throwable failure) {
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (cause instanceof ErrnoException && ((ErrnoException) cause).errno == OsConstants.ENOSPC) return "space";
+            if (cause instanceof ErrnoException) {
+                int errno = ((ErrnoException) cause).errno;
+                if (errno == OsConstants.ENOSPC) return "space";
+                if (errno == OsConstants.ENOMEM) return "memory";
+            }
         }
         return "error";
     }
@@ -137,7 +173,8 @@ final class Mp3Export {
     void documentPicked(String id, Uri uri, boolean unavailable) {
         if (closed) return;
         io.post(() -> {
-            if (!id.equals(transfer)) return;
+            if (closed || !id.equals(pickerTicket) || !id.equals(transfer)) return;
+            pickerTicket = null;
             String result = "cancelled";
             if (unavailable) result = "error";
             else if (uri != null && "content".equals(uri.getScheme())) {
@@ -162,6 +199,7 @@ final class Mp3Export {
     }
 
     private void discard() {
+        pickerTicket = null;
         if (output != null) try { output.close(); } catch (IOException ignored) {}
         if (file != null) file.delete();
         file = null;
@@ -172,6 +210,7 @@ final class Mp3Export {
 
     void close() {
         closed = true;
+        deferredPicker = null;
         port.close();
         io.post(this::discard);
         thread.quitSafely();

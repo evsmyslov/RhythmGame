@@ -1,6 +1,6 @@
 import { decodeTrack } from "./audio.js?v=58";
 import { t } from "./i18n.js?v=51";
-import { exportMp3, exportErrorMessage } from "./mp3-export.js?v=58";
+import { exportMp3, exportErrorMessage, transferLabel } from "./mp3-export.js?v=59";
 
 export function bindLibraryExport(readAudio) {
   const item = id => document.getElementById(id);
@@ -60,6 +60,10 @@ export function bindLibraryExport(readAudio) {
           progress.value = fraction;
           update(percent === 100 ? t("Сохранение…", "Saving…")
             : t("Подготовка MP3 · ", "Encoding MP3 · ") + percent + "%");
+        }, onTransfer: fraction => {
+          if (!dialog.open) { stop(); return; }
+          progress.value = fraction;
+          update(transferLabel(fraction));
         } });
         buffer = null;
         await saving;

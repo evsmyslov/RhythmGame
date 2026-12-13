@@ -100,7 +100,12 @@ function filenameFor(value) {
 
 let writing = false;
 
-async function androidSave(blob, filename, signal) {
+export function transferLabel(fraction) {
+  return fraction === 1 ? t("Сохранение MP3…", "Saving MP3…")
+    : t("Передача MP3 · ", "Sending MP3 · ") + Math.floor(fraction * 100) + "%";
+}
+
+async function androidSave(blob, filename, signal, onTransfer) {
   const port = window.pulsewakeFilePort;
   if (!port || window !== window.top || writing) throw saveError();
   const id = crypto.randomUUID();
@@ -118,6 +123,7 @@ async function androidSave(blob, filename, signal) {
     if (response?.id !== id || !waiting) return;
     clearTimeout(timer);
     if (response.status === "ok") waiting.resolve();
+    else if (response.status === "memory") waiting.reject(new RangeError());
     else if (response.status === "space") waiting.reject(new DOMException("Storage full", "QuotaExceededError"));
     else waiting.reject(response.status === "cancelled" ? cancelled() : saveError());
     waiting = null;
@@ -129,7 +135,10 @@ async function androidSave(blob, filename, signal) {
     port.start();
     signal?.addEventListener("abort", abort, { once: true });
     if (signal?.aborted) throw cancelled();
+    onTransfer?.(0);
+    if (signal?.aborted) throw cancelled();
     await request({ type: "begin", filename, size: blob.size });
+    let percent = 0;
     // Android WebMessage uses strings. Send small base64 blocks with native acknowledgements.
     for (let offset = 0; offset < blob.size; offset += 49152) {
       const bytes = new Uint8Array(await blob.slice(offset, offset + 49152).arrayBuffer());
@@ -137,6 +146,13 @@ async function androidSave(blob, filename, signal) {
       let binary = "";
       for (let i = 0; i < bytes.length; i += 4096) binary += String.fromCharCode(...bytes.subarray(i, i + 4096));
       await request({ type: "chunk", bytes: btoa(binary) });
+      if (signal?.aborted) throw cancelled();
+      // Only count acknowledged bytes. A long track can require several hundred messages.
+      const fraction = (offset + bytes.length) / blob.size;
+      if (Math.floor(fraction * 100) > percent) {
+        percent = Math.floor(fraction * 100);
+        onTransfer?.(fraction);
+      }
     }
     if (signal?.aborted) throw cancelled();
     await request({ type: "save" });
@@ -151,12 +167,12 @@ async function androidSave(blob, filename, signal) {
   }
 }
 
-export async function saveMp3Blob(blob, { filename, signal } = {}) {
+export async function saveMp3Blob(blob, { filename, signal, onTransfer } = {}) {
   if (!blob?.size) throw saveError();
   if (signal?.aborted) throw cancelled();
   const name = filenameFor(filename);
   if (location.origin === "https://appassets.androidplatform.net") {
-    await androidSave(blob, name, signal);
+    await androidSave(blob, name, signal, onTransfer);
     return;
   }
   const url = URL.createObjectURL(blob);

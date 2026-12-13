@@ -1,5 +1,5 @@
 import { catalog } from "./catalog.js?v=22";
-import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=58";
+import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=59";
 import { bindLibrary, loadMap } from "./library.js?v=58";
 import { initLanguage, t } from "./i18n.js?v=51";
 import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=58";
@@ -12,7 +12,7 @@ import { bindSettings } from "./settings.js?v=52";
 import { providerReference, resolveProvider } from "./provider-import.js?v=53";
 import { fullAudio, forIntent, playerOnly } from "./core/import-result.js?v=1";
 import { showSourceChoice } from "./source-choice.js?v=1";
-import { exportMp3, exportErrorMessage } from "./mp3-export.js?v=58";
+import { exportMp3, exportErrorMessage, transferLabel } from "./mp3-export.js?v=59";
 
 initLanguage();
 
@@ -316,8 +316,10 @@ async function generate(demo, intent = "game", accepted = null) {
     if (intent === "save") {
       const basename = file?.name || url?.pathname.split("/").pop() || "Pulsewake";
       const filename = (title || basename.replace(/\.[a-z0-9]{1,5}$/i, "")) + (preview ? " (preview)" : "");
-      const saving = exportMp3(decoded.buffer, { filename, signal, onProgress: fraction =>
-        update(t("Подготовка MP3 · ", "Encoding MP3 · ") + Math.round(fraction * 100) + "%") });
+      const saving = exportMp3(decoded.buffer, { filename, signal,
+        onProgress: fraction => update(t("Подготовка MP3 · ", "Encoding MP3 · ") + Math.round(fraction * 100) + "%"),
+        onTransfer: fraction => update(transferLabel(fraction))
+      });
       decoded = null;
       await saving;
       signal.throwIfAborted();

@@ -30,6 +30,7 @@ import android.widget.Toast;
 public final class MainActivity extends Activity {
     private static final int OPEN_TRACK = 17;
     private static final int SAVE_MP3 = 18;
+    private boolean foreground;
     private Mp3Export mp3Export;
     private Mp3Export pickerOwner;
     private String pickerRequest;
@@ -89,6 +90,7 @@ public final class MainActivity extends Activity {
             @Override public void onPageFinished(WebView view, String url) {
                 if (view == web && mp3Export == null && Mp3Export.trustedPage(url) && Mp3Export.trustedPage(view.getUrl())) {
                     mp3Export = new Mp3Export(MainActivity.this, view);
+                    mp3Export.setForeground(foreground);
                 }
             }
 
@@ -158,7 +160,7 @@ public final class MainActivity extends Activity {
             .addCategory(Intent.CATEGORY_OPENABLE).setType("audio/mpeg")
             .putExtra(Intent.EXTRA_TITLE, filename);
         try { startActivityForResult(intent, SAVE_MP3); }
-        catch (ActivityNotFoundException unavailable) {
+        catch (ActivityNotFoundException | SecurityException unavailable) {
             pickerOwner = null;
             pickerRequest = null;
             owner.documentPicked(id, null, true);
@@ -212,6 +214,8 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        foreground = false;
+        if (mp3Export != null) mp3Export.setForeground(false);
         if (web != null) {
             web.evaluateJavascript("window.dispatchEvent(new Event('pulsewake-pause'))", null);
             web.onPause();
@@ -221,8 +225,10 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        foreground = true;
         if (web != null) {
             web.onResume();
+            if (mp3Export != null) mp3Export.setForeground(true);
             web.evaluateJavascript("window.dispatchEvent(new Event('pulsewake-resume'))", null);
         }
     }

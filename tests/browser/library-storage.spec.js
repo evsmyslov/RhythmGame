@@ -222,28 +222,37 @@ test("Android bridge cancels one pending transfer, reports storage full and acce
       messages.push(type);
       if (type === "begin") attempt++;
       if (type === "chunk" && attempt === 1) return controller.abort();
-      port2.postMessage(JSON.stringify({ id, status: attempt === 2 ? "space" : "ok" }));
+      const status = attempt === 2 ? "space" : attempt === 3 ? "memory" : "ok";
+      port2.postMessage(JSON.stringify({ id, status }));
     };
     const blob = new Blob([new Uint8Array(49153)]);
     const aborted = await saveMp3Blob(blob, { signal: controller.signal }).catch(e => e.name);
     const storage = await saveMp3Blob(blob).catch(exportErrorMessage);
+    const memory = await saveMp3Blob(blob).catch(exportErrorMessage);
     await saveMp3Blob(blob);
     port1.close();
     port2.close();
-    return { aborted, storage, messages };
+    return { aborted, storage, memory, messages };
   });
   expect(results.aborted).toBe("AbortError");
   expect(results.storage).toContain("Not enough storage");
-  expect(results.messages).toEqual(["begin", "chunk", "cancel", "begin", "cancel", "begin", "chunk", "chunk", "save"]);
+  expect(results.memory).toContain("Not enough memory");
+  expect(results.messages).toEqual(["begin", "chunk", "cancel", "begin", "cancel", "begin", "cancel", "begin", "chunk", "chunk", "save"]);
 });
 
-test("PW-051 both export paths release the PCM while the Android save response is pending", async ({ page, baseURL }) => {
-  const origin = "https://appassets.androidplatform.net";
+const androidOrigin = "https://appassets.androidplatform.net";
+
+async function serveAndroid(page, baseURL) {
+  const origin = androidOrigin;
   await page.route(origin + "/**", async route => {
     const { pathname, search } = new URL(route.request().url());
     const response = await route.fetch({ url: new URL(pathname + search, baseURL).href });
     await route.fulfill({ response });
   });
+}
+
+test("PW-051 both export paths release the PCM while the Android save response is pending", async ({ page, baseURL }) => {
+  await serveAndroid(page, baseURL);
   await page.addInitScript(() => {
     const decode = OfflineAudioContext.prototype.decodeAudioData;
     const refs = [];
@@ -274,7 +283,7 @@ test("PW-051 both export paths release the PCM while the Android save response i
     }).toEqual([attempts, 0]);
     await page.evaluate(status => window.finishPicker(status), outcome);
   };
-  await page.goto(origin + "/index.html");
+  await page.goto(androidOrigin + "/index.html");
   await page.locator('#title-pane [data-tab="custom"]').click();
   await page.locator("#track-file").setInputFiles({ name: "Save.wav", mimeType: "audio/wav", buffer: waveFile(4) });
   await page.locator("#download-mp3").click();
@@ -291,4 +300,83 @@ test("PW-051 both export paths release the PCM while the Android save response i
     await expect(page.locator("#library-export")).toBeHidden();
     expect(await contents(page)).toEqual(before);
   }
+});
+
+test("PW-042 stale Android replies cannot advance a different track during transfer or picker return", async ({ page, baseURL }) => {
+  await serveAndroid(page, baseURL);
+  await page.setViewportSize({ width: 600, height: 320 });
+  await page.goto(androidOrigin + "/index.html");
+  await page.evaluate(() => {
+    const { port1, port2 } = new MessageChannel();
+    window.pulsewakeFilePort = port1;
+    window.transfers = [];
+    port2.onmessage = ({ data }) => {
+      const { type, id, filename, size, bytes } = JSON.parse(data);
+      if (type === "begin") transfers.push({ id, filename, size, parts: [], reply: status => port2.postMessage(JSON.stringify({ id, status })) });
+      const current = transfers.find(item => item.id === id);
+      if (type === "cancel") { current.cancelled = true; return; }
+      if (type === "save") { current.picking = true; return; }
+      if (type === "chunk") {
+        current.parts.push(Uint8Array.from(atob(bytes), ch => ch.charCodeAt(0)));
+        if (current.parts.length === 2) return;
+      }
+      current.reply("ok");
+    };
+  });
+  await page.locator('#title-pane [data-tab="custom"]').click();
+  await page.locator("#track-file").setInputFiles({ name: "Old.wav", mimeType: "audio/wav", buffer: waveFile(9) });
+  await page.locator("#download-mp3").click();
+  await page.waitForFunction(() => transfers[0]?.parts.length === 2);
+  const percent = await page.evaluate(() => Math.floor(49152 / transfers[0].size * 100));
+  await expect(page.locator("#status-text")).toHaveText("Sending MP3 · " + percent + "%");
+  await expect(page.locator("#cancel-generation")).toBeInViewport({ ratio: 1 });
+  await page.locator("#cancel-generation").click();
+  await page.waitForFunction(() => transfers[0].cancelled);
+  await play(page, "New.wav", 7);
+  await page.locator('#setup [data-tab="history"]').click();
+  const before = await contents(page);
+  await page.locator(".history-export").click();
+  await page.locator("#export-save").click();
+  await page.waitForFunction(() => transfers[1]?.parts.length === 2);
+  await page.evaluate(() => {
+    transfers[0].reply("space");
+    transfers[0].reply("ok");
+    // The final old reply is delivered on the same ordered port.
+    pulsewakeFilePort.addEventListener("message", function done({ data }) {
+      if (JSON.parse(data).status === "ok") {
+        pulsewakeFilePort.removeEventListener("message", done);
+        window.delivered = true;
+      }
+    });
+  });
+  await page.waitForFunction(() => window.delivered);
+  await expect(page.locator("#export-status")).toContainText("Sending MP3");
+  await expect(page.locator("#export-cancel")).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => transfers[1].parts.length)).toBe(2);
+  await page.evaluate(() => transfers[1].reply("ok"));
+  await page.waitForFunction(() => transfers[1].picking);
+  await expect(page.locator("#export-status")).toHaveText("Saving MP3…");
+  const result = await page.evaluate(async () => {
+    const [old, next] = transfers;
+    window.dispatchEvent(new Event("pulsewake-pause"));
+    old.reply("cancelled");
+    const bytes = await new Blob(next.parts).arrayBuffer();
+    const received = bytes.byteLength;
+    const decoded = await new OfflineAudioContext(1, 1, 32000).decodeAudioData(bytes);
+    window.dispatchEvent(new Event("pulsewake-resume"));
+    return { different: old.id !== next.id, filename: next.filename, size: next.size, received, duration: decoded.duration };
+  });
+  expect(result).toMatchObject({ different: true, filename: "New.mp3", received: result.size });
+  expect(Math.abs(result.duration - 7)).toBeLessThan(.1);
+  await expect(page.locator("#library-export")).toBeVisible();
+  await page.evaluate(() => transfers[1].reply("ok"));
+  await expect(page.locator("#library-export")).toBeHidden();
+  expect(await contents(page)).toEqual(before);
+  const original = await page.evaluate(async key => {
+    const moduleURL = performance.getEntriesByType("resource").find(e => e.name.includes("/played-tracks.js?")).name;
+    const { readPlayedAudio } = await import(moduleURL);
+    const blob = await readPlayedAudio(key);
+    return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", await blob.arrayBuffer())));
+  }, before.blobs[0]);
+  expect(original).toEqual([...new Uint8Array(await crypto.subtle.digest("SHA-256", waveFile(7)))]);
 });
