@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
+import { packAttempt, unpackAttempt } from "../../leaderboard/offline/frame-pack.js";
 import { replayAttempt, matchesCompletion, rules } from "../../leaderboard/offline/replay.js";
 
 // Only install on deterministic runs with a frozen local media clock. This probe
@@ -74,16 +75,26 @@ export async function checkLog(page, measure = false) {
   });
   assert.deepEqual(replayAttempt(json), claimed);
   assert.equal(matchesCompletion(json, claimed), claimed.phase === "finished");
+  const packed = packAttempt(json);
+  const gzip = gzipSync(json).length;
+  assert.ok(packed.length <= gzip);
+  const restored = unpackAttempt(packed);
+  assert.equal(restored.json, json);
+  assert.deepEqual(restored.result, claimed);
   if (measure) {
-    const timings = [];
+    const timings = [], restoredMs = [];
     for (let i = 0; i < 15; i++) {
       const start = performance.now();
       replayAttempt(json);
       timings.push(performance.now() - start);
+      const decode = performance.now();
+      unpackAttempt(packed);
+      restoredMs.push(performance.now() - decode);
     }
     const { map, events } = JSON.parse(json);
+    const median = samples => +samples.sort((a, b) => a - b)[7].toFixed(3);
     console.log("PW-052 replay", JSON.stringify({ map, events: events.length, bytes: Buffer.byteLength(json),
-      gzip: gzipSync(json).length, medianMs: +timings.sort((a, b) => a - b)[7].toFixed(3) }));
+      gzip, packed: packed.length, medianMs: median(timings), unpackAndReplayMs: median(restoredMs) }));
   }
   return { json, claimed };
 }

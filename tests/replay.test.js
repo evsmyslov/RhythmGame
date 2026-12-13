@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
+import { gzipSync, gunzipSync } from "node:zlib";
+import { packAttempt, unpackAttempt } from "../leaderboard/offline/frame-pack.js";
 import { catalog } from "../dist/catalog.js";
 import { matchesCompletion, replayAttempt } from "../leaderboard/offline/replay.js";
 
@@ -51,4 +53,36 @@ test("PW-052 keeps contact identity and order even at identical timestamps", () 
   assert.equal(matchesCompletion(oneHit, result), false);
   assert.equal(replayAttempt(idle).score, 0);
   assert.deepEqual(replayAttempt(oneHit), result);
+});
+
+test("PW-052 preserves absolute frame anchors and the exact edge of the Good window", () => {
+  const edge = map.notes[0].time + .25;
+  for (const time of [edge, edge + 4 * Number.EPSILON]) {
+    // 0.2 + (0.9 - 0.2) evaluates to 0.8999999999999999.
+    const regular = Array.from({ length: 96 }, (_, i) => ["frame", 1 + i / 64]);
+    const log = trace(["frame", .2], ["frame", .9], ...regular, ["frame", time],
+      ["down", time, 0, 0], ["up", time, 0, 0], end);
+    const packed = packAttempt(log);
+    const encoded = JSON.parse(gunzipSync(packed));
+    assert.equal(encoded.codec, "frame-delta-v1");
+    assert.deepEqual(encoded.events.slice(0, 3), [0, .2, ["frame", .9]]);
+    const { json, result } = unpackAttempt(packed);
+    assert.equal(json, log);
+    assert.equal(result.score, time === edge ? 650 : 0);
+  }
+});
+
+test("PW-052 bounds compressed data and revalidates events after unpacking", () => {
+  const packed = packAttempt(idle);
+  assert.throws(() => unpackAttempt(packed.subarray(0, packed.length - 1)));
+  assert.throws(() => unpackAttempt(Buffer.alloc(2 * 1024 * 1024 + 1)), /Packed size/);
+  assert.throws(() => unpackAttempt(gzipSync(Buffer.alloc(2 * 1024 * 1024 + 1))), { code: "ERR_BUFFER_TOO_LARGE" });
+  const pack = events => gzipSync(JSON.stringify({ ...header, events, codec: "frame-delta-v1" }));
+  assert.deepEqual(packed, gzipSync(idle));
+  assert.equal(unpackAttempt(packed).json, idle);
+  assert.throws(() => unpackAttempt(gzipSync('{"codec":"unknown"}')), /Frame format/);
+  assert.throws(() => unpackAttempt(pack([0, -1])), /Frame step/);
+  assert.throws(() => unpackAttempt(pack([0, ["frame", "1"], 2])), /Frame event/);
+  assert.throws(() => unpackAttempt(pack([0, 1, ["up", 1, 0, 0], end])), /unpaired/);
+  assert.throws(() => unpackAttempt(pack([0, 1])), /incomplete/);
 });

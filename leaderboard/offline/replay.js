@@ -4,6 +4,8 @@ import { catalog } from "../../dist/catalog.js";
 import { difficulties } from "../../dist/audio.js";
 import { RhythmGame } from "../../dist/game.js";
 
+export const maxEvents = 20000;
+export const maxLogBytes = 1024 * 1024;
 export const rules = "slice22-v1";
 const charts = new Map(catalog.map(map => {
   const fingerprint = createHash("sha256").update(JSON.stringify([map.difficulty, map.notes])).digest("hex");
@@ -106,14 +108,14 @@ function applyEvent(game, event) {
 }
 
 export function replayAttempt(json) {
-  requireReplay(typeof json === "string" && Buffer.byteLength(json) <= 1024 * 1024, "size");
+  requireReplay(typeof json === "string" && Buffer.byteLength(json) <= maxLogBytes, "size");
   let log;
   try { log = JSON.parse(json); } catch { throw new InvalidReplay("json"); }
   requireReplay(log?.rules === rules && Object.keys(log).length === 5, "version");
   const track = charts.get(log.map);
   requireReplay(track && log.fingerprint === track.fingerprint, "chart");
   requireReplay(Number.isInteger(log.offsetMs) && Math.abs(log.offsetMs) <= 220, "offset");
-  requireReplay(Array.isArray(log.events) && log.events.length <= 20000 &&
+  requireReplay(Array.isArray(log.events) && log.events.length <= maxEvents &&
     log.events[0]?.[0] === "frame" && log.events[0][1] === 0, "start");
   const game = createSession(track, log.offsetMs);
   game.mediaSec = 0;

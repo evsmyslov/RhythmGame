@@ -76,6 +76,30 @@ for (const map of catalog) {
   });
 }
 
+test("PW-052 preserves Ion Storm under uneven frame intervals", async ({ page }) => {
+  await openAttempt(page, { mapTitle: "Ion Storm" });
+  await beginLog(page);
+  await page.evaluate(() => {
+    const { driver, attempt } = window;
+    const advance = driver.advance;
+    let seed = 52, next = 10;
+    // Vary the virtual media sample itself, not just the wall time of delivery.
+    driver.advance = toMs => {
+      while (next <= toMs) {
+        advance(next, false);
+        attempt.tick(performance.now());
+        cancelAnimationFrame(attempt.animation);
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        next += 8 + 17 * seed / 2 ** 32;
+      }
+      advance(toMs, false);
+    };
+  });
+  const report = await page.evaluate(playTouches);
+  expect(report).toMatchObject({ phase: "finished", ...perfectRuns["ion-storm"] });
+  await checkLog(page, true);
+});
+
 for (const fps of [30, 60, 120]) {
   test(`PW-052 identical press diagnostics can hide a broken slide at ${fps} FPS`, async ({ page }) => {
     const map = catalog.find(map => map.id === "glass-ferry");
