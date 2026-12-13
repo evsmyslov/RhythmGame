@@ -1,10 +1,10 @@
 import { catalog } from "./catalog.js?v=22";
-import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=62";
-import { bindLibrary, loadMap } from "./library.js?v=62";
+import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=63";
+import { bindLibrary, loadMap } from "./library.js?v=63";
 import { initLanguage, t } from "./i18n.js?v=51";
-import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=62";
+import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=63";
 import { parseTrackLink, streamingReference } from "./track-links.js?v=22";
-import { RhythmGame } from "./game.js?v=62";
+import { RhythmGame } from "./game.js?v=63";
 import { LobbyMusic } from "./sound.js?v=52";
 import { bindCalibration } from "./timing.js?v=51";
 
@@ -344,6 +344,7 @@ async function generate(demo, intent = "game", accepted = null) {
       const historyEntry = demo ? { kind: "demo", key: "demo", title: "Neon Pulse" }
         : { kind: "audio", key: "audio:" + track.paletteId, title: title || fallback,
             filename: file?.name || fallback, preview, provider };
+      if (historyEntry.kind === "audio" && track.pulseChart) historyEntry.chartVersion = 3;
       showGame({ ...track, title: historyEntry.title, historyEntry }, Boolean(file && !demo));
     }
   } catch (error) {
@@ -648,7 +649,7 @@ item("retry-level").onclick = async () => {
         const map = catalog.find(map => map.id === (current.id || current.historyEntry?.map));
         const entry = map ? { key: "map:" + map.id, kind: "map", map: map.id, title: map.title } : current.historyEntry;
         const decoded = { buffer: current.buffer, duration: current.duration, paletteId: current.paletteId,
-          originalAudio: current.originalAudio, songId: map ? map.id + "-remix-v2" : current.songId };
+          originalAudio: current.originalAudio, songId: map ? map.id + "-remix-v2" : current.originalChart?.songId ?? current.songId };
         let next;
         if (map && level === map.difficulty) next = { ...map, buffer: current.buffer, duration: current.duration, paletteId: map.id, songId: map.id + "-v2" };
         else next = await chartTrack(decoded, level, signal, message => { item("defeat-level-status").textContent = t(message); });

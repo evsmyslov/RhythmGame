@@ -13,7 +13,10 @@ export function clickTrack(seconds = 24) {
 }
 
 export function waveFile(seconds) {
-  const samples = clickTrack(seconds);
+  return encodeWave(clickTrack(seconds));
+}
+
+export function encodeWave(samples) {
   const wav = Buffer.alloc(44 + samples.length * 2);
   wav.write("RIFF", 0);
   wav.writeUInt32LE(wav.length - 8, 4);

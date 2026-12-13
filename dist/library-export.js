@@ -1,4 +1,4 @@
-import { decodeTrack } from "./audio.js?v=62";
+import { decodeTrack } from "./audio.js?v=63";
 import { t } from "./i18n.js?v=51";
 import { exportMp3, exportErrorMessage, transferLabel } from "./mp3-export.js?v=61";
 

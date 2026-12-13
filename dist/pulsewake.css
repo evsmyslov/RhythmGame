@@ -417,6 +417,11 @@ body[data-menu] .listen-file[aria-pressed="true"] { background: var(--signal); }
 #ready-gestures dd { color: var(--accent); font-family: var(--display); }
 #game .record-line { color: var(--signal); }
 #game .ready-actions { padding-bottom: 4px; }
+#game .chart-intro #chart-variant {
+  min-height: 44px; margin: 0; padding: 4px 8px; max-width: 41%;
+  background: var(--panel); color: var(--paper); border-radius: 24px;
+  font-size: .72rem; line-height: 1.2; text-decoration: none;
+}
 #game .game-layout:not(.run-failed) #results-screen { border-top: 3px solid var(--track-accent, var(--signal)); }
 #game .pause-actions .secondary-button { min-height: 44px; margin-top: 4px; }
 #game .game-toolbar .scorebar { container-type: inline-size; }

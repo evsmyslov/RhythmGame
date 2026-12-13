@@ -4,9 +4,9 @@ import { StreamClock } from "./core/stream-clock.js?v=3";
 import { RunState } from "./core/run-state.js?v=2";
 import { preferences } from "./settings.js?v=52";
 import { formatNumber, t } from "./i18n.js?v=51";
-import { StreamLevel, tempoChart } from "./stream-level.js?v=62";
+import { StreamLevel, tempoChart } from "./stream-level.js?v=63";
 import { catalog } from "./catalog.js?v=22";
-import { difficulties, maxDuration } from "./audio.js?v=62";
+import { difficulties, maxDuration } from "./audio.js?v=63";
 import { gesturePractice, reviewPractice } from "./practice.js?v=52";
 import { GameField, laneAt } from "./game-field.js?v=50";
 import { HitSounds } from "./sound.js?v=52";
@@ -42,6 +42,20 @@ function formatDuration(duration) {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
 
+// The library keeps one audio blob. Old entries and their best scores always
+// open on the original chart. The selection is saved only when play starts.
+function selectAudioChart(track) {
+  if (!track.pulseChart || track.historyEntry?.kind !== "audio") return track;
+  const original = track.originalChart ?? { notes: track.notes, songId: track.songId };
+  const usePulse = track.historyEntry.chartVersion === 3;
+  return {
+    ...track,
+    originalChart: original,
+    notes: usePulse ? track.pulseChart.notes : original.notes,
+    songId: usePulse ? track.paletteId + "-pulse-v3" : original.songId
+  };
+}
+
 function showChartIntro(track, level) {
   const entry = track.historyEntry;
   const map = catalog.find(song => song.id === (track.id || entry?.map));
@@ -54,7 +68,12 @@ function showChartIntro(track, level) {
   else if (entry?.kind === "demo") source = t("Демо", "Demo");
   if (entry?.preview) source += t(" · Фрагмент", " · Preview");
   const duration = formatDuration(track.duration);
-  item("ready-source").textContent = [source, map && map.bpm + " BPM", duration].filter(Boolean).join("  ·  ");
+  const pulse = track.originalChart && entry.chartVersion === 3;
+  const tempo = map ? map.bpm + " BPM" : pulse && track.pulseChart.bpm ? "≈" + track.pulseChart.bpm + " BPM" : "";
+  if (track.originalChart) {
+    item("chart-variant").textContent = pulse ? t("Прежняя карта", "Original chart") : t("По ударам", "Follow the beat");
+  }
+  item("ready-source").textContent = [source, tempo, duration].filter(Boolean).join("  ·  ");
   item("ready-title").textContent = track.title || entry?.title || t("Уровень готов");
   item("ready-title").title = item("ready-title").textContent;
   const button = item("ready-level");
@@ -103,6 +122,12 @@ export class RhythmGame {
     item("start-button").addEventListener("click", () => this.start());
     item("replay-button").addEventListener("click", () => this.start());
     item("restart-button").addEventListener("click", () => { if (this.phase === "paused") this.start(true); });
+    item("chart-variant").addEventListener("click", () => {
+      if (this.phase !== "ready" || !this.track.originalChart) return;
+      const entry = this.track.historyEntry;
+      this.open({ ...this.track, historyEntry: { ...entry, chartVersion: entry.chartVersion === 3 ? 2 : 3 } });
+      item("chart-variant").focus({ preventScroll: true });
+    });
     item("practice-button").addEventListener("click", () => {
       if ((this.phase === "paused" || this.phase === "ready") && this.track.practiceSource) this.open(this.track.practiceSource);
       else this.startPractice();
@@ -223,6 +248,7 @@ export class RhythmGame {
   }
 
   open(track) {
+    track = selectAudioChart(track);
     this.stage.parentElement.classList.remove("run-failed");
     this.recordedPlay = false;
     document.querySelector(".game-layout").classList.toggle("with-player", Boolean(track.reference));
@@ -372,6 +398,7 @@ export class RhythmGame {
     this.currentPracticeCue = null;
     this.practiceHint.hidden = true;
     if (this.track.practiceSource) item(paused ? "ready-description" : "ready-title").textContent = t("Тренировка жестов", "Gesture practice");
+    item("chart-variant").hidden = !intro || !this.track.originalChart;
     const practiceButton = item("practice-button");
     practiceButton.hidden = !this.track.practiceSource && (paused || this.track.id !== "glass-ferry");
     practiceButton.textContent = this.track.practiceSource ? t("К треку Glass Ferry", "Back to Glass Ferry") : t("Пройти тренировку", "Practice gestures");

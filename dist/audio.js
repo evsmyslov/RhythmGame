@@ -90,12 +90,13 @@ export async function chartTrack(decoded, difficulty, signal, update) {
   if (decoded.reference) return { ...decoded, difficulty };
   const { buffer } = decoded;
   update("Генерируем ноты…");
-  const { notes, accents, climaxes, brightness, introGrid } = await scanAudio(buffer, difficulty, signal);
+  const { notes, accents, climaxes, brightness, introGrid, pulseChart } = await scanAudio(buffer, difficulty, signal);
   if (!notes.length) throw new Error("В этом аудио не нашлось слышимых нот или ударов для уровня.");
   return {
     ...decoded,
     difficulty,
     notes,
+    pulseChart,
     accents,
     climaxes,
     brightness,
@@ -313,7 +314,7 @@ async function scanAudio(buffer, difficulty, signal) {
       }
     }
     if (!worker) {
-      worker = new Worker(new URL("./chart-worker.js?v=56", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./chart-worker.js?v=63", import.meta.url), { type: "module" });
       const samples = monoSamples(buffer);
       chart = await requestChart(worker, { samples, sampleRate: buffer.sampleRate / 2, difficulty, retain: true },
         [samples.buffer], signal);

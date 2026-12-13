@@ -14,7 +14,7 @@ export function* sparseControls() {
     ["click-bleed-76", [quarter, rest, rest, rest]]
   ];
   for (const [id, bars] of cases) {
-    const { samples, onsets } = renderRhythmScore({ id, sections: [{ bpm: 76, bars }] });
+    const { samples, onsets, beats } = renderRhythmScore({ id, sections: [{ bpm: 76, bars }] });
     if (id === "click-bleed-76") {
       const background = renderRhythmScore({ id, sections: [{ bpm: 76, bars: [rest, quarter, quarter, quarter] }] });
       for (let i = 0; i < samples.length; i++) samples[i] += background.samples[i] * .015;

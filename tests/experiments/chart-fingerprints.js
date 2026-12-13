@@ -15,7 +15,7 @@ const sha = object => createHash("sha256").update(JSON.stringify(object)).digest
 
 function report(id, samples, difficulty, truth) {
   const chart = generate(samples, sampleRate, difficulty);
-  const notes = chart.notes;
+  const notes = process.env.PW_PULSE === "1" && chart.pulseChart ? chart.pulseChart.notes : chart.notes;
   checkChart(notes, samples.length / sampleRate);
   const geometry = inspectChart(notes);
   const demand = measureFingerDemand(notes, { id, difficulty });

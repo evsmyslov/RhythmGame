@@ -45,7 +45,8 @@ const versions = [
   ["575bfa7e70dea9916a9a0d9b7c561ab7ad9a6a1d", "ritm-v58"],
   ["3c769b6aebc2a4306b363de4ce92e151cea43043", "ritm-v59"],
   ["bede80ace584a3dd78f8e7f154719a5b75957e26", "ritm-v60"],
-  ["d2dbb45dfd09d7329131b82ec87dbc301195fa2c", "ritm-v61"]
+  ["d2dbb45dfd09d7329131b82ec87dbc301195fa2c", "ritm-v61"],
+  ["8daa436878c5cd11ffcc2eeb453176fe82d8483c", "ritm-v62"]
 ];
 for (const [baseline, cache] of versions) {
   test("upgrade " + cache + ", keep the library, and play offline", async ({ context }) => {

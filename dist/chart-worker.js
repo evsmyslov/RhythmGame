@@ -69,13 +69,51 @@ function makeChart(analysis, difficulty) {
 
   accepted.sort((left, right) => left.time - right.time);
   const notes = patternNotes(accepted, settings, maxStrength);
+  // Keep v2 playable, even for tracks where all four-second windows fell
+  // below the energy floor. Only offer another chart for a single position.
+  const pulseChart = accepted.length === 1 ? recoverPulse(analysis, settings, difficulty) : null;
   const high = Math.sqrt(trebleTotal);
   return {
+    ...(pulseChart && { pulseChart }),
     introGrid,
     brightness: high / (high + Math.sqrt(bassTotal) || 1),
     notes: spaceGestures(addSlides(notes, difficulty, settings, bodyEnergy, peakBody, frameTime), difficulty),
     ...stageTiming(peaks, maxStrength, energy, frameTime, duration)
   };
+}
+
+// Short, distinct attacks can be loud even when the rest of a bar is silent.
+// Use only measured peaks. Never fill rests by extending the previous beat.
+function recoverPulse({ peaks, maxStrength, frameTime, energy, peakEnergy }, settings, difficulty) {
+  const foreground = peaks.filter(peak => {
+    if (peak.strength < .2 * maxStrength) return false;
+    const i = Math.floor(peak.time / frameTime);
+    return Math.max(energy[i - 1], energy[i], energy[i + 1]) >= .08 * peakEnergy;
+  });
+  const selected = [];
+  const gaps = [];
+  let start = 0;
+  for (let i = 1; i <= foreground.length; i++) {
+    const gap = i === foreground.length ? Infinity : foreground[i].time - foreground[i - 1].time;
+    if (gap < settings.gap) return null;
+    if (gap <= .9) continue;
+    // Require a phrase with at least four attacks. Isolated transients and
+    // short fragments cannot turn a long silence into a playable pattern.
+    if (i - start >= 4) {
+      for (let k = start; k < i; k++) {
+        selected.push(foreground[k]);
+        if (k > start) gaps.push(foreground[k].time - foreground[k - 1].time);
+      }
+    }
+    start = i;
+  }
+  if (selected.length < 6) return null;
+  gaps.sort((a, b) => a - b);
+  const period = gaps[Math.floor(gaps.length / 2)];
+  const regular = gaps.filter(gap => Math.abs(gap - period) <= .035).length;
+  if (period < .30 || regular < gaps.length * .6) return null;
+  const notes = spaceGestures(patternNotes(selected, settings, maxStrength), difficulty);
+  return { notes, bpm: regular >= gaps.length * .85 ? Math.round(60 / period) : null };
 }
 
 function alignBeat(event, grid, divisions) {
