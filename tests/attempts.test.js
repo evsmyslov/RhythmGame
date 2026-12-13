@@ -63,7 +63,9 @@ test("PW-052 an identical retry recovers the original response without rewriting
   const reopened = attemptLedger(db, { ttlMs, now: () => 10 });
   assert.deepEqual(reopened.submit(player, request), recorded);
   assert.equal(before, changes());
-  assert.deepEqual(submit(player, { ...issue(player, map), ...replay }), { ...recorded, best: 44260 });
+  assert.deepEqual(submit(player, { ...issue(player, map), ...replay }),
+    { status: "duplicate", score: 42550, best: 44260 });
+  assert.deepEqual(submit(player, { ...issue(player, map), ...replay, name: "Later" }), { ...recorded, best: 44260 });
   assert.deepEqual(rows(), [{ name: "Perfect", score: 44260 }]);
   const stored = JSON.stringify(db.prepare("SELECT * FROM offline_attempts").all());
   for (const raw of [token, request.id, "Ferry", "keydown", replay.packed.toString("base64")]) {
@@ -171,8 +173,80 @@ test("PW-052 a failed receipt write rolls back the best and allows a clean retry
   assert.deepEqual(submit(player, request), recorded);
 });
 
-for (const same of [true, false]) {
-  test("PW-052 concurrent " + (same ? "identical" : "conflicting") + " submissions commit once", async t => {
+test("PW-052 a new ticket suppresses repeat work without freezing equal-score name changes", t => {
+  const { issue, submit, request, rows, changes } = setup(t);
+  assert.deepEqual(submit(player, request), recorded);
+  const second = { ...issue(player, map), ...replay };
+  const before = changes();
+  const duplicate = { ...recorded, status: "duplicate" };
+  assert.deepEqual(submit(player, second), duplicate);
+  assert.deepEqual(submit(player, second), duplicate);
+  assert.equal(changes() - before, 1); // Just the receipt for the second ticket.
+  for (const name of ["Ferry 2", "Ferry"]) {
+    assert.deepEqual(submit(player, { ...issue(player, map), ...replay, name }), recorded);
+    assert.deepEqual(rows(), [{ name, score: 42550 }]);
+  }
+  const other = "f".repeat(64);
+  assert.deepEqual(submit(other, { ...issue(other, map), ...replay }), recorded);
+  assert.equal(rows().length, 2);
+});
+
+test("PW-052 expiry of another ticket cannot convert a skipped replay into a new result", t => {
+  let ms = 0;
+  const { db, issue, submit, request, changes } = setup(t, () => ms);
+  assert.deepEqual(submit(player, request), recorded);
+  ms = 1;
+  const second = { ...issue(player, map), ...replay };
+  const before = changes();
+  const times = [ttlMs - 1, ttlMs];
+  const racing = attemptLedger(db, { ttlMs, now: () => times.shift() });
+  assert.deepEqual(racing.submit(player, second), { status: "retry" });
+  assert.equal(changes(), before);
+  ms = ttlMs;
+  assert.deepEqual(submit(player, second), recorded);
+  assert.equal(changes() - before, 1);
+});
+
+test("PW-052 an issuance quota counts spent tickets across maps and leaves reads and retries open", async t => {
+  let ms = 0;
+  const { db, request, fetch } = setup(t, () => ms);
+  const capped = attemptLedger(db, { ttlMs, now: () => ms, maxLivePerPlayer: 1 });
+  assert.equal(capped.issue(player, map).status, "limited");
+  assert.deepEqual(capped.submit(player, request), recorded);
+  assert.equal(capped.issue(player, "ion-storm-v2").status, "limited");
+  assert.ok(capped.issue("f".repeat(64), map).id);
+  assert.deepEqual(capped.submit(player, request), recorded);
+  assert.deepEqual(await (await fetch("/v1/maps/" + map + "/scores")).json(),
+    { scores: [{ name: "Ferry", score: 42550 }] });
+  ms = ttlMs;
+  assert.ok(capped.issue(player, map).id);
+});
+
+test("PW-052 busy decoders leave retries, duplicates and reads available", async t => {
+  const { db, request, fetch, changes } = setup(t);
+  const slots = new Uint8Array(new SharedArrayBuffer(1));
+  const ledger = attemptLedger(db, { ttlMs, now: () => 0, slots });
+  assert.deepEqual(ledger.submit(player, request), recorded);
+  assert.equal(slots[0], 0);
+  const next = { ...ledger.issue(player, map), ...ideal };
+  const duplicate = { ...ledger.issue(player, map), ...replay };
+  Atomics.store(slots, 0, 1);
+  const before = changes();
+  assert.equal(ledger.submit(player, next).status, "busy");
+  assert.deepEqual(ledger.submit(player, request), recorded);
+  assert.equal(changes(), before);
+  assert.equal(ledger.submit(player, duplicate).status, "duplicate");
+  assert.equal(slots[0], 1);
+  assert.equal((await fetch("/v1/maps/" + map + "/scores")).status, 200);
+  Atomics.store(slots, 0, 0);
+  assert.equal(ledger.submit(player, { ...next, packed: Buffer.alloc(3) }).status, "invalid");
+  assert.equal(slots[0], 0);
+  assert.equal(ledger.submit(player, next).best, 44260);
+  assert.equal(slots[0], 0);
+});
+
+for (const mode of ["identical", "conflicting", "separate tickets"]) {
+  test("PW-052 concurrent submissions commit one score (" + mode + ")", async t => {
     const dir = mkdtempSync(join(tmpdir(), "pw-attempt-"));
     const path = join(dir, "board.sqlite");
     const db = new DatabaseSync(path);
@@ -186,7 +260,9 @@ for (const same of [true, false]) {
     const ledger = attemptLedger(db, { ttlMs, now: () => 0 });
     const ticket = ledger.issue(player, map);
     const gate = new SharedArrayBuffer(4);
-    const requests = [replay, same ? replay : ideal].map(entry => ({ ...ticket, ...entry }));
+    const separate = mode === "separate tickets";
+    const otherTicket = separate ? ledger.issue(player, map) : ticket;
+    const requests = [{ ...ticket, ...replay }, { ...otherTicket, ...(mode === "conflicting" ? ideal : replay) }];
     const results = await Promise.all(requests.map(request => new Promise((resolve, reject) => {
       const worker = new Worker(new URL("./fixtures/submit-attempt.js", import.meta.url),
         { workerData: { path, request, gate, ttlMs, player } });
@@ -196,13 +272,14 @@ for (const same of [true, false]) {
       worker.once("exit", code => reject(Error("No reply, worker exited " + code)));
     })));
     assert.equal(new Int32Array(gate)[0], 2);
-    // Winner writes one score and one receipt. The other connection writes nothing.
-    assert.deepEqual(results.map(r => r.changes).sort(), [0, 2]);
+    // A second ticket only needs its own receipt. The score is written once.
+    assert.deepEqual(results.map(r => r.changes).sort(), [separate ? 1 : 0, 2]);
     const winner = results.findIndex(r => r.changes === 2);
     const { name, score } = requests[winner];
     const receipt = { status: "recorded", score, best: score };
     assert.deepEqual(results[winner].reply, receipt);
-    assert.deepEqual(results[1 - winner].reply, same ? receipt : { status: "conflict" });
+    const expected = separate ? { ...receipt, status: "duplicate" } : receipt;
+    assert.deepEqual(results[1 - winner].reply, mode === "conflicting" ? { status: "conflict" } : expected);
     assert.deepEqual(ledger.submit(player, requests[winner]), receipt);
     assert.deepEqual({ ...db.prepare("SELECT name, score FROM scores").get() }, { name, score });
   });
