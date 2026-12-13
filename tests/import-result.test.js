@@ -50,8 +50,15 @@ test("lookup timeout allows retry while explicit cancellation propagates AbortEr
   }));
   const controller = new AbortController();
   const lookup = resolveProvider(reference, controller.signal);
+  const archive = resolveProvider({ provider: "Internet Archive", id: "test", url: "https://archive.org/details/test" },
+    controller.signal);
   t.mock.timers.tick(15000);
-  assert.equal((await lookup).reason, "timeout");
+  const [stream, file] = await Promise.all([lookup, archive]);
+  assert.equal(stream.reason, "timeout");
+  assert.equal(stream.fallback.reference, reference);
+  assert.equal(file.kind, "Error");
+  assert.equal(file.reason, "timeout");
+  assert.equal(file.fallback, undefined);
   assert.equal(controller.signal.aborted, false);
   const retry = resolveProvider(reference, controller.signal);
   controller.abort();

@@ -23,6 +23,7 @@ jobs:
         env:
           PW_PWA_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
       - run: npm test
+      - run: npm run measure:core
       - run: sh leaderboard/build.sh && node --check leaderboard/dist/server/index.js
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser -- --workers=2

@@ -8,6 +8,7 @@
   "scripts": {
     "test": "node --test tests/*.test.js",
     "test:browser": "playwright test",
+    "measure:core": "node --experimental-test-coverage --test-coverage-include=\"dist/core/*.js\" --test scripts/measure-core-coverage.js",
     "measure:rhythm": "node scripts/measure-rhythm.js",
     "bench:chart": "node scripts/bench-chart.js",
     "typecheck": "tsc --noEmit",

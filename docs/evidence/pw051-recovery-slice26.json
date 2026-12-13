@@ -1,0 +1,201 @@
+{
+  "client": "ca5cb91c40c3b639c1ad7349bae359d5c23de0ed",
+  "chromium": "156.0.8078.79",
+  "platform": "Linux",
+  "viewport": [
+    600,
+    320
+  ],
+  "serviceWorkers": false,
+  "sourceBytes": 2668527,
+  "seconds": 600,
+  "readings": [
+    {
+      "stage": "first",
+      "usage": 294912,
+      "quota": 575555062,
+      "overrideActive": false,
+      "entries": [
+        [
+          "First.wav",
+          224044
+        ]
+      ],
+      "audio": 1,
+      "title": "",
+      "visible": false
+    },
+    {
+      "stage": "restricted",
+      "usage": 294912,
+      "quota": 65536,
+      "overrideActive": true,
+      "entries": [
+        [
+          "First.wav",
+          224044
+        ]
+      ],
+      "audio": 1,
+      "title": "",
+      "visible": false,
+      "errors": []
+    },
+    {
+      "stage": "baseline",
+      "audio": {
+        "pending": 0,
+        "maxPending": 1,
+        "decoded": 1,
+        "livePcmBytes": 0,
+        "objectUrls": 0
+      },
+      "blobs": [],
+      "failures": [],
+      "workers": 0
+    },
+    {
+      "stage": "ready",
+      "audio": {
+        "pending": 0,
+        "maxPending": 1,
+        "decoded": 2,
+        "livePcmBytes": 153600000,
+        "objectUrls": 1
+      },
+      "blobs": [],
+      "failures": [],
+      "workers": 1
+    },
+    {
+      "stage": "pending",
+      "audio": {
+        "pending": 0,
+        "maxPending": 1,
+        "decoded": 2,
+        "livePcmBytes": 0,
+        "objectUrls": 0
+      },
+      "blobs": [
+        2668527
+      ],
+      "failures": [
+        "QuotaExceededError"
+      ],
+      "workers": 0
+    },
+    {
+      "stage": "dismiss",
+      "audio": {
+        "pending": 0,
+        "maxPending": 1,
+        "decoded": 2,
+        "livePcmBytes": 0,
+        "objectUrls": 0
+      },
+      "blobs": [
+        0
+      ],
+      "failures": [
+        "QuotaExceededError"
+      ],
+      "workers": 0
+    },
+    {
+      "stage": "entries",
+      "usage": 294912,
+      "quota": 65536,
+      "overrideActive": true,
+      "entries": [
+        [
+          "First.wav",
+          224044
+        ]
+      ],
+      "audio": 1,
+      "title": "Не хватило места",
+      "visible": false,
+      "errors": [
+        "QuotaExceededError"
+      ]
+    },
+    {
+      "stage": "ready",
+      "audio": {
+        "pending": 0,
+        "maxPending": 1,
+        "decoded": 3,
+        "livePcmBytes": 153600000,
+        "objectUrls": 1
+      },
+      "blobs": [
+        0
+      ],
+      "failures": [
+        "QuotaExceededError"
+      ],
+      "workers": 1
+    },
+    {
+      "stage": "pending",
+      "audio": {
+        "pending": 0,
+        "maxPending": 1,
+        "decoded": 3,
+        "livePcmBytes": 0,
+        "objectUrls": 0
+      },
+      "blobs": [
+        0,
+        2668527
+      ],
+      "failures": [
+        "QuotaExceededError",
+        "QuotaExceededError"
+      ],
+      "workers": 0
+    },
+    {
+      "stage": "retry",
+      "audio": {
+        "pending": 0,
+        "maxPending": 1,
+        "decoded": 3,
+        "livePcmBytes": 0,
+        "objectUrls": 0
+      },
+      "blobs": [
+        0,
+        0
+      ],
+      "failures": [
+        "QuotaExceededError",
+        "QuotaExceededError"
+      ],
+      "workers": 0
+    },
+    {
+      "stage": "entries",
+      "usage": 2965504,
+      "quota": 575555062,
+      "overrideActive": false,
+      "entries": [
+        [
+          "pw051.flac",
+          2668527
+        ],
+        [
+          "First.wav",
+          224044
+        ]
+      ],
+      "audio": 2,
+      "title": "Не хватило места",
+      "visible": false,
+      "errors": [
+        "QuotaExceededError",
+        "QuotaExceededError"
+      ]
+    }
+  ]
+}
