@@ -4,6 +4,17 @@ function conversionError() {
   return new Error(t("Не удалось преобразовать трек в MP3.", "Could not convert this track to MP3."));
 }
 
+export function exportErrorMessage(error) {
+  if (error.name === "RangeError" || error.name === "OutOfMemoryError") {
+    return t("Не хватает памяти. Закрой другие приложения или выбери трек покороче.",
+      "Not enough memory. Close other apps or choose a shorter track.");
+  }
+  if (error.name === "QuotaExceededError") {
+    return t("Не хватило места для MP3. Освободи место и повтори.", "Not enough storage for the MP3. Free up space and retry.");
+  }
+  return t(error.message || conversionError().message);
+}
+
 function saveError() {
   return new Error(t("Не удалось сохранить MP3.", "Could not save the MP3."));
 }
@@ -16,34 +27,46 @@ export function encodeMp3(buffer, { signal, onProgress } = {}) {
   if (!buffer?.length || !buffer.numberOfChannels) return Promise.reject(conversionError());
   if (signal?.aborted) return Promise.reject(cancelled());
   return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL("./mp3-worker.js?v=22", import.meta.url));
     const channels = Math.min(2, buffer.numberOfChannels);
     const input = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
+    const worker = new Worker(new URL("./mp3-worker.js?v=55", import.meta.url));
     const encoded = [];
     // The worker requests one block at a time, so PCM memory stays bounded on a phone.
     const frames = 1152 * 16;
     let offset = 0;
+    let timer;
     const cleanup = () => {
+      clearTimeout(timer);
+      worker.onmessage = worker.onerror = worker.onmessageerror = null;
       worker.terminate();
       signal?.removeEventListener("abort", abort);
     };
     const abort = () => { cleanup(); reject(cancelled()); };
-    const fail = () => { cleanup(); reject(conversionError()); };
+    const fail = error => {
+      cleanup();
+      reject(error instanceof RangeError || error?.name === "QuotaExceededError" ? error : conversionError());
+    };
+    const send = (message, transfer = []) => {
+      clearTimeout(timer);
+      timer = setTimeout(fail, 30000);
+      worker.postMessage(message, transfer);
+    };
     signal?.addEventListener("abort", abort, { once: true });
     worker.onerror = fail;
     worker.onmessageerror = fail;
-    worker.onmessage = ({ data }) => {
-      if (data.type === "failed") { fail(); return; }
+    function next(data) {
+      if (data.type === "failed") { fail(data.memory ? new RangeError() : undefined); return; }
       if (data.bytes?.length) encoded.push(data.bytes);
       if (data.type === "done") {
-        cleanup();
+        const blob = new Blob(encoded, { type: "audio/mpeg" });
         onProgress?.(1);
-        resolve(new Blob(encoded, { type: "audio/mpeg" }));
+        cleanup();
+        resolve(blob);
         return;
       }
       onProgress?.(offset / buffer.length);
       if (signal?.aborted) return;
-      if (offset >= buffer.length) { worker.postMessage({ type: "end" }); return; }
+      if (offset >= buffer.length) { send({ type: "end" }); return; }
       const end = Math.min(offset + frames, buffer.length);
       const mix = channel => {
         const block = input[channel].slice(offset, end);
@@ -59,9 +82,13 @@ export function encodeMp3(buffer, { signal, onProgress } = {}) {
       const left = mix(0);
       const right = channels === 2 ? mix(1) : null;
       offset = end;
-      worker.postMessage({ type: "samples", left, right }, right ? [left.buffer, right.buffer] : [left.buffer]);
+      send({ type: "samples", left, right }, right ? [left.buffer, right.buffer] : [left.buffer]);
+    }
+    worker.onmessage = ({ data }) => {
+      try { next(data); } catch (error) { fail(error); }
     };
-    worker.postMessage({ type: "start", channels, sampleRate: buffer.sampleRate });
+    try { send({ type: "start", channels, sampleRate: buffer.sampleRate }); }
+    catch (error) { fail(error); }
   });
 }
 
@@ -76,30 +103,31 @@ let writing = false;
 async function androidSave(blob, filename, signal) {
   const port = window.pulsewakeFilePort;
   if (!port || window !== window.top || writing) throw saveError();
-  writing = true;
   const id = crypto.randomUUID();
   let waiting;
+  let timer;
   const request = message => new Promise((resolve, reject) => {
     waiting = { resolve, reject };
+    // The user may leave the system file picker open. Only time out data transfers.
+    if (message.type !== "save") timer = setTimeout(() => reject(saveError()), 30000);
     port.postMessage(JSON.stringify({ ...message, id }));
   });
   const receive = ({ data }) => {
     let response;
     try { response = JSON.parse(data); } catch { return; }
-    if (response.id !== id || !waiting) return;
+    if (response?.id !== id || !waiting) return;
+    clearTimeout(timer);
     if (response.status === "ok") waiting.resolve();
+    else if (response.status === "space") waiting.reject(new DOMException("Storage full", "QuotaExceededError"));
     else waiting.reject(response.status === "cancelled" ? cancelled() : saveError());
     waiting = null;
   };
-  const abort = () => {
-    port.postMessage(JSON.stringify({ type: "cancel", id }));
-    waiting?.reject(cancelled());
-    waiting = null;
-  };
-  port.addEventListener("message", receive);
-  port.start();
-  signal?.addEventListener("abort", abort, { once: true });
+  const abort = () => waiting?.reject(cancelled());
+  writing = true;
   try {
+    port.addEventListener("message", receive);
+    port.start();
+    signal?.addEventListener("abort", abort, { once: true });
     if (signal?.aborted) throw cancelled();
     await request({ type: "begin", filename, size: blob.size });
     // Android WebMessage uses strings. Send small base64 blocks with native acknowledgements.
@@ -110,11 +138,13 @@ async function androidSave(blob, filename, signal) {
       for (let i = 0; i < bytes.length; i += 4096) binary += String.fromCharCode(...bytes.subarray(i, i + 4096));
       await request({ type: "chunk", bytes: btoa(binary) });
     }
+    if (signal?.aborted) throw cancelled();
     await request({ type: "save" });
   } catch (error) {
-    port.postMessage(JSON.stringify({ type: "cancel", id }));
+    try { port.postMessage(JSON.stringify({ type: "cancel", id })); } catch { /* Disconnected WebView. */ }
     throw error;
   } finally {
+    clearTimeout(timer);
     writing = false;
     signal?.removeEventListener("abort", abort);
     port.removeEventListener("message", receive);

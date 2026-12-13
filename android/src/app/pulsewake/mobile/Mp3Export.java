@@ -4,6 +4,8 @@ import android.net.Uri;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
+import android.system.ErrnoException;
+import android.system.OsConstants;
 import android.util.Base64;
 import android.webkit.WebMessage;
 import android.webkit.WebMessagePort;
@@ -116,8 +118,15 @@ final class Mp3Export {
             respond(id, "ok");
         } catch (IOException | JSONException | IllegalArgumentException failure) {
             if (id.equals(transfer)) discard();
-            respond(id, "error");
+            respond(id, failureStatus(failure));
         }
+    }
+
+    private static String failureStatus(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof ErrnoException && ((ErrnoException) cause).errno == OsConstants.ENOSPC) return "space";
+        }
+        return "error";
     }
 
     private static boolean isMp3(byte[] bytes) {
@@ -140,7 +149,7 @@ final class Mp3Export {
                     while ((n = input.read(bytes)) >= 0) destination.write(bytes, 0, n);
                     destination.flush();
                     result = "ok";
-                } catch (IOException | RuntimeException failed) { result = "error"; }
+                } catch (IOException | RuntimeException failed) { result = failureStatus(failed); }
             }
             discard();
             respond(id, result);

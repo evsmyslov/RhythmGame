@@ -1,10 +1,10 @@
 import { catalog } from "./catalog.js?v=22";
-import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=53";
-import { bindLibrary, loadMap } from "./library.js?v=51";
+import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=55";
+import { bindLibrary, loadMap } from "./library.js?v=55";
 import { initLanguage, t } from "./i18n.js?v=51";
-import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=46";
+import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=55";
 import { parseTrackLink, streamingReference } from "./track-links.js?v=22";
-import { RhythmGame } from "./game.js?v=54";
+import { RhythmGame } from "./game.js?v=55";
 import { LobbyMusic } from "./sound.js?v=52";
 import { bindCalibration } from "./timing.js?v=51";
 
@@ -12,7 +12,7 @@ import { bindSettings } from "./settings.js?v=52";
 import { providerReference, resolveProvider } from "./provider-import.js?v=53";
 import { fullAudio, forIntent, playerOnly } from "./core/import-result.js?v=1";
 import { showSourceChoice } from "./source-choice.js?v=1";
-import { exportMp3 } from "./mp3-export.js?v=51";
+import { exportMp3, exportErrorMessage } from "./mp3-export.js?v=55";
 
 initLanguage();
 
@@ -332,7 +332,10 @@ async function generate(demo, intent = "game", accepted = null) {
       showGame({ ...track, title: historyEntry.title, historyEntry }, Boolean(file && !demo));
     }
   } catch (error) {
-    if (!signal.aborted && error.name !== "AbortError") setError(error.message || "Не удалось сгенерировать уровень.", !!value && !file);
+    if (!signal.aborted && error.name !== "AbortError") {
+      setError(intent === "save" || error.name === "RangeError" ? exportErrorMessage(error)
+        : error.message || "Не удалось сгенерировать уровень.", !!value && !file);
+    }
   } finally {
     if (job === controller) {
       job = null;
@@ -399,10 +402,17 @@ function showHome() {
   document.dispatchEvent(new Event("pulsewake-menu"));
   document.body.classList.remove("playing-view");
   lobbyMusic.setInLobby(true);
-  if (!exiting) returnFocus.focus();
+  const focusOnReturn = () => {
+    const retry = item("library-retry");
+    if (retry.getClientRects().length) {
+      retry.focus({ preventScroll: true });
+      item("library-recovery").scrollIntoView({ block: "nearest" });
+    } else returnFocus.focus();
+  };
+  if (!exiting) focusOnReturn();
   else exiting.then(() => requestAnimationFrame(() => {
     if (gameScreen.hidden && (document.activeElement === document.body || gameScreen.contains(document.activeElement))) {
-      returnFocus.focus();
+      focusOnReturn();
     }
   }));
 }

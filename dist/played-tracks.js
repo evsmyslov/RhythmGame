@@ -1,7 +1,8 @@
 import { catalog } from "./catalog.js?v=22";
-import { difficulties } from "./audio.js?v=46";
+import { difficulties } from "./audio.js?v=55";
 import { parseTrackLink, streamingReference } from "./track-links.js?v=22";
-import { t } from "./i18n.js?v=51";
+import { bindLibraryExport } from "./library-export.js?v=1";
+import { t, formatNumber } from "./i18n.js?v=51";
 
 const item = id => document.getElementById(id);
 let connection;
@@ -51,6 +52,7 @@ function database() {
     };
     request.onsuccess = () => {
       const db = request.result;
+      db.onclose = () => { connection = null; };
       db.onversionchange = () => { db.close(); connection = null; };
       resolve(db);
     };
@@ -82,6 +84,23 @@ async function write(change) {
 
 export const readPlayedAudio = key => read("audio", key);
 
+function sizeLabel(bytes) {
+  if (!bytes) return "";
+  return bytes < 1048576 ? formatNumber(Math.ceil(bytes / 1024)) + t(" КБ", " KB")
+    : formatNumber(Math.round(bytes / 1048576 * 10) / 10) + t(" МБ", " MB");
+}
+
+function storeTrack(record, blob) {
+  return write((entries, audio) => {
+    if (blob) audio.put(blob, record.key);
+    if (record.kind === "audio" && !blob) {
+      // A replay may outlive a deletion in another tab. Don't recreate a broken entry.
+      const exists = audio.getKey(record.key);
+      exists.onsuccess = () => { if (exists.result !== undefined) entries.put(record); };
+    } else entries.put(record);
+  });
+}
+
 export function bindPlayedTracks(openTrack) {
   const list = item("played-list");
   const status = item("played-status");
@@ -89,10 +108,67 @@ export function bindPlayedTracks(openTrack) {
   const recentPlay = item("recent-play");
   const search = item("played-query");
   const sourceFilter = item("played-source");
+  const exportTrack = bindLibraryExport(readPlayedAudio);
+  const sort = item("played-sort");
+  const retry = item("library-retry");
+  const dismiss = item("library-dismiss");
+  let pending = null;
   let lastTrack = null;
   let generation = 0;
   let opening = null;
   let saveFailed = false;
+
+  function recovery() {
+    item("library-recovery").hidden = !pending;
+    if (!pending) {
+      item("recovery-track").textContent = "";
+      return;
+    }
+    const { record, quota, saving } = pending;
+    item("recovery-title").textContent = quota ? t("Не хватило места", "Storage full")
+      : t("Трек не сохранён", "Track not saved");
+    item("recovery-track").textContent = sizeLabel(record.audioBytes) + " · " + record.title;
+    item("recovery-detail").textContent = quota
+      ? t("Освободи место и повтори до выхода из игры.", "Free up space and retry before leaving the game.")
+      : t("Попробуй ещё раз до выхода из игры.", "Try again before leaving the game.");
+    dismiss.setAttribute("aria-label", t("Отказаться от повтора сохранения", "Discard unsaved copy"));
+    retry.textContent = saving ? t("Сохраняем…", "Saving…") : t("Сохранить снова", "Retry save");
+    retry.disabled = dismiss.disabled = Boolean(saving);
+  }
+  dismiss.onclick = () => { pending = null; recovery(); };
+  retry.onclick = async () => {
+    if (!pending || pending.saving) return;
+    const attempt = pending;
+    attempt.saving = true;
+    recovery();
+    try {
+      await storeTrack(attempt.record, attempt.blob);
+      if (pending === attempt) pending = null;
+      await refresh();
+    } catch (error) {
+      attempt.quota = error.name === "QuotaExceededError";
+    } finally {
+      attempt.saving = false;
+      recovery();
+    }
+  };
+
+  function sortRows() {
+    const oldestFirst = sort.getAttribute("aria-pressed") === "true";
+    // Score-only imports have no last-play date. Always keep them below dated plays.
+    const rows = Array.from(list.children);
+    rows.sort((a, b) => {
+      const left = Number(a.dataset.played);
+      const right = Number(b.dataset.played);
+      if (!left || !right) return Number(Boolean(right)) - Number(Boolean(left));
+      return oldestFirst ? left - right : right - left;
+    });
+    for (const row of rows) list.append(row);
+  }
+  sort.onclick = () => {
+    sort.setAttribute("aria-pressed", String(sort.getAttribute("aria-pressed") !== "true"));
+    sortRows();
+  };
 
   function sourceLabel(entry) {
     if (entry.kind === "map") return t("Карта", "Built-in");
@@ -169,17 +245,32 @@ export function bindPlayedTracks(openTrack) {
         showRecent(entries.find(entry => Number.isFinite(entry.lastPlayed) && entry.lastPlayed > 0) || null);
         return;
       }
+      const levels = new Map(Array.from(list.children, row => [row.dataset.key, row.querySelector("select").value]));
       const content = document.createDocumentFragment();
       for (const entry of entries) {
         const row = document.createElement("li");
+        row.dataset.key = entry.key;
+        row.dataset.played = entry.lastPlayed;
         const play = document.createElement("button");
         play.type = "button";
         play.className = "history-play";
         const name = document.createElement("strong");
         name.textContent = entry.title;
         const detail = document.createElement("small");
-        detail.textContent = [sourceLabel(entry), entry.preview ? t("Фрагмент", "Preview") : "",
-          entry.bpm ? entry.bpm + " BPM" : ""].filter(Boolean).join(" · ");
+        const describe = () => {
+          detail.textContent = [entry.preview ? t("Фрагмент", "Preview") : "", sizeLabel(entry.audioBytes),
+            sourceLabel(entry), entry.bpm ? entry.bpm + " BPM" : ""].filter(Boolean).join(" · ");
+        };
+        describe();
+        if (entry.kind === "audio" && !entry.audioBytes) {
+          // Legacy blobs expose their size without decoding audio or rewriting the database.
+          readPlayedAudio(entry.key).then(blob => {
+            if (generation === current && blob) {
+              entry.audioBytes = blob.size;
+              describe();
+            }
+          }).catch(() => {});
+        }
         const map = entry.kind === "map" && catalog.find(track => track.id === entry.map);
         const cover = document.createElement("img");
         cover.alt = "";
@@ -197,7 +288,7 @@ export function bindPlayedTracks(openTrack) {
         for (const [value, difficulty] of Object.entries(difficulties)) {
           select.add(new Option(value + "★ · " + t(difficulty.name), value));
         }
-        select.value = String(entry.difficulty);
+        select.value = levels.get(entry.key) || String(entry.difficulty);
         level.append(caption, select);
         row.dataset.search = (entry.title + " " + detail.textContent).toLocaleLowerCase();
         play.onclick = () => openEntry({ ...entry, difficulty: Number(select.value) }, play, status, select);
@@ -207,17 +298,31 @@ export function bindPlayedTracks(openTrack) {
         remove.textContent = "×";
         remove.setAttribute("aria-label", t("Удалить из библиотеки", "Remove from library") + " · " + entry.title);
         remove.onclick = async () => {
-          if (!window.confirm(t("Удалить трек из библиотеки?", "Remove this track from your library?") + " " + entry.title)) return;
+          const track = [entry.title, sizeLabel(entry.audioBytes)].filter(Boolean).join(" · ");
+          if (!window.confirm(track + "\n" + t("Удалить из библиотеки? Рекорды останутся.", "Remove from library? Your scores will stay."))) return;
           opening?.abort();
           try {
             await write((entries, audio) => { entries.delete(entry.key); audio.delete(entry.key); });
+            if (pending?.record.key === entry.key) { pending = null; recovery(); }
             await refresh();
           } catch { status.textContent = t("Не удалось удалить трек.", "Could not remove the track."); }
         };
-        row.append(play, level, remove);
+        row.append(play, level);
+        if (entry.kind === "audio") {
+          const download = document.createElement("button");
+          download.type = "button";
+          download.className = "history-export";
+          download.title = entry.preview ? t("Скачать фрагмент MP3", "Save MP3 preview") : t("Скачать MP3", "Save MP3");
+          download.setAttribute("aria-label", download.title + " · " + entry.title);
+          download.innerHTML = '<svg aria-hidden="true"><use href="#i-download"/></svg>';
+          download.onclick = () => exportTrack(entry);
+          row.append(download);
+        }
+        row.append(remove);
         content.append(row);
       }
       list.replaceChildren(content);
+      if (sort.getAttribute("aria-pressed") === "true") sortRows();
       item("played-search").hidden = entries.length < 2;
       item("played-empty").hidden = entries.length !== 0 || saveFailed;
       if (entries.length < 2) search.value = sourceFilter.value = "";
@@ -236,9 +341,10 @@ export function bindPlayedTracks(openTrack) {
     item("recent-status").textContent = "";
     if (document.body.dataset.menu !== "title") showRecent(null);
     search.value = sourceFilter.value = "";
+    list.replaceChildren();
     refresh();
   });
-  document.addEventListener("languagechange", () => { list.replaceChildren(); refresh(); });
+  document.addEventListener("languagechange", () => { recovery(); refresh(); });
   return async (track, stream) => {
     try {
       const reference = track.reference;
@@ -253,12 +359,22 @@ export function bindPlayedTracks(openTrack) {
       } else entry = source;
       if (!entry) return;
       const record = { ...entry, difficulty: track.difficulty, lastPlayed: Date.now() };
-      await write((entries, audio) => {
-        if (track.originalAudio) audio.put(track.originalAudio, record.key);
-        entries.put(record);
-      });
-      track.originalAudio = null;
-      saveFailed = false;
+      // Another attempt in the same game no longer owns originalAudio.
+      // Reuse the failed write so a replay cannot silently clear the pending copy.
+      const blob = track.originalAudio || (pending?.record.key === record.key && pending.blob);
+      if (blob) record.audioBytes = blob.size;
+      try {
+        await storeTrack(record, blob);
+        if (pending?.record.key === record.key) pending = null;
+        saveFailed = false;
+      } catch (error) {
+        if (!blob) throw error;
+        // Keep at most one unsaved original, never a decoded buffer or a game session.
+        pending = { record, blob, quota: error.name === "QuotaExceededError" };
+      } finally {
+        track.originalAudio = null;
+        recovery();
+      }
     } catch { saveFailed = true; }
     refresh();
   };

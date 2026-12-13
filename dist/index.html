@@ -12,8 +12,8 @@
   <link rel="icon" href="assets/icon-192.png?v=48">
   <link rel="apple-touch-icon" href="assets/icon-192.png?v=48">
   <link rel="stylesheet" href="styles.css?v=53">
-  <link rel="stylesheet" href="pulsewake.css?v=54">
-  <script type="module" src="app.js?v=54"></script>
+  <link rel="stylesheet" href="pulsewake.css?v=55">
+  <script type="module" src="app.js?v=55"></script>
 </head>
 <body data-menu="title">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -195,6 +195,13 @@
       <p id="preview-error" class="field-error" role="status" hidden data-en="Could not play the preview. Try again.">Не удалось воспроизвести фрагмент. Попробуй ещё раз.</p>
       <p id="map-error" class="field-error" role="status" hidden></p>
     </section>
+    <aside id="library-recovery" aria-labelledby="recovery-title" hidden>
+      <div role="status"><strong id="recovery-title"></strong><span id="recovery-track"></span>
+        <small id="recovery-detail"></small>
+      </div>
+      <button type="button" class="primary-button" id="library-retry"></button>
+      <button type="button" class="icon-button" id="library-dismiss"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    </aside>
     <section id="played-pane" class="score-panel history-panel" hidden>
       <div class="board-heading"><h2 data-en="Your library">Библиотека</h2>
         <button type="button" class="text-button" data-tab="custom" data-en="Add a track">Добавить трек</button></div>
@@ -206,6 +213,10 @@
           <option value="file" data-en="Files">Файлы</option>
           <option value="link" data-en="Links">Ссылки</option>
         </select></label>
+        <button type="button" class="secondary-button" id="played-sort" title="Сначала старые" data-en-title="Oldest first" aria-controls="played-list" aria-pressed="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4v16m-4-4 4 4 4-4M12 6h10m-10 5h7m-7 5h4"/></svg>
+          <span data-en="Oldest first">Сначала старые</span>
+        </button>
       </div>
       <img id="played-empty" src="./assets/covers/neon-pulse.webp" width="160" height="160" alt="" hidden>
       <p id="played-no-match" role="status" data-en="No matching tracks" hidden>Треки не найдены</p>
@@ -474,6 +485,16 @@
     <p id="level-ranking" hidden></p>
     <p id="defeat-level-status" role="status"></p>
     <button id="retry-level" class="primary-button" type="button" data-en="Play">Играть</button>
+  </dialog>
+  <dialog class="info-dialog" id="library-export" aria-labelledby="export-title" aria-describedby="export-track export-status">
+    <div class="dialog-heading"><svg aria-hidden="true"><use href="#i-music"/></svg><h2 id="export-title"></h2></div>
+    <strong id="export-track"></strong>
+    <p role="status" id="export-status"></p>
+    <progress id="export-progress" max="1" aria-labelledby="export-title" hidden></progress>
+    <div class="export-actions">
+      <button type="button" id="export-cancel" class="secondary-button" data-en="Cancel">Отмена</button>
+      <button type="button" id="export-save" class="primary-button" autofocus><svg aria-hidden="true"><use href="#i-download"/></svg><span data-en="Save MP3">Скачать MP3</span></button>
+    </div>
   </dialog>
   <dialog class="info-dialog" id="source-choice" aria-labelledby="choice-title" aria-describedby="choice-provider choice-track choice-text">
     <form method="dialog"><button class="icon-button" aria-label="Закрыть" autofocus><svg><use href="#i-close"/></svg></button></form>

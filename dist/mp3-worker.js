@@ -28,7 +28,7 @@ self.onmessage = ({ data }) => {
       encoder = null;
     }
     self.postMessage({ type: data.type === "end" ? "done" : "next", bytes }, [bytes.buffer]);
-  } catch {
-    self.postMessage({ type: "failed" });
+  } catch (error) {
+    self.postMessage({ type: "failed", memory: error instanceof RangeError });
   }
 };

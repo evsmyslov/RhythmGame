@@ -29,7 +29,8 @@ export async function decodeTrack({ file, url, demo, keepAudio = false }, signal
   try {
     const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     buffer = await new Offline(1, 1, 32000).decodeAudioData(bytes);
-  } catch {
+  } catch (error) {
+    if (error instanceof RangeError || error.name === "OutOfMemoryError") throw error;
     throw new Error(video
       ? "Не удалось прочитать звук из видео. Попробуй MP4 со звуком AAC или аудиофайл MP3."
       : "Не удалось прочитать аудио. Попробуй файл в формате MP3, M4A или WAV.");

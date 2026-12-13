@@ -1,11 +1,11 @@
-const currentCache = "ritm-v54";
+const currentCache = "ritm-v55";
 const files = [
-  "./", "./index.html", "./styles.css?v=53", "./pulsewake.css?v=54", "./assets/covers/neon-pulse.webp", "./app.js?v=54", "./audio.js?v=46", "./sound.js?v=52", "./game.js?v=54", "./core/run-state.js?v=2", "./core/stream-clock.js?v=3", "./core/input-timing.js?v=1", "./core/frame-intervals.js?v=1", "./core/audio-clock.js?v=1",
-  "./practice.js?v=52", "./played-tracks.js?v=53", "./chart-spacing.js?v=46", "./settings.js?v=52", "./provider-import.js?v=53", "./core/import-result.js?v=1", "./source-choice.js?v=1", "./mp3-export.js?v=51", "./mp3-worker.js?v=22", "./vendor/lamejs/lame.min.js",
+  "./", "./index.html", "./styles.css?v=53", "./pulsewake.css?v=55", "./assets/covers/neon-pulse.webp", "./app.js?v=55", "./audio.js?v=55", "./sound.js?v=52", "./game.js?v=55", "./core/run-state.js?v=2", "./core/stream-clock.js?v=3", "./core/input-timing.js?v=1", "./core/frame-intervals.js?v=1", "./core/audio-clock.js?v=1",
+  "./practice.js?v=52", "./played-tracks.js?v=55", "./library-export.js?v=1", "./chart-spacing.js?v=46", "./settings.js?v=52", "./provider-import.js?v=53", "./core/import-result.js?v=1", "./source-choice.js?v=1", "./mp3-export.js?v=55", "./mp3-worker.js?v=55", "./vendor/lamejs/lame.min.js",
   "./beat-start.js?v=46", "./assets/video-timing.json", "./assets/barlow-condensed-extrabold-italic.ttf",
-  "./i18n.js?v=51", "./library.js?v=51", "./catalog.js?v=22",
+  "./i18n.js?v=51", "./library.js?v=55", "./catalog.js?v=22",
   ...["glass-ferry", "copper-wire", "night-market", "red-shift", "ion-storm"].flatMap(id => ["./assets/tracks/" + id + ".mp3", "./assets/covers/" + id + ".webp"]),
-  "./stream-player.js?v=54", "./stream-level.js?v=54", "./track-links.js?v=22", "./palette.js?v=22", "./records.js?v=22", "./timing.js?v=51", "./game-field.js?v=50", "./lane-sprites.js?v=43", "./stage-effects.js?v=45", "./chart-worker.js?v=46", "./pcm-analysis.js?v=1", "./manifest.webmanifest?v=48",
+  "./stream-player.js?v=54", "./stream-level.js?v=55", "./track-links.js?v=22", "./palette.js?v=22", "./records.js?v=22", "./timing.js?v=51", "./game-field.js?v=50", "./lane-sprites.js?v=43", "./stage-effects.js?v=45", "./chart-worker.js?v=46", "./pcm-analysis.js?v=1", "./manifest.webmanifest?v=48",
   "./assets/aurora-stage.webp", "./assets/night-tide.svg", "./assets/spectral-bloom-alpha.webp", "./assets/bloom-low.webp", "./assets/neon-pulse.mp3", "./assets/night-circuit.mp3",
   "./assets/unbounded-latin.woff2", "./assets/unbounded-cyrillic.woff2",
   "./assets/manrope-latin.woff2", "./assets/manrope-cyrillic.woff2",
