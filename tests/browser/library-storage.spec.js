@@ -155,6 +155,52 @@ test("legacy preview exports offline after cancelling a worker and retrying a me
   expect((await contents(page)).blobs).toHaveLength(1);
 });
 
+test("PW-051 an immediate library retry waits for decoding and skips cancelled requests", async ({ page, context }) => {
+  await enter(page);
+  await play(page, "Hold.wav", 4);
+  const before = await contents(page);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await context.setOffline(true);
+  await page.reload();
+  await page.locator('#title-pane [data-tab="history"]').click();
+  const downloads = [];
+  page.on("download", item => downloads.push(item.suggestedFilename()));
+  await page.evaluate(() => {
+    const read = File.prototype.arrayBuffer;
+    const decode = OfflineAudioContext.prototype.decodeAudioData;
+    window.calls = { reads: 0, decodes: 0 };
+    File.prototype.arrayBuffer = function () { calls.reads++; return read.call(this); };
+    OfflineAudioContext.prototype.decodeAudioData = async function (...args) {
+      if (++calls.decodes === 1) await new Promise(resolve => { window.releaseDecoder = resolve; });
+      return decode.apply(this, args);
+    };
+  });
+  const open = async () => {
+    await page.locator(".history-export").click();
+    await page.locator("#export-save").click();
+  };
+  await open();
+  await page.waitForFunction(() => window.releaseDecoder !== undefined);
+  for (const close of ["button", "escape", "back"]) {
+    if (close === "button") await page.locator("#export-cancel").click();
+    if (close === "escape") await page.keyboard.press("Escape");
+    if (close === "back") expect(await page.evaluate(() => window.pulsewakeBack())).toBe(true);
+    await expect(page.locator("#library-export")).toBeHidden();
+    await open();
+    await expect(page.locator("#export-status")).toHaveText("Finishing the previous track…");
+    await expect(page.locator("#export-cancel")).toBeEnabled();
+    expect(await page.evaluate(() => window.calls)).toEqual({ reads: 1, decodes: 1 });
+  }
+  const saved = page.waitForEvent("download");
+  await page.evaluate(() => window.releaseDecoder());
+  expect((await saved).suggestedFilename()).toBe("Hold.mp3");
+  await expect(page.locator("#library-export")).toBeHidden();
+  expect(downloads).toEqual(["Hold.mp3"]);
+  expect(await page.evaluate(() => window.calls)).toEqual({ reads: 2, decodes: 2 });
+  expect(await contents(page)).toEqual(before);
+});
+
 test("Android bridge cancels one pending transfer, reports storage full and accepts the next save", async ({ page }) => {
   const origin = "https://appassets.androidplatform.net";
   await page.route(origin + "/**", route => {
@@ -189,4 +235,60 @@ test("Android bridge cancels one pending transfer, reports storage full and acce
   expect(results.aborted).toBe("AbortError");
   expect(results.storage).toContain("Not enough storage");
   expect(results.messages).toEqual(["begin", "chunk", "cancel", "begin", "cancel", "begin", "chunk", "chunk", "save"]);
+});
+
+test("PW-051 both export paths release the PCM while the Android save response is pending", async ({ page, baseURL }) => {
+  const origin = "https://appassets.androidplatform.net";
+  await page.route(origin + "/**", async route => {
+    const { pathname, search } = new URL(route.request().url());
+    const response = await route.fetch({ url: new URL(pathname + search, baseURL).href });
+    await route.fulfill({ response });
+  });
+  await page.addInitScript(() => {
+    const decode = OfflineAudioContext.prototype.decodeAudioData;
+    const refs = [];
+    OfflineAudioContext.prototype.decodeAudioData = async function (...args) {
+      const buffer = await decode.apply(this, args);
+      refs.push(new WeakRef(buffer));
+      return buffer;
+    };
+    window.audioRefs = () => [refs.length, refs.filter(ref => ref.deref()).length];
+    // Acknowledge every chunk but hold the final message until the user
+    // would have chosen a file or cancelled in the Android picker.
+    const { port1, port2 } = new MessageChannel();
+    window.pulsewakeFilePort = port1;
+    port2.onmessage = ({ data }) => {
+      const { type, id } = JSON.parse(data);
+      const reply = status => port2.postMessage(JSON.stringify({ id, status }));
+      if (type === "save") {
+        window.finishPicker = status => { window.finishPicker = null; reply(status); };
+      } else reply("ok");
+    };
+  });
+  const session = await page.context().newCDPSession(page);
+  const finishPicker = async (attempts, outcome) => {
+    await page.waitForFunction(() => Boolean(window.finishPicker));
+    await expect.poll(async () => {
+      await session.send("HeapProfiler.collectGarbage");
+      return page.evaluate(() => window.audioRefs());
+    }).toEqual([attempts, 0]);
+    await page.evaluate(status => window.finishPicker(status), outcome);
+  };
+  await page.goto(origin + "/index.html");
+  await page.locator('#title-pane [data-tab="custom"]').click();
+  await page.locator("#track-file").setInputFiles({ name: "Save.wav", mimeType: "audio/wav", buffer: waveFile(4) });
+  await page.locator("#download-mp3").click();
+  await finishPicker(1, "cancelled");
+  await expect(page.locator("#download-mp3")).toBeEnabled();
+  await play(page, "Save.wav", 4);
+  await page.reload();
+  await page.locator('#title-pane [data-tab="history"]').click();
+  const before = await contents(page);
+  for (const [attempt, status] of [[1, "cancelled"], [2, "ok"]]) {
+    await page.locator(".history-export").click();
+    await page.locator("#export-save").click();
+    await finishPicker(attempt, status);
+    await expect(page.locator("#library-export")).toBeHidden();
+    expect(await contents(page)).toEqual(before);
+  }
 });

@@ -1,5 +1,6 @@
 // Linux /proc and a fresh local browser only. No installed profile or device data.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFile, stat } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
@@ -7,7 +8,7 @@ import { chromium } from "@playwright/test";
 
 const file = process.argv[2];
 const mode = process.argv[4] || "import";
-assert(["import", "mp3"].includes(mode), "Expected import or mp3");
+assert(["import", "mp3", "library"].includes(mode), "Expected import, mp3 or library");
 const base = new URL(process.argv[3] || "http://127.0.0.1:4173/");
 assert(file && ["127.0.0.1", "localhost"].includes(base.hostname), "Use the synthetic FLAC and a local game server");
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
@@ -17,16 +18,21 @@ try {
   const page = await browser.newPage({ viewport: { width: 812, height: 375 }, serviceWorkers: "block" });
   const renderer = await page.context().newCDPSession(page);
   const click = selector => page.locator(selector).click();
-  await page.addInitScript(() => {
+  const library = mode === "library";
+  await page.addInitScript(library => {
     const decode = OfflineAudioContext.prototype.decodeAudioData;
     const create = URL.createObjectURL;
     const revoke = URL.revokeObjectURL;
     const urls = new Set();
     const refs = [];
+    let pending = 0, maxPending = 0;
     OfflineAudioContext.prototype.decodeAudioData = async function (...args) {
-      const audio = await decode.apply(this, args);
-      refs.push(new WeakRef(audio));
-      return audio;
+      maxPending = Math.max(maxPending, ++pending);
+      try {
+        const audio = await decode.apply(this, args);
+        refs.push(new WeakRef(audio));
+        return audio;
+      } finally { pending--; }
     };
     URL.createObjectURL = function (object) {
       const url = create(object);
@@ -35,6 +41,7 @@ try {
     };
     URL.revokeObjectURL = function (url) { urls.delete(url); revoke(url); };
     window.measureAudio = () => ({
+      ...(library ? { pending, maxPending } : {}),
       decoded: refs.length,
       livePcmBytes: refs.reduce((sum, ref) => {
         const value = ref.deref();
@@ -42,9 +49,10 @@ try {
       }, 0),
       objectUrls: urls.size
     });
-  });
+  }, library);
   await page.goto(base.href);
   await click('#title-pane [data-tab="custom"]');
+  if (library) await prepareLibrary(page);
   const readings = [];
   let peak = 0;
   let samples = 0;
@@ -105,8 +113,8 @@ try {
   const sampler = sample().catch(e => { error = e; });
   let mp3;
   try {
-    if (mode === "mp3") mp3 = await measureExport(page, snapshot);
-    else await measureImport();
+    if (mode === "import") await measureImport();
+    else mp3 = await measureExport(page, snapshot, library);
   } finally {
     sampling = false;
     await sampler;
@@ -118,26 +126,90 @@ try {
   await browser.close();
 }
 
+// Start a real play so the game writes the original to IndexedDB. Reload to
+// release the game session and profile the saved track independently.
+async function prepareLibrary(page) {
+  await page.locator("#track-file").setInputFiles(file);
+  await page.locator("#generate-button").click();
+  await page.locator("#start-button").click();
+  await page.waitForFunction(() => {
+    const bar = document.querySelector("#game-progress").firstElementChild;
+    return bar.style.transform && bar.style.transform !== "scaleX(0)";
+  });
+  await page.locator("#back-button").click();
+  await page.locator("#confirm-exit").click();
+  await page.locator("#remove-file").click();
+  await page.reload();
+  await page.locator('#title-pane [data-tab="history"]').click();
+  await page.locator(".history-export").waitFor();
+}
+
+async function savedAudio(page) {
+  return page.evaluate(async () => {
+    const { entry, blob } = await new Promise((resolve, reject) => {
+      const open = indexedDB.open("pulsewake-played");
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        const tx = db.transaction(["entries", "audio"]);
+        const entries = tx.objectStore("entries").getAll();
+        const audio = tx.objectStore("audio");
+        let bytes;
+        entries.onsuccess = () => { bytes = audio.get(entries.result[0].key); };
+        tx.oncomplete = () => { db.close(); resolve({ entry: entries.result[0], blob: bytes.result }); };
+        tx.onabort = () => { db.close(); reject(tx.error); };
+      };
+    });
+    const hash = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+    return { entry, digest: Array.from(new Uint8Array(hash)) };
+  });
+}
+
+// Close and immediately reopen the library dialog while native decoding is
+// outstanding. Do not alter the decoder, clock or worker response times.
+async function retryDuringDecode(page) {
+  await page.waitForFunction(() => window.measureAudio().pending > 0);
+  await page.evaluate(async () => {
+    for (let n = 0; n < 3; n++) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+      if (n === 1) window.pulsewakeBack();
+      else document.querySelector("#export-cancel").click();
+      document.querySelector(".history-export").click();
+      document.querySelector("#export-save").click();
+    }
+  });
+}
+
 // Same ten-minute stereo fixture. Exercise the visible cancel control during
 // encoding and retry with the original selection. Never open a native picker.
-async function measureExport(page, snapshot) {
+async function measureExport(page, snapshot, library) {
   const downloads = [];
   page.on("download", item => downloads.push(item));
-  await page.locator("#track-file").setInputFiles(file);
+  const before = library && await savedAudio(page);
+  if (library) {
+    assert.deepEqual(before.digest, Array.from(createHash("sha256").update(await readFile(file)).digest()));
+  } else await page.locator("#track-file").setInputFiles(file);
   await snapshot("selected");
-  const button = page.locator("#download-mp3");
+  const button = page.locator(library ? ".history-export" : "#download-mp3");
   for (let n = 1; n <= 4; n++) {
     await button.click();
-    await page.waitForFunction(() => {
+    if (library) {
+      await page.locator("#export-save").click();
+      if (n === 1) await retryDuringDecode(page);
+    }
+    await page.waitForFunction(library => {
+      if (library) return document.querySelector("#export-progress").value >= 0.05;
       const match = document.querySelector("#status-text").textContent.match(/MP3.*?(\d+)%/);
       return match && Number(match[1]) >= 5;
-    }, null, { timeout: 90000 });
+    }, library, { timeout: 90000 });
     const active = await snapshot("encoding-" + n);
     assert.equal(active.workers, 1);
     assert.equal(active.livePcmBytes, 600 * 32000 * 2 * 4);
     if (n === 4) break;
-    await page.locator("#cancel-generation").click();
-    await page.locator("#generation-status").waitFor({ state: "hidden" });
+    if (library && n === 2) await page.keyboard.press("Escape");
+    else if (library && n === 3) assert(await page.evaluate(() => window.pulsewakeBack()));
+    else await page.locator(library ? "#export-cancel" : "#cancel-generation").click();
+    await page.locator(library ? "#library-export" : "#generation-status").waitFor({ state: "hidden" });
     const cancelled = await snapshot("cancel-" + n);
     assert.equal(cancelled.workers, 0);
     assert.equal(cancelled.livePcmBytes, 0);
@@ -149,8 +221,14 @@ async function measureExport(page, snapshot) {
   const exported = await snapshot("exported");
   assert.equal(exported.workers, 0);
   assert.equal(exported.livePcmBytes, 0);
-  await page.locator("#remove-file").click();
-  await snapshot("cleared");
+  if (library) {
+    await page.locator("#library-export").waitFor({ state: "hidden" });
+    assert.deepEqual(await savedAudio(page), before);
+    await snapshot("original-verified");
+  } else {
+    await page.locator("#remove-file").click();
+    await snapshot("cleared");
+  }
   // The browser download keeps its object URL for 60 seconds.
   await page.waitForFunction(() => window.measureAudio().objectUrls === 0, null, { timeout: 75000, polling: 1000 });
   const released = await snapshot("after-revoke");

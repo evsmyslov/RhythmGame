@@ -1,6 +1,6 @@
-import { decodeTrack } from "./audio.js?v=56";
+import { decodeTrack } from "./audio.js?v=58";
 import { t } from "./i18n.js?v=51";
-import { exportMp3, exportErrorMessage } from "./mp3-export.js?v=55";
+import { exportMp3, exportErrorMessage } from "./mp3-export.js?v=58";
 
 export function bindLibraryExport(readAudio) {
   const item = id => document.getElementById(id);
@@ -46,13 +46,13 @@ export function bindLibraryExport(readAudio) {
           return;
         }
         const file = new File([blob], entry.filename || entry.title, { type: blob.type });
-        const { buffer } = await decodeTrack({ file }, signal, update);
+        let { buffer } = await decodeTrack({ file }, signal, update);
         signal.throwIfAborted();
         if (!dialog.open) return;
         const name = entry.title.replace(/\.(mp3|m4a|wav|ogg|aac|flac|opus|mp4|mov|webm|m4v)$/i, "");
         const filename = name.slice(0, 90) + (entry.preview ? " (preview)" : "");
         let last = -1;
-        await exportMp3(buffer, { filename, signal, onProgress: fraction => {
+        const saving = exportMp3(buffer, { filename, signal, onProgress: fraction => {
           if (!dialog.open) { stop(); return; }
           const percent = Math.floor(fraction * 100);
           if (percent === last) return;
@@ -61,6 +61,8 @@ export function bindLibraryExport(readAudio) {
           update(percent === 100 ? t("Сохранение…", "Saving…")
             : t("Подготовка MP3 · ", "Encoding MP3 · ") + percent + "%");
         } });
+        buffer = null;
+        await saving;
         if (!signal.aborted) dialog.close();
       } catch (error) {
         if (error.name === "AbortError") {

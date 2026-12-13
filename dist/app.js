@@ -1,10 +1,10 @@
 import { catalog } from "./catalog.js?v=22";
-import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=56";
-import { bindLibrary, loadMap } from "./library.js?v=57";
+import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=58";
+import { bindLibrary, loadMap } from "./library.js?v=58";
 import { initLanguage, t } from "./i18n.js?v=51";
-import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=56";
+import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=58";
 import { parseTrackLink, streamingReference } from "./track-links.js?v=22";
-import { RhythmGame } from "./game.js?v=56";
+import { RhythmGame } from "./game.js?v=58";
 import { LobbyMusic } from "./sound.js?v=52";
 import { bindCalibration } from "./timing.js?v=51";
 
@@ -12,7 +12,7 @@ import { bindSettings } from "./settings.js?v=52";
 import { providerReference, resolveProvider } from "./provider-import.js?v=53";
 import { fullAudio, forIntent, playerOnly } from "./core/import-result.js?v=1";
 import { showSourceChoice } from "./source-choice.js?v=1";
-import { exportMp3, exportErrorMessage } from "./mp3-export.js?v=55";
+import { exportMp3, exportErrorMessage } from "./mp3-export.js?v=58";
 
 initLanguage();
 
@@ -306,7 +306,7 @@ async function generate(demo, intent = "game", accepted = null) {
       return;
     }
     const url = source.mediaUrl ? parseTrackLink(source.mediaUrl) : null;
-    const decoded = await decodeTrack({ file: demo ? null : file, url, demo, keepAudio: intent === "game" }, signal, update);
+    let decoded = await decodeTrack({ file: demo ? null : file, url, demo, keepAudio: intent === "game" }, signal, update);
     signal.throwIfAborted();
     // Cross-origin playback can still work when the browser cannot decode the bytes.
     if (decoded.reference) {
@@ -316,8 +316,10 @@ async function generate(demo, intent = "game", accepted = null) {
     if (intent === "save") {
       const basename = file?.name || url?.pathname.split("/").pop() || "Pulsewake";
       const filename = (title || basename.replace(/\.[a-z0-9]{1,5}$/i, "")) + (preview ? " (preview)" : "");
-      await exportMp3(decoded.buffer, { filename, signal, onProgress: fraction =>
+      const saving = exportMp3(decoded.buffer, { filename, signal, onProgress: fraction =>
         update(t("Подготовка MP3 · ", "Encoding MP3 · ") + Math.round(fraction * 100) + "%") });
+      decoded = null;
+      await saving;
       signal.throwIfAborted();
       item("import-result").textContent = t("MP3 готов", "MP3 ready") + " · " + filename + ".mp3";
     } else {

@@ -170,7 +170,8 @@ export async function saveMp3Blob(blob, { filename, signal } = {}) {
   }
 }
 
-export async function exportMp3(buffer, options = {}) {
-  const blob = await encodeMp3(buffer, options);
-  await saveMp3Blob(blob, options);
+export function exportMp3(buffer, options = {}) {
+  // Android may keep the file picker open indefinitely. Only the encoded
+  // blob and save options need to survive that wait, never the source PCM.
+  return encodeMp3(buffer, options).then(blob => saveMp3Blob(blob, options));
 }

@@ -1,0 +1,594 @@
+{
+  "control": "e9dfe81ca5136d5da56a57df0a0292271d60b18d",
+  "fixtureSha256": "f30e25ca89004652e1684769f9f885d90b6d28b5a63c2c7288a4f689e6feb55d",
+  "runs": {
+    "before": {
+      "chromium": "156.0.8078.79",
+      "compressedBytes": 2668527,
+      "samples": 765,
+      "readings": [
+        {
+          "stage": "baseline",
+          "pssKiB": 347710,
+          "sampledPeakKiB": 347710,
+          "pending": 0,
+          "maxPending": 0,
+          "decoded": 0,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "selected",
+          "pssKiB": 347174,
+          "sampledPeakKiB": 350418,
+          "pending": 0,
+          "maxPending": 0,
+          "decoded": 0,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-1",
+          "pssKiB": 596309,
+          "sampledPeakKiB": 1326206,
+          "pending": 0,
+          "maxPending": 4,
+          "decoded": 4,
+          "livePcmBytes": 153600000,
+          "objectUrls": 0,
+          "workers": 1
+        },
+        {
+          "stage": "cancel-1",
+          "pssKiB": 392383,
+          "sampledPeakKiB": 544447,
+          "pending": 0,
+          "maxPending": 4,
+          "decoded": 4,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-2",
+          "pssKiB": 614606,
+          "sampledPeakKiB": 713095,
+          "pending": 0,
+          "maxPending": 4,
+          "decoded": 5,
+          "livePcmBytes": 153600000,
+          "objectUrls": 0,
+          "workers": 1
+        },
+        {
+          "stage": "cancel-2",
+          "pssKiB": 400537,
+          "sampledPeakKiB": 713095,
+          "pending": 0,
+          "maxPending": 4,
+          "decoded": 5,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-3",
+          "pssKiB": 592217,
+          "sampledPeakKiB": 646813,
+          "pending": 0,
+          "maxPending": 4,
+          "decoded": 6,
+          "livePcmBytes": 153600000,
+          "objectUrls": 0,
+          "workers": 1
+        },
+        {
+          "stage": "cancel-3",
+          "pssKiB": 394233,
+          "sampledPeakKiB": 646813,
+          "pending": 0,
+          "maxPending": 4,
+          "decoded": 6,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-4",
+          "pssKiB": 618313,
+          "sampledPeakKiB": 688897,
+          "pending": 0,
+          "maxPending": 4,
+          "decoded": 7,
+          "livePcmBytes": 153600000,
+          "objectUrls": 0,
+          "workers": 1
+        },
+        {
+          "stage": "exported",
+          "pssKiB": 432666,
+          "sampledPeakKiB": 660722,
+          "pending": 0,
+          "maxPending": 4,
+          "decoded": 7,
+          "livePcmBytes": 0,
+          "objectUrls": 1,
+          "workers": 0
+        },
+        {
+          "stage": "original-verified",
+          "pssKiB": 431554,
+          "sampledPeakKiB": 434538,
+          "pending": 0,
+          "maxPending": 4,
+          "decoded": 7,
+          "livePcmBytes": 0,
+          "objectUrls": 1,
+          "workers": 0
+        },
+        {
+          "stage": "after-revoke",
+          "pssKiB": 333430,
+          "sampledPeakKiB": 431562,
+          "pending": 0,
+          "maxPending": 4,
+          "decoded": 7,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        }
+      ],
+      "mp3": {
+        "codec_name": "mp3",
+        "sample_rate": "32000",
+        "channels": 2,
+        "duration": "600.048000",
+        "bit_rate": "192000",
+        "bytes": 14401152
+      }
+    },
+    "after": {
+      "chromium": "156.0.8078.79",
+      "compressedBytes": 2668527,
+      "samples": 749,
+      "readings": [
+        {
+          "stage": "baseline",
+          "pssKiB": 348001,
+          "sampledPeakKiB": 348001,
+          "pending": 0,
+          "maxPending": 0,
+          "decoded": 0,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "selected",
+          "pssKiB": 347045,
+          "sampledPeakKiB": 350729,
+          "pending": 0,
+          "maxPending": 0,
+          "decoded": 0,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-1",
+          "pssKiB": 623878,
+          "sampledPeakKiB": 791269,
+          "pending": 0,
+          "maxPending": 1,
+          "decoded": 2,
+          "livePcmBytes": 153600000,
+          "objectUrls": 0,
+          "workers": 1
+        },
+        {
+          "stage": "cancel-1",
+          "pssKiB": 407649,
+          "sampledPeakKiB": 791269,
+          "pending": 0,
+          "maxPending": 1,
+          "decoded": 2,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-2",
+          "pssKiB": 621280,
+          "sampledPeakKiB": 791269,
+          "pending": 0,
+          "maxPending": 1,
+          "decoded": 3,
+          "livePcmBytes": 153600000,
+          "objectUrls": 0,
+          "workers": 1
+        },
+        {
+          "stage": "cancel-2",
+          "pssKiB": 403308,
+          "sampledPeakKiB": 556920,
+          "pending": 0,
+          "maxPending": 1,
+          "decoded": 3,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-3",
+          "pssKiB": 619304,
+          "sampledPeakKiB": 723736,
+          "pending": 0,
+          "maxPending": 1,
+          "decoded": 4,
+          "livePcmBytes": 153600000,
+          "objectUrls": 0,
+          "workers": 1
+        },
+        {
+          "stage": "cancel-3",
+          "pssKiB": 399380,
+          "sampledPeakKiB": 593544,
+          "pending": 0,
+          "maxPending": 1,
+          "decoded": 4,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-4",
+          "pssKiB": 618800,
+          "sampledPeakKiB": 676120,
+          "pending": 0,
+          "maxPending": 1,
+          "decoded": 5,
+          "livePcmBytes": 153600000,
+          "objectUrls": 0,
+          "workers": 1
+        },
+        {
+          "stage": "exported",
+          "pssKiB": 429074,
+          "sampledPeakKiB": 655941,
+          "pending": 0,
+          "maxPending": 1,
+          "decoded": 5,
+          "livePcmBytes": 0,
+          "objectUrls": 1,
+          "workers": 0
+        },
+        {
+          "stage": "original-verified",
+          "pssKiB": 428642,
+          "sampledPeakKiB": 431702,
+          "pending": 0,
+          "maxPending": 1,
+          "decoded": 5,
+          "livePcmBytes": 0,
+          "objectUrls": 1,
+          "workers": 0
+        },
+        {
+          "stage": "after-revoke",
+          "pssKiB": 328725,
+          "sampledPeakKiB": 428706,
+          "pending": 0,
+          "maxPending": 1,
+          "decoded": 5,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        }
+      ],
+      "mp3": {
+        "codec_name": "mp3",
+        "sample_rate": "32000",
+        "channels": 2,
+        "duration": "600.048000",
+        "bit_rate": "192000",
+        "bytes": 14401152
+      }
+    },
+    "before2": {
+      "chromium": "156.0.8078.79",
+      "compressedBytes": 2668527,
+      "samples": 765,
+      "readings": [
+        {
+          "stage": "baseline",
+          "pssKiB": 346910,
+          "sampledPeakKiB": 346910,
+          "pending": 0,
+          "maxPending": 0,
+          "decoded": 0,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "selected",
+          "pssKiB": 346341,
+          "sampledPeakKiB": 349650,
+          "pending": 0,
+          "maxPending": 0,
+          "decoded": 0,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-1",
+          "pssKiB": 595070,
+          "sampledPeakKiB": 1219090,
+          "pending": 0,
+          "maxPending": 4,
+          "decoded": 4,
+          "livePcmBytes": 153600000,
+          "objectUrls": 0,
+          "workers": 1
+        },
+        {
+          "stage": "cancel-1",
+          "pssKiB": 392106,
+          "sampledPeakKiB": 604042,
+          "pending": 0,
+          "maxPending": 4,
+          "decoded": 4,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-2",
+          "pssKiB": 575686,
+          "sampledPeakKiB": 626098,
+          "pending": 0,
+          "maxPending": 4,
+          "decoded": 5,
+          "livePcmBytes": 153600000,
+          "objectUrls": 0,
+          "workers": 1
+        },
+        {
+          "stage": "cancel-2",
+          "pssKiB": 386034,
+          "sampledPeakKiB": 538882,
+          "pending": 0,
+          "maxPending": 4,
+          "decoded": 5,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-3",
+          "pssKiB": 629689,
+          "sampledPeakKiB": 674713,
+          "pending": 0,
+          "maxPending": 4,
+          "decoded": 6,
+          "livePcmBytes": 153600000,
+          "objectUrls": 0,
+          "workers": 1
+        },
+        {
+          "stage": "cancel-3",
+          "pssKiB": 405397,
+          "sampledPeakKiB": 557241,
+          "pending": 0,
+          "maxPending": 4,
+          "decoded": 6,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-4",
+          "pssKiB": 618201,
+          "sampledPeakKiB": 618201,
+          "pending": 0,
+          "maxPending": 4,
+          "decoded": 7,
+          "livePcmBytes": 153600000,
+          "objectUrls": 0,
+          "workers": 1
+        },
+        {
+          "stage": "exported",
+          "pssKiB": 429890,
+          "sampledPeakKiB": 662742,
+          "pending": 0,
+          "maxPending": 4,
+          "decoded": 7,
+          "livePcmBytes": 0,
+          "objectUrls": 1,
+          "workers": 0
+        },
+        {
+          "stage": "original-verified",
+          "pssKiB": 421805,
+          "sampledPeakKiB": 431806,
+          "pending": 0,
+          "maxPending": 4,
+          "decoded": 7,
+          "livePcmBytes": 0,
+          "objectUrls": 1,
+          "workers": 0
+        },
+        {
+          "stage": "after-revoke",
+          "pssKiB": 332785,
+          "sampledPeakKiB": 421870,
+          "pending": 0,
+          "maxPending": 4,
+          "decoded": 7,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        }
+      ],
+      "mp3": {
+        "codec_name": "mp3",
+        "sample_rate": "32000",
+        "channels": 2,
+        "duration": "600.048000",
+        "bit_rate": "192000",
+        "bytes": 14401152
+      }
+    },
+    "after2": {
+      "chromium": "156.0.8078.79",
+      "compressedBytes": 2668527,
+      "samples": 759,
+      "readings": [
+        {
+          "stage": "baseline",
+          "pssKiB": 346321,
+          "sampledPeakKiB": 346321,
+          "pending": 0,
+          "maxPending": 0,
+          "decoded": 0,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "selected",
+          "pssKiB": 345901,
+          "sampledPeakKiB": 349069,
+          "pending": 0,
+          "maxPending": 0,
+          "decoded": 0,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-1",
+          "pssKiB": 599283,
+          "sampledPeakKiB": 797897,
+          "pending": 0,
+          "maxPending": 1,
+          "decoded": 2,
+          "livePcmBytes": 153600000,
+          "objectUrls": 0,
+          "workers": 1
+        },
+        {
+          "stage": "cancel-1",
+          "pssKiB": 407435,
+          "sampledPeakKiB": 559395,
+          "pending": 0,
+          "maxPending": 1,
+          "decoded": 2,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-2",
+          "pssKiB": 608994,
+          "sampledPeakKiB": 708482,
+          "pending": 0,
+          "maxPending": 1,
+          "decoded": 3,
+          "livePcmBytes": 153600000,
+          "objectUrls": 0,
+          "workers": 1
+        },
+        {
+          "stage": "cancel-2",
+          "pssKiB": 404610,
+          "sampledPeakKiB": 557570,
+          "pending": 0,
+          "maxPending": 1,
+          "decoded": 3,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-3",
+          "pssKiB": 614070,
+          "sampledPeakKiB": 710666,
+          "pending": 0,
+          "maxPending": 1,
+          "decoded": 4,
+          "livePcmBytes": 153600000,
+          "objectUrls": 0,
+          "workers": 1
+        },
+        {
+          "stage": "cancel-3",
+          "pssKiB": 398530,
+          "sampledPeakKiB": 616398,
+          "pending": 0,
+          "maxPending": 1,
+          "decoded": 4,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-4",
+          "pssKiB": 589066,
+          "sampledPeakKiB": 683034,
+          "pending": 0,
+          "maxPending": 1,
+          "decoded": 5,
+          "livePcmBytes": 153600000,
+          "objectUrls": 0,
+          "workers": 1
+        },
+        {
+          "stage": "exported",
+          "pssKiB": 429087,
+          "sampledPeakKiB": 660028,
+          "pending": 0,
+          "maxPending": 1,
+          "decoded": 5,
+          "livePcmBytes": 0,
+          "objectUrls": 1,
+          "workers": 0
+        },
+        {
+          "stage": "original-verified",
+          "pssKiB": 428811,
+          "sampledPeakKiB": 431767,
+          "pending": 0,
+          "maxPending": 1,
+          "decoded": 5,
+          "livePcmBytes": 0,
+          "objectUrls": 1,
+          "workers": 0
+        },
+        {
+          "stage": "after-revoke",
+          "pssKiB": 330051,
+          "sampledPeakKiB": 431767,
+          "pending": 0,
+          "maxPending": 1,
+          "decoded": 5,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        }
+      ],
+      "mp3": {
+        "codec_name": "mp3",
+        "sample_rate": "32000",
+        "channels": 2,
+        "duration": "600.048000",
+        "bit_rate": "192000",
+        "bytes": 14401152
+      }
+    }
+  }
+}

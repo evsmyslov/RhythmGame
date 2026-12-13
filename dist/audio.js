@@ -1,3 +1,4 @@
+import { t } from "./i18n.js?v=51";
 import { linkedMedia } from "./track-links.js?v=22";
 
 const maxBytes = 60 * 1024 * 1024;
@@ -13,13 +14,55 @@ export const difficulties = {
   5: { name: "Мастер", stars: "★★★★★", approach: 1.02, window: .165, perfectWindow: .041, slideGrace: .15 }
 };
 
+// Native decodeAudioData keeps allocating PCM after cancellation. Hold the
+// slot until it settles. Cancelled retries leave the queue before a local
+// file is read, even when the decoder is still finishing the first attempt.
+let decoding = false;
+const waiting = new Set();
+function waitForDecoder(signal) {
+  return new Promise((resolve, reject) => {
+    const resume = () => {
+      signal.removeEventListener("abort", cancel);
+      resolve();
+    };
+    const cancel = () => {
+      waiting.delete(resume);
+      reject(signal.reason);
+    };
+    waiting.add(resume);
+    signal.addEventListener("abort", cancel, { once: true });
+  });
+}
+
 export async function decodeTrack({ file, url, demo, keepAudio = false }, signal, update) {
-  const video = file && (file.type.startsWith("video/") || (!file.type.startsWith("audio/") && /\.(mp4|mov|m4v|webm)$/i.test(file.name)));
-  update(file ? "Читаем файл…" : "Загружаем аудио…");
-  const media = file ? await readFile(file, video) : await download(demo ? demoURL : url, signal);
-  if (media.reference) return media;
-  const bytes = media;
   signal.throwIfAborted();
+  update(file ? "Читаем файл…" : "Загружаем аудио…");
+  // Network requests and embedded players do not occupy the decoder.
+  const media = file ? null : await download(demo ? demoURL : url, signal);
+  signal.throwIfAborted();
+  if (media?.reference) return media;
+  if (decoding) {
+    update(t("Завершаем обработку прошлого трека…", "Finishing the previous track…"));
+    signal.throwIfAborted();
+    await waitForDecoder(signal);
+  }
+  decoding = true;
+  try {
+    signal.throwIfAborted();
+    const video = file && (file.type.startsWith("video/") || (!file.type.startsWith("audio/") && /\.(mp4|mov|m4v|webm)$/i.test(file.name)));
+    const bytes = file ? await readFile(file, video) : media;
+    signal.throwIfAborted();
+    return await decodeBytes(bytes, { file, video, demo, keepAudio }, signal, update);
+  } finally {
+    const next = waiting.values().next().value;
+    if (next) {
+      waiting.delete(next);
+      next();
+    } else decoding = false;
+  }
+}
+
+async function decodeBytes(bytes, { file, video, demo, keepAudio }, signal, update) {
   const paletteId = await fingerprint(bytes);
   signal.throwIfAborted();
   update(video ? "Извлекаем звуковую дорожку…" : "Разбираем звук…");
