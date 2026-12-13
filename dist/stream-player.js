@@ -68,6 +68,9 @@ async function youtube(reference, host, signal) {
   let duration = 0;
   let rate = 1;
   let state = "paused";
+  let advancedAt = 0;
+  let repeated = 0;
+  let stalled = false;
   const invalidate = () => { sampledAt = -Infinity; };
   const target = host.appendChild(document.createElement("div"));
   const player = new YT.Player(target, {
@@ -89,17 +92,32 @@ async function youtube(reference, host, signal) {
         const playerState = player.getPlayerState();
         state = failed ? "error" : playerState === 0 ? "ended" : playerState === 1 ? "playing" :
           playerState === 3 ? "buffering" : "paused";
-        sampledTime = player.getCurrentTime() || 0;
+        // PLAYING can persist while the iframe clock is frozen. Compare raw
+        // positions only, never the short interpolation between API reads.
+        const position = player.getCurrentTime() || 0;
+        if (!wasPlaying || state !== "playing" || position !== sampledTime) {
+          advancedAt = now;
+          repeated = 0;
+        } else {
+          repeated++;
+        }
+        // A single slow frame is not evidence of a stopped player.
+        stalled = repeated >= 3 && now - advancedAt >= 450;
+        sampledTime = position;
         if (!duration || !wasPlaying || state !== "playing") duration = player.getDuration() || duration;
         rate = player.getPlaybackRate?.() || 1;
         sampledAt = now;
       }
+      if (stalled) return { time: sampledTime, duration, state: "stalled", rate };
       const time = sampledTime + (state === "playing" ? (now - sampledAt) * rate / 1000 : 0);
       return { time: Math.min(time, duration || Infinity), duration, state, rate };
     },
     title: () => player.getVideoData?.()?.title || "",
     start(seconds, resume) {
-      if (!resume || Math.abs(player.getCurrentTime() - seconds) > .7) player.seekTo(seconds, true);
+      // A fresh video already at zero needs no seek before playVideo().
+      const position = player.getCurrentTime();
+      if (!Number.isFinite(position) || Math.abs(position - seconds) > (resume ? .7 : 0)) player.seekTo(seconds, true);
+      state = "paused";
       invalidate();
       player.playVideo();
     },

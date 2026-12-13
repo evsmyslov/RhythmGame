@@ -1,10 +1,10 @@
 import { FrameIntervals } from "./core/frame-intervals.js?v=1";
 import { InputTimingLog } from "./core/input-timing.js?v=1";
-import { StreamClock } from "./core/stream-clock.js?v=2";
+import { StreamClock } from "./core/stream-clock.js?v=3";
 import { RunState } from "./core/run-state.js?v=2";
 import { preferences } from "./settings.js?v=52";
 import { formatNumber, t } from "./i18n.js?v=51";
-import { StreamLevel, tempoChart } from "./stream-level.js?v=51";
+import { StreamLevel, tempoChart } from "./stream-level.js?v=54";
 import { catalog } from "./catalog.js?v=22";
 import { difficulties, maxDuration } from "./audio.js?v=46";
 import { gesturePractice, reviewPractice } from "./practice.js?v=52";
@@ -295,6 +295,9 @@ export class RhythmGame {
     this.frameSamples = [];
     this.bufferCount = 0;
     this.bufferMs = 0;
+    this.stallCount = 0;
+    this.stallMs = 0;
+    this.interruption = null;
     this.lastSample = null;
     this.inputTiming = null;
     this.healthMeter.classList.add("reset-health");
@@ -356,6 +359,11 @@ export class RhythmGame {
       if (this.stream?.player) this.showPlayerDuration(this.stream, label);
     } else {
       item("ready-description").textContent = level + " · " + t("Ноты", "Notes") + " " + formatNumber(this.notes.length);
+    }
+    if (paused && this.interruption) {
+      item("ready-title").textContent = this.interruption === "stalled"
+        ? t("Видео остановилось", "Video stalled") : t("Долгая загрузка", "Still buffering");
+      item("ready-description").textContent = t("Пауза", "Paused") + " · " + t(this.track.reference.provider) + " · " + formatDuration(Math.floor(this.offset));
     }
     item("tempo-controls").hidden = paused;
     item("ready-hint").hidden = paused || !this.slideCount;
@@ -536,8 +544,14 @@ export class RhythmGame {
   endStreamWait() {
     if (this.waitSince === null) return;
     if (preferences.frameStats) {
-      this.bufferMs += Math.max(0, performance.now() - this.waitSince);
-      this.bufferCount++;
+      const elapsed = Math.max(0, performance.now() - this.waitSince);
+      if (this.waitKind === "stalled") {
+        this.stallMs += elapsed;
+        this.stallCount++;
+      } else {
+        this.bufferMs += elapsed;
+        this.bufferCount++;
+      }
     }
     this.waitSince = null;
     this.streamWait.hidden = true;
@@ -572,7 +586,7 @@ export class RhythmGame {
     return this.offset + audibleTime(this.context) - this.sourceStart;
   }
 
-  pause(focus = true, time) {
+  pause(focus = true, time, interruption = null) {
     if (this.phase === "starting") {
       const { controller, resuming } = this.pendingStart;
       controller.abort();
@@ -597,6 +611,7 @@ export class RhythmGame {
       this.finish();
       return;
     }
+    this.interruption = interruption;
     this.offset = clamp(time, this.offset, Math.max(0, this.track.duration - .01));
     if (this.slide) {
       this.slide.holding = false;
@@ -626,9 +641,23 @@ export class RhythmGame {
       if (clock.action === "wait") {
         // Do not label brief provider state changes as a visible interruption.
         const now = performance.now();
-        if (this.waitSince === null) this.run.clearEmptyTaps();
-        this.waitSince ??= now;
-        if (this.streamWait.hidden && now - this.waitSince >= 250) this.streamWait.hidden = false;
+        if (this.waitSince === null) {
+          this.run.clearEmptyTaps();
+          this.waitSince = now;
+          this.waitKind = clock.reason;
+        }
+        const elapsed = now - this.waitSince;
+        // After a long gap give the player the normal two-beat resume instead
+        // of dropping them into a live chart when the connection recovers.
+        if (elapsed >= 3000) {
+          this.pause(true, clock.time, this.waitKind);
+          return;
+        }
+        if (this.streamWait.hidden && elapsed >= 250) {
+          this.streamWait.textContent = this.waitKind === "stalled"
+            ? t("Ждём видео…", "Waiting for video…") : t("Буферизация…", "Buffering…");
+          this.streamWait.hidden = false;
+        }
         this.lastSample = null;
         this.animation = requestAnimationFrame(this.tick);
         return;
@@ -1042,7 +1071,7 @@ export class RhythmGame {
 
   showFrameStats(id, visible) {
     item(id + "-input").hidden = !visible || !preferences.frameStats || !this.inputTiming;
-    item(id).hidden = !visible || !preferences.frameStats || (!this.bufferCount && !this.frameSamples?.some(sample => sample.count));
+    item(id).hidden = !visible || !preferences.frameStats || (!this.bufferCount && !this.stallCount && !this.frameSamples?.some(sample => sample.count));
   }
 
   frameReportText() {
@@ -1054,6 +1083,9 @@ export class RhythmGame {
     const lines = [[title, this.settings.stars, number(position) + t(" с", " s")].filter(Boolean).join(" · ")];
     if (this.stream) {
       lines.push(t("Буферизация", "Buffering") + " · n=" + this.bufferCount + " · " + number(this.bufferMs) + ms);
+      if (this.track.reference?.provider === "YouTube") {
+        lines.push(t("Позиция видео не менялась", "Video clock stalls") + " · n=" + this.stallCount + " · " + number(this.stallMs) + ms);
+      }
     }
     this.frameSamples.forEach((sample, third) => {
       const r = sample.report();

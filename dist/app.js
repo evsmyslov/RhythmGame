@@ -4,7 +4,7 @@ import { bindLibrary, loadMap } from "./library.js?v=51";
 import { initLanguage, t } from "./i18n.js?v=51";
 import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=46";
 import { parseTrackLink, streamingReference } from "./track-links.js?v=22";
-import { RhythmGame } from "./game.js?v=53";
+import { RhythmGame } from "./game.js?v=54";
 import { LobbyMusic } from "./sound.js?v=52";
 import { bindCalibration } from "./timing.js?v=51";
 

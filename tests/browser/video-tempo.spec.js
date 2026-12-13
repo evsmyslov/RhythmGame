@@ -11,16 +11,20 @@ async function openVideo(page, title, id = "Gabcdefgh12") {
       constructor(target, options) {
         const frame = document.createElement("iframe");
         target.replaceWith(frame);
+        window.video = this;
+        this.seeks = [];
+        this.position = 0;
+        this.events = options.events;
         this.ready = performance.now();
         options.events.onReady();
       }
-      getCurrentTime() { return 0; }
-      getPlayerState() { return this.playing ? 1 : 2; }
+      getCurrentTime() { return this.position; }
+      getPlayerState() { return this.buffering ? 3 : this.playing ? 1 : 2; }
       getDuration() { return this.playing ? 190 : performance.now() - this.ready > 170 ? 189 : 0; }
       getVideoData() { return { title: name }; }
       playVideo() { this.playing = true; }
       pauseVideo() { this.playing = false; }
-      seekTo() {}
+      seekTo(time) { this.position = time; this.seeks.push(time); }
       setVolume() {}
       destroy() {}
     } };
@@ -29,7 +33,7 @@ async function openVideo(page, title, id = "Gabcdefgh12") {
     const { RhythmGame } = await import(performance.getEntriesByType("resource").find(e => e.name.includes("/game.js?")).name);
     const original = RhythmGame.prototype.open;
     RhythmGame.prototype.open = function(track) {
-      this.countBeforePlay = async () => {};
+      this.countBeforePlay = async (_, bpm, beats) => { window.countIn = beats; };
       window.game = this;
       return original.call(this, track);
     };
@@ -102,4 +106,95 @@ test("a pending timing response cannot replace the player's manual correction", 
   await expect(page.locator("#start-button")).toBeEnabled();
   await expect(page.locator("#stream-tempo")).toHaveValue("144.5");
   await expect(page.locator("#tempo-hint")).toHaveText("Вручную");
+});
+
+// Only drive the provider position and the DOM clock after playback starts.
+// The adapter still polls, interpolates and handles iframe state transitions.
+async function driveVideo(page) {
+  await page.addInitScript(() => localStorage.setItem("pulsewake-settings", '{"frameStats":true}'));
+  await openVideo(page, "Night Crossing", "--tFFz44zvc");
+  await page.locator("#start-button").click();
+  await page.waitForFunction(() => game.phase === "playing");
+  await page.evaluate(() => {
+    cancelAnimationFrame(game.animation);
+    let now = performance.now();
+    performance.now = () => now;
+    window.step = (ms, frames = 1) => {
+      for (let i = 0; i < frames; i++) {
+        now += ms / frames;
+        game.tick(now);
+        cancelAnimationFrame(game.animation);
+      }
+    };
+    window.stats = () => [game.run.health, game.run.score, game.run.combo, game.run.misses];
+    // Actually hit the first note so a restart cannot pass for a resume.
+    for (let i = 1; i <= 3; i++) {
+      video.position = game.notes[0].time * i / 3;
+      step(100);
+    }
+    const code = ["KeyD", "KeyF", "KeyJ", "KeyK"][game.notes[0].lane];
+    for (const type of ["keydown", "keyup"]) document.dispatchEvent(new KeyboardEvent(type, { code }));
+  });
+}
+
+test("frozen YouTube PLAYING blocks input, pauses and resumes the same attempt", async ({ page }) => {
+  await driveVideo(page);
+  const before = await page.evaluate(() => stats());
+  expect(before[1]).toBeGreaterThan(0);
+  expect(before[2]).toBe(1);
+  expect(await page.evaluate(() => video.seeks)).toEqual([]);
+  await page.evaluate(() => step(900, 90));
+  await expect(page.locator("#stream-wait")).toHaveText("Ждём видео…");
+  await expect(page.locator("#stream-wait")).toBeVisible();
+  expect(await page.evaluate(() => game.inputChartTime())).toBeNull();
+  for (const key of ["d", "f", "j", "k"]) await page.keyboard.press(key);
+  await page.evaluate(() => step(3400, 340));
+  await expect(page.locator("#ready-title")).toHaveText("Видео остановилось");
+  await expect(page.locator("#stream-wait")).toBeHidden();
+  const position = await page.evaluate(() => game.offset);
+  expect(await page.evaluate(() => [game.phase, video.playing, stats()])).toEqual(["paused", false, before]);
+  expect(await page.evaluate(() => game.frameReportText())).toContain("Позиция видео не менялась · n=1");
+  const waited = await page.evaluate(() => game.stallMs);
+  expect(waited).toBeGreaterThanOrEqual(3000);
+  expect(waited).toBeLessThan(3020);
+  await page.setViewportSize({ width: 568, height: 320 });
+  for (const id of ["start-button", "restart-button", "pause-exit", "pause-settings"]) {
+    await expect(page.locator("#" + id)).toBeInViewport({ ratio: 1 });
+  }
+  // A displaced iframe must seek back to the saved playhead on resume.
+  await page.evaluate(() => { video.position = 0; });
+  await page.locator("#start-button").click();
+  await page.waitForFunction(() => game.phase === "playing");
+  expect(await page.evaluate(() => [countIn, video.seeks, stats()])).toEqual([2, [position], before]);
+  await page.evaluate(() => { video.position += .15; step(150); });
+  expect(await page.evaluate(() => game.streamClock.time)).toBeGreaterThan(position);
+  await page.locator("#pause-button").click();
+  await expect(page.locator("#ready-title")).toHaveText("Пауза");
+  expect(await page.pageErrors()).toEqual([]);
+});
+
+test("YouTube distinguishes a slow frame, a short stall and explicit buffering", async ({ page }) => {
+  await driveVideo(page);
+  const status = await page.evaluate(() => {
+    step(600);
+    const slow = game.inputChartTime();
+    video.position += .1;
+    step(90);
+    step(900, 90);
+    const stall = game.inputChartTime();
+    video.position += .12;
+    step(100);
+    return [slow !== null, stall, game.inputChartTime() !== null, game.phase, game.stallCount, game.bufferCount];
+  });
+  expect(status).toEqual([true, null, true, "playing", 1, 0]);
+  await page.evaluate(() => {
+    video.buffering = true;
+    video.events.onStateChange();
+    step(400, 40);
+  });
+  await expect(page.locator("#stream-wait")).toHaveText("Буферизация…");
+  await page.evaluate(() => step(3000, 300));
+  await expect(page.locator("#ready-title")).toHaveText("Долгая загрузка");
+  expect(await page.evaluate(() => [game.phase, game.stallCount, game.bufferCount])).toEqual(["paused", 1, 1]);
+  expect(await page.pageErrors()).toEqual([]);
 });

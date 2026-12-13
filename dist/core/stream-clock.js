@@ -7,7 +7,7 @@
  */
 export function streamAction(sample, previousTime, elapsed) {
   if (sample.state === "ended") return "finish";
-  if (sample.state === "buffering") return "wait";
+  if (sample.state === "buffering" || sample.state === "stalled") return "wait";
   const time = sample.time;
   if (sample.state !== "playing" || typeof time !== "number" || !Number.isFinite(time)) return "pause";
   const advance = time - previousTime;
@@ -29,6 +29,7 @@ export class StreamClock {
     this.sampledAt = nowMs;
     // Judge backward seeks against the furthest accepted position, including input between frames.
     if (action === "play" && sample.time !== undefined) this.time = Math.max(this.time, sample.time);
+    if (action === "wait") return { action, time: this.time, reason: sample.state };
     return { action, time: this.time };
   }
 }

@@ -6,6 +6,7 @@ import { RhythmGame } from "../dist/game.js";
 test("provider state, rate and discontinuity limits govern every accepted sample", () => {
   const action = (state, time, rate = 1) => streamAction({ state, time, rate }, 10, .5);
   assert.equal(action("buffering", 30), "wait");
+  assert.equal(action("stalled", 10), "wait");
   assert.equal(action("ended", 30), "finish");
   for (const state of ["paused", "error", "unknown"]) assert.equal(action(state, 10), "pause");
   for (const time of [NaN, Infinity, undefined, 9.3, 11.8]) assert.equal(action("playing", time), "pause");

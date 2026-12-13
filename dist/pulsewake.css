@@ -472,10 +472,25 @@ body[data-menu] .listen-file[aria-pressed="true"] { background: var(--signal); }
 }
 
 #stream-wait {
-  position: absolute; z-index: 1; left: 50%; top: 38%; transform: translateX(-50%);
-  pointer-events: none; margin: 0; padding: 10px 18px; border-radius: 50px;
+  position: absolute; z-index: 1; left: 50%; top: calc(var(--safe-top) + clamp(73px,20cqh,120px)); transform: translate(-50%,-50%);
+  display: flex; align-items: center; gap: 10px; white-space: nowrap;
+  pointer-events: none; margin: 0; padding: 5px 15px 5px 7px; border-radius: 50px;
+  border: 1px solid var(--edge); box-shadow: 0 4px #090d20;
   background: var(--ink); color: var(--signal); font: 650 .9rem var(--display);
 }
+#stream-wait::before {
+  content: ""; width: 26px; height: 26px; border-radius: 50%;
+  background: radial-gradient(circle, var(--ink) 9%,var(--signal) 10% 32%,var(--ink) 33% 44%,transparent 45%),
+    conic-gradient(from -30deg, var(--accent) 12%,var(--edge) 12% 50%,var(--accent) 50% 62%,var(--edge) 62%);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+@keyframes wait-record { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(:has(#effects-mode option[value="low"]:checked)) #stream-wait:not([hidden])::before {
+    animation: wait-record 1.7s linear infinite;
+  }
+}
+.game-layout:has(#stream-wait:not([hidden])) .hit-feedback { visibility: hidden; }
 
 /* Per-map personal best remains available independently of network access. */
 #home #scores-pane { display: grid; grid-template-columns: minmax(0, .94fr) minmax(0,1.06fr); gap: 6px 6%; }
@@ -708,5 +723,29 @@ body[data-menu] :is(#settings-dialog,#timing-dialog,#help-dialog,#install-dialog
   }
   #game:not(.mobile-play) .with-player:not(.video-backdrop):has([data-provider="YouTube"]) .stage-overlay {
     padding: 365px 16px 12px;
+  }
+}
+
+/* A video stays mounted to the right of pause controls even on short screens. */
+#game .with-player:has([data-provider="YouTube"]) #ready-screen:has(#pause-actions:not([hidden])) {
+  display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 6px;
+  padding: 15px 14px 6px;
+  & > * { grid-column: 1/-1; }
+  & #ready-title { font-size: clamp(1rem, 2.85cqw, 1.55rem); margin-bottom: 5px; }
+  & #ready-detail { font: 600 clamp(.7rem,1.65cqw,.85rem)/1.4 var(--display); margin-bottom: 12px; color: var(--accent); }
+  & #resume-hint { font-size: .76rem; margin: 0 0 8px; }
+  & .pause-actions { display: contents; }
+  & #restart-button { grid-column: 1/-1; margin-top: 6px; }
+  & :is(#start-button,#restart-button) { min-height: 44px; font-size: clamp(.8rem,2cqw,1rem); }
+  & .text-button { margin: 0; padding: 0; min-height: 44px; justify-content: center; font-size: clamp(.63rem,1.5cqw,.8rem); }
+  & :is(#pause-settings,#pause-exit) { grid-column: span 1; }
+  & :is(#ready-frames,#ready-frames-input) { order: 1; border-top: 1px solid var(--edge); }
+  &:has(#ready-frames-input:not([hidden])) :is(#ready-frames,#ready-frames-input) { grid-column: span 1; }
+}
+@container (max-height: 359px) {
+  #game .with-player:has([data-provider="YouTube"]) #ready-screen:has(#pause-actions:not([hidden])) {
+    padding: 10px 8px 3px;
+    & #ready-detail { margin-bottom: 8px; }
+    & #ready-title { margin-bottom: 3px; }
   }
 }
