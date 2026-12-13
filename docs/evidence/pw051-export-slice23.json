@@ -1,0 +1,252 @@
+{
+  "clientCommit": "6d5e269f3a187cbb3c85d1708a1f210fa813fe9a",
+  "inputSha256": "f30e25ca89004652e1684769f9f885d90b6d28b5a63c2c7288a4f689e6feb55d",
+  "runs": [
+    {
+      "chromium": "156.0.8078.79",
+      "compressedBytes": 2668527,
+      "samples": 763,
+      "readings": [
+        {
+          "stage": "baseline",
+          "pssKiB": 252093,
+          "sampledPeakKiB": 252093,
+          "decoded": 0,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "selected",
+          "pssKiB": 259425,
+          "sampledPeakKiB": 259521,
+          "decoded": 0,
+          "livePcmBytes": 0,
+          "objectUrls": 1,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-1",
+          "pssKiB": 526862,
+          "sampledPeakKiB": 560601,
+          "decoded": 1,
+          "livePcmBytes": 153600000,
+          "objectUrls": 1,
+          "workers": 1
+        },
+        {
+          "stage": "cancel-1",
+          "pssKiB": 320604,
+          "sampledPeakKiB": 472508,
+          "decoded": 1,
+          "livePcmBytes": 0,
+          "objectUrls": 1,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-2",
+          "pssKiB": 518455,
+          "sampledPeakKiB": 623724,
+          "decoded": 2,
+          "livePcmBytes": 153600000,
+          "objectUrls": 1,
+          "workers": 1
+        },
+        {
+          "stage": "cancel-2",
+          "pssKiB": 318989,
+          "sampledPeakKiB": 471325,
+          "decoded": 2,
+          "livePcmBytes": 0,
+          "objectUrls": 1,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-3",
+          "pssKiB": 551314,
+          "sampledPeakKiB": 617277,
+          "decoded": 3,
+          "livePcmBytes": 153600000,
+          "objectUrls": 1,
+          "workers": 1
+        },
+        {
+          "stage": "cancel-3",
+          "pssKiB": 383947,
+          "sampledPeakKiB": 536379,
+          "decoded": 3,
+          "livePcmBytes": 0,
+          "objectUrls": 1,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-4",
+          "pssKiB": 576616,
+          "sampledPeakKiB": 664768,
+          "decoded": 4,
+          "livePcmBytes": 153600000,
+          "objectUrls": 1,
+          "workers": 1
+        },
+        {
+          "stage": "exported",
+          "pssKiB": 413520,
+          "sampledPeakKiB": 648859,
+          "decoded": 4,
+          "livePcmBytes": 0,
+          "objectUrls": 2,
+          "workers": 0
+        },
+        {
+          "stage": "cleared",
+          "pssKiB": 411509,
+          "sampledPeakKiB": 412245,
+          "decoded": 4,
+          "livePcmBytes": 0,
+          "objectUrls": 1,
+          "workers": 0
+        },
+        {
+          "stage": "after-revoke",
+          "pssKiB": 315809,
+          "sampledPeakKiB": 411573,
+          "decoded": 4,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        }
+      ],
+      "mp3": {
+        "codec_name": "mp3",
+        "sample_rate": "32000",
+        "channels": 2,
+        "duration": "600.048000",
+        "bit_rate": "192000",
+        "bytes": 14401152
+      }
+    },
+    {
+      "chromium": "156.0.8078.79",
+      "compressedBytes": 2668527,
+      "samples": 777,
+      "readings": [
+        {
+          "stage": "baseline",
+          "pssKiB": 311945,
+          "sampledPeakKiB": 311945,
+          "decoded": 0,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        },
+        {
+          "stage": "selected",
+          "pssKiB": 319930,
+          "sampledPeakKiB": 319994,
+          "decoded": 0,
+          "livePcmBytes": 0,
+          "objectUrls": 1,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-1",
+          "pssKiB": 582352,
+          "sampledPeakKiB": 645520,
+          "decoded": 1,
+          "livePcmBytes": 153600000,
+          "objectUrls": 1,
+          "workers": 1
+        },
+        {
+          "stage": "cancel-1",
+          "pssKiB": 375618,
+          "sampledPeakKiB": 529159,
+          "decoded": 1,
+          "livePcmBytes": 0,
+          "objectUrls": 1,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-2",
+          "pssKiB": 550734,
+          "sampledPeakKiB": 695146,
+          "decoded": 2,
+          "livePcmBytes": 153600000,
+          "objectUrls": 1,
+          "workers": 1
+        },
+        {
+          "stage": "cancel-2",
+          "pssKiB": 375313,
+          "sampledPeakKiB": 552533,
+          "decoded": 2,
+          "livePcmBytes": 0,
+          "objectUrls": 1,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-3",
+          "pssKiB": 587254,
+          "sampledPeakKiB": 655361,
+          "decoded": 3,
+          "livePcmBytes": 153600000,
+          "objectUrls": 1,
+          "workers": 1
+        },
+        {
+          "stage": "cancel-3",
+          "pssKiB": 377514,
+          "sampledPeakKiB": 577762,
+          "decoded": 3,
+          "livePcmBytes": 0,
+          "objectUrls": 1,
+          "workers": 0
+        },
+        {
+          "stage": "encoding-4",
+          "pssKiB": 570321,
+          "sampledPeakKiB": 687077,
+          "decoded": 4,
+          "livePcmBytes": 153600000,
+          "objectUrls": 1,
+          "workers": 1
+        },
+        {
+          "stage": "exported",
+          "pssKiB": 414987,
+          "sampledPeakKiB": 651398,
+          "decoded": 4,
+          "livePcmBytes": 0,
+          "objectUrls": 2,
+          "workers": 0
+        },
+        {
+          "stage": "cleared",
+          "pssKiB": 412365,
+          "sampledPeakKiB": 413193,
+          "decoded": 4,
+          "livePcmBytes": 0,
+          "objectUrls": 1,
+          "workers": 0
+        },
+        {
+          "stage": "after-revoke",
+          "pssKiB": 316336,
+          "sampledPeakKiB": 412441,
+          "decoded": 4,
+          "livePcmBytes": 0,
+          "objectUrls": 0,
+          "workers": 0
+        }
+      ],
+      "mp3": {
+        "codec_name": "mp3",
+        "sample_rate": "32000",
+        "channels": 2,
+        "duration": "600.048000",
+        "bit_rate": "192000",
+        "bytes": 14401152
+      }
+    }
+  ]
+}
