@@ -251,6 +251,88 @@ async function serveAndroid(page, baseURL) {
   });
 }
 
+test("PW-042 a stalled Android transfer retries the encoded file, never the open picker", async ({ page, baseURL }) => {
+  await serveAndroid(page, baseURL);
+  await page.setViewportSize({ width: 600, height: 320 });
+  await page.clock.install();
+  await page.goto(androidOrigin + "/index.html");
+  await page.evaluate(() => {
+    const decode = OfflineAudioContext.prototype.decodeAudioData;
+    window.decodes = 0;
+    window.encodes = 0;
+    OfflineAudioContext.prototype.decodeAudioData = function (...args) {
+      window.decodes++;
+      return decode.apply(this, args);
+    };
+    window.Worker = class extends Worker {
+      constructor(url, options) {
+        super(url, options);
+        if (String(url).includes("mp3-worker.js")) window.encodes++;
+      }
+    };
+    const { port1, port2 } = new MessageChannel();
+    window.pulsewakeFilePort = port1;
+    window.attempts = [];
+    port2.onmessage = ({ data }) => {
+      const { type, id, bytes, size } = JSON.parse(data);
+      const reply = status => port2.postMessage(JSON.stringify({ id, status }));
+      if (type === "begin") {
+        attempts.push({ id, size, parts: [], picks: 0, reply });
+        if (attempts.length === 2) {
+          // An error from the cancelled ID must not interrupt the new transfer.
+          attempts[0].reply("space");
+          reply("ok");
+        }
+        return;
+      }
+      const attempt = attempts.find(entry => entry.id === id);
+      if (type === "cancel") { attempt.cancelled = true; return; }
+      if (type === "save") { attempt.picks++; return; }
+      attempt.parts.push(bytes);
+      if (attempt.parts.length === 1 || attempts.length === 2) reply("ok");
+    };
+  });
+  await page.locator('#title-pane [data-tab="custom"]').click();
+  await page.locator(".difficulty-option").nth(1).click();
+  await page.locator("#track-file").setInputFiles({ name: "Retry.wav", mimeType: "audio/wav", buffer: waveFile(9) });
+  const start = page.locator("#download-mp3");
+  const retry = page.locator("#retry-transfer");
+  await start.click();
+  await page.waitForFunction(() => window.attempts.length === 1);
+  await page.clock.fastForward(4100);
+  await expect(retry).toBeVisible();
+  // A slow acknowledgement restores normal progress without a restart.
+  await page.evaluate(() => attempts[0].reply("ok"));
+  await page.waitForFunction(() => attempts[0].parts.length === 2);
+  await expect(retry).toBeHidden();
+  await page.clock.fastForward(4100);
+  await expect(page.locator("#status-text")).toHaveText("Waiting for Android · 33%");
+  await expect(retry).toBeInViewport({ ratio: 1 });
+  await retry.click();
+  await page.waitForFunction(() => window.attempts[1]?.picks);
+  await page.clock.fastForward(60000);
+  await expect(retry).toBeHidden();
+  await expect(page.locator("#status-text")).toHaveText("Saving MP3…");
+  expect(await page.evaluate(() => {
+    const [old, current] = attempts;
+    return { decodes, encodes, cancelled: old.cancelled, changed: old.id !== current.id,
+      prefix: old.parts.every((bytes, i) => current.parts[i] === bytes),
+      complete: current.parts.reduce((n, part) => n + atob(part).length, 0) === old.size,
+      picks: attempts.map(a => a.picks) };
+  })).toEqual({ decodes: 1, encodes: 1, cancelled: true, changed: true, prefix: true, complete: true, picks: [0, 1] });
+  await page.evaluate(() => attempts[1].reply("ok"));
+  await expect(page.locator("#import-result")).toContainText("Retry.mp3");
+
+  await start.click();
+  await page.waitForFunction(() => window.attempts.length === 3);
+  await page.clock.fastForward(31000);
+  await expect(page.locator("#source-error")).toContainText("Android did not respond");
+  await expect(page.locator("#source-error")).toBeInViewport({ ratio: 1 });
+  await expect(start).toBeEnabled();
+  await expect(page.locator("#file-name")).toHaveText("Retry.wav");
+  expect(await page.evaluate(() => attempts.map(a => a.picks))).toEqual([0, 1, 0]);
+});
+
 test("PW-051 both export paths release the PCM while the Android save response is pending", async ({ page, baseURL }) => {
   await serveAndroid(page, baseURL);
   await page.addInitScript(() => {

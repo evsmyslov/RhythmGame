@@ -99,8 +99,10 @@ function filenameFor(value) {
 }
 
 let writing = false;
+const retryTransfer = Symbol("retry MP3 transfer");
 
-export function transferLabel(fraction) {
+export function transferLabel(fraction, retry) {
+  if (retry) return t("Ждём ответа Android", "Waiting for Android") + " · " + Math.floor(fraction * 100) + "%";
   return fraction === 1 ? t("Сохранение MP3…", "Saving MP3…")
     : t("Передача MP3 · ", "Sending MP3 · ") + Math.floor(fraction * 100) + "%";
 }
@@ -110,23 +112,39 @@ async function androidSave(blob, filename, signal, onTransfer) {
   if (!port || window !== window.top || writing) throw saveError();
   const id = crypto.randomUUID();
   let waiting;
-  let timer;
-  const request = message => new Promise((resolve, reject) => {
-    waiting = { resolve, reject };
-    // The user may leave the system file picker open. Only time out data transfers.
-    if (message.type !== "save") timer = setTimeout(() => reject(saveError()), 30000);
-    port.postMessage(JSON.stringify({ ...message, id }));
-  });
+  let confirmed = 0;
+  const request = async message => {
+    let offer, timeout, stalled = false;
+    try {
+      await new Promise((resolve, reject) => {
+        waiting = { resolve, reject };
+        // After "save" Android may already be writing the destination.
+        // Never offer a second save or time out the system picker.
+        if (message.type !== "save") {
+          if (onTransfer) offer = setTimeout(() => {
+            stalled = true;
+            onTransfer(confirmed, () => reject(retryTransfer));
+          }, 4000);
+          timeout = setTimeout(() => reject(new Error(t("Android не ответил. Повтори передачу MP3.",
+            "Android did not respond. Try sending the MP3 again."))), 30000);
+        }
+        port.postMessage(JSON.stringify({ ...message, id }));
+      });
+    } finally {
+      clearTimeout(offer);
+      clearTimeout(timeout);
+      waiting = null;
+      if (stalled) onTransfer(confirmed);
+    }
+  };
   const receive = ({ data }) => {
     let response;
     try { response = JSON.parse(data); } catch { return; }
     if (response?.id !== id || !waiting) return;
-    clearTimeout(timer);
     if (response.status === "ok") waiting.resolve();
     else if (response.status === "memory") waiting.reject(new RangeError());
     else if (response.status === "space") waiting.reject(new DOMException("Storage full", "QuotaExceededError"));
     else waiting.reject(response.status === "cancelled" ? cancelled() : saveError());
-    waiting = null;
   };
   const abort = () => waiting?.reject(cancelled());
   writing = true;
@@ -148,10 +166,10 @@ async function androidSave(blob, filename, signal, onTransfer) {
       await request({ type: "chunk", bytes: btoa(binary) });
       if (signal?.aborted) throw cancelled();
       // Only count acknowledged bytes. A long track can require several hundred messages.
-      const fraction = (offset + bytes.length) / blob.size;
-      if (Math.floor(fraction * 100) > percent) {
-        percent = Math.floor(fraction * 100);
-        onTransfer?.(fraction);
+      confirmed = (offset + bytes.length) / blob.size;
+      if (Math.floor(confirmed * 100) > percent) {
+        percent = Math.floor(confirmed * 100);
+        onTransfer?.(confirmed);
       }
     }
     if (signal?.aborted) throw cancelled();
@@ -160,7 +178,6 @@ async function androidSave(blob, filename, signal, onTransfer) {
     try { port.postMessage(JSON.stringify({ type: "cancel", id })); } catch { /* Disconnected WebView. */ }
     throw error;
   } finally {
-    clearTimeout(timer);
     writing = false;
     signal?.removeEventListener("abort", abort);
     port.removeEventListener("message", receive);
@@ -172,8 +189,16 @@ export async function saveMp3Blob(blob, { filename, signal, onTransfer } = {}) {
   if (signal?.aborted) throw cancelled();
   const name = filenameFor(filename);
   if (location.origin === "https://appassets.androidplatform.net") {
-    await androidSave(blob, name, signal, onTransfer);
-    return;
+    // Only an explicit retry can restart a pre-picker transfer. Reuse the
+    // encoded bytes, but cancel the previous ID before opening a new one.
+    for (;;) {
+      try {
+        return await androidSave(blob, name, signal, onTransfer);
+      } catch (error) {
+        if (error !== retryTransfer) throw error;
+        signal?.throwIfAborted();
+      }
+    }
   }
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");

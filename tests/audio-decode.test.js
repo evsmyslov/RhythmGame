@@ -68,3 +68,21 @@ test("PW-051 decoder failure hands off in order and a rejected read cannot block
   assert.equal((await c).buffer.tag, 3);
   assert.deepEqual(calls, [1, 2, 3]);
 });
+
+test("PW-051 rejected media headers cancel the unread stream before the next import", async t => {
+  let response;
+  t.mock.method(globalThis, "fetch", async () => response);
+  const url = new URL("https://audio.example/song");
+  for (const [status, type, length, reason] of [
+    [200, "audio/mpeg", 80 * 1024 * 1024, /60/],
+    [404, "audio/mpeg", 1024, /недоступно/],
+    [200, "application/json", 1024, /веб-страницу/]
+  ]) {
+    let cancelled = false;
+    response = new Response(new ReadableStream({ cancel() { cancelled = true; } }), {
+      status, headers: { "Content-Type": type, "Content-Length": String(length) }
+    });
+    await assert.rejects(decodeTrack({ url }, new AbortController().signal, () => {}), reason);
+    assert.equal(cancelled, true, String(status) + " " + type);
+  }
+});

@@ -180,7 +180,7 @@ body[data-menu="custom"] #home { overflow: auto; padding-bottom: max(12px,env(sa
 #setup .import-actions { justify-content: center; flex-direction: column; gap: 5px; }
 #setup .import-actions button { padding-inline: 7px; font-size: clamp(.76rem,1.65vw,.96rem); }
 #home #download-mp3 { background: none; color: var(--accent); font-size: .76rem; }
-#setup .field-error { margin-block: 6px; }
+#setup .field-error { margin-block: 6px; scroll-margin-block: 8px; }
 /* Keep the current request in the same space as the action that started it. */
 #setup:has(#generation-status:not([hidden])) .import-actions { display: none; }
 #setup #generation-status {
@@ -189,6 +189,17 @@ body[data-menu="custom"] #home { overflow: auto; padding-bottom: max(12px,env(sa
 }
 #setup #status-text { flex: 1; font-weight: 700; font-size: .84rem; }
 #setup #cancel-generation { min-height: 44px; }
+#setup #generation-status:has(#retry-transfer:not([hidden])) {
+  display: grid; grid-template-columns: auto 1fr; align-items: center; padding: 8px;
+}
+#setup #generation-status:has(#retry-transfer:not([hidden])) .spinner { display: none; }
+#setup #generation-status:has(#retry-transfer:not([hidden])) #status-text {
+  grid-column: 1 / -1; text-align: center; color: var(--accent);
+}
+#setup #retry-transfer {
+  min-height: 44px; margin: 0; padding: 6px; font-size: .74rem;
+  color: var(--ink); background: var(--signal);
+}
 #setup .spinner { border-color: var(--edge); border-top-color: var(--signal); }
 @media (min-width: 720px), (orientation: landscape) and (min-width: 520px) {
   #setup #generation-status { grid-area: 3 / 2; }

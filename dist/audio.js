@@ -151,13 +151,13 @@ async function readFile(file, video, signal) {
 
 async function download(url, signal) {
   const request = new AbortController();
+  let response;
   const cancel = () => request.abort(signal.reason);
   signal.addEventListener("abort", cancel, { once: true });
   const timeout = setTimeout(() => request.abort(new DOMException("Загрузка заняла слишком много времени. Попробуй файл с телефона.", "TimeoutError")), 45000);
   try {
     signal.throwIfAborted();
     let address = url;
-    let response;
     for (let page = 0; page < 2; page++) {
       try {
         response = await fetch(address, { signal: request.signal, credentials: "same-origin" });
@@ -190,6 +190,9 @@ async function download(url, signal) {
   } finally {
     clearTimeout(timeout);
     signal.removeEventListener("abort", cancel);
+    // A rejected status, MIME type or size can leave fetch downloading a
+    // response we never started reading. readBytes owns streams it opened.
+    if (response?.body && !response.bodyUsed) response.body.cancel().catch(() => {});
   }
 }
 

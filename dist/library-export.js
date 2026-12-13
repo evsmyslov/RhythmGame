@@ -1,11 +1,12 @@
-import { decodeTrack } from "./audio.js?v=60";
+import { decodeTrack } from "./audio.js?v=61";
 import { t } from "./i18n.js?v=51";
-import { exportMp3, exportErrorMessage, transferLabel } from "./mp3-export.js?v=59";
+import { exportMp3, exportErrorMessage, transferLabel } from "./mp3-export.js?v=61";
 
 export function bindLibraryExport(readAudio) {
   const item = id => document.getElementById(id);
   const dialog = item("library-export");
   const save = item("export-save");
+  const retryButton = item("export-retry");
   const status = item("export-status");
   const progress = item("export-progress");
   let active;
@@ -60,10 +61,15 @@ export function bindLibraryExport(readAudio) {
           progress.value = fraction;
           update(percent === 100 ? t("Сохранение…", "Saving…")
             : t("Подготовка MP3 · ", "Encoding MP3 · ") + percent + "%");
-        }, onTransfer: fraction => {
+        }, onTransfer: (fraction, retry) => {
+          if (retry || retryButton.onclick) {
+            retryButton.hidden = !retry;
+            retryButton.onclick = retry ?? null;
+            save.hidden = Boolean(retry);
+          }
           if (!dialog.open) { stop(); return; }
           progress.value = fraction;
-          update(transferLabel(fraction));
+          update(transferLabel(fraction, retry));
         } });
         buffer = null;
         await saving;

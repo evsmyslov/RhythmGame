@@ -1,10 +1,10 @@
 import { catalog } from "./catalog.js?v=22";
-import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=60";
-import { bindLibrary, loadMap } from "./library.js?v=60";
+import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=61";
+import { bindLibrary, loadMap } from "./library.js?v=61";
 import { initLanguage, t } from "./i18n.js?v=51";
-import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=60";
+import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=61";
 import { parseTrackLink, streamingReference } from "./track-links.js?v=22";
-import { RhythmGame } from "./game.js?v=60";
+import { RhythmGame } from "./game.js?v=61";
 import { LobbyMusic } from "./sound.js?v=52";
 import { bindCalibration } from "./timing.js?v=51";
 
@@ -12,7 +12,7 @@ import { bindSettings } from "./settings.js?v=52";
 import { providerReference, resolveProvider } from "./provider-import.js?v=53";
 import { fullAudio, forIntent, playerOnly } from "./core/import-result.js?v=1";
 import { showSourceChoice } from "./source-choice.js?v=1";
-import { exportMp3, exportErrorMessage, transferLabel } from "./mp3-export.js?v=59";
+import { exportMp3, exportErrorMessage, transferLabel } from "./mp3-export.js?v=61";
 
 initLanguage();
 
@@ -293,6 +293,7 @@ async function generate(demo, intent = "game", accepted = null) {
   // Present a choice only after the form is unlocked so dismissing it restores focus.
   let pending = null;
   let retryFile = false;
+  let failure = "";
   setBusy(true);
   try {
     const source = forIntent(accepted || await importSource(demo, value, signal, update), intent);
@@ -321,7 +322,14 @@ async function generate(demo, intent = "game", accepted = null) {
       const filename = (title || basename.replace(/\.[a-z0-9]{1,5}$/i, "")) + (preview ? " (preview)" : "");
       const saving = exportMp3(decoded.buffer, { filename, signal,
         onProgress: fraction => update(t("Подготовка MP3 · ", "Encoding MP3 · ") + Math.round(fraction * 100) + "%"),
-        onTransfer: fraction => update(transferLabel(fraction))
+        onTransfer: (fraction, retry) => {
+          const button = item("retry-transfer");
+          if (retry || button.onclick) {
+            button.hidden = !retry;
+            button.onclick = retry ?? null;
+          }
+          update(transferLabel(fraction, retry));
+        }
       });
       decoded = null;
       await saving;
@@ -347,13 +355,17 @@ async function generate(demo, intent = "game", accepted = null) {
         fileTag.setAttribute("data-unavailable", "");
         replaceFile.setAttribute("aria-describedby", "file-error");
         retryFile = true;
-      } else setError(intent === "save" || error.name === "RangeError" || error.name === "OutOfMemoryError" ? exportErrorMessage(error)
-        : error.message || "Не удалось сгенерировать уровень.", !!value && !file);
+      } else {
+        failure = intent === "save" || error.name === "RangeError" || error.name === "OutOfMemoryError"
+          ? exportErrorMessage(error) : error.message || "Не удалось сгенерировать уровень.";
+      }
     }
   } finally {
     if (job === controller) {
       job = null;
       setBusy(false);
+      // Restore the action buttons before scrolling the error into view.
+      if (failure) setError(failure, !!value && !file);
       if (retryFile) replaceFile.focus();
       if (item("import-result").textContent) item("import-result").scrollIntoView({ block: "nearest" });
       if (pending) {
