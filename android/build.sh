@@ -4,6 +4,11 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 : "${ANDROID_JAR:=$ANDROID_HOME/platforms/android-36/android.jar}"
 : "${BUILD_TOOLS:=$ANDROID_HOME/build-tools/36.0.0}"
+qa=false
+if [[ ${1:-} == --qa ]]; then
+  qa=true
+  shift
+fi
 unsigned=false
 if [[ ${1:-} == --unsigned ]]; then
   unsigned=true
@@ -21,7 +26,16 @@ mkdir -p "$tmp/res/mipmap-xxxhdpi"
 cp "$root/dist/assets/icon-192.png" "$tmp/res/mipmap-xxxhdpi/pulsewake.png"
 cp -R "$root/dist" "$tmp/assets/game"
 "$BUILD_TOOLS/aapt2" compile --dir "$tmp/res" -o "$tmp/resources.zip"
-"$BUILD_TOOLS/aapt2" link -I "$ANDROID_JAR" --manifest "$root/android/AndroidManifest.xml" \
+manifest="$root/android/AndroidManifest.xml"
+link_args=()
+if [[ $qa == true ]]; then
+  # A temporary CI signature cannot update the beta. Use a separate sandbox
+  # and launcher label without changing the production manifest or Java names.
+  sed 's/android:label="Pulsewake"/android:label="Pulsewake QA"/' "$manifest" > "$tmp/AndroidManifest.xml"
+  manifest="$tmp/AndroidManifest.xml"
+  link_args+=(--rename-manifest-package app.pulsewake.mobile.qa)
+fi
+"$BUILD_TOOLS/aapt2" link -I "$ANDROID_JAR" --manifest "$manifest" "${link_args[@]}" \
   --java "$tmp/gen" -A "$tmp/assets" -0 mp3 -o "$tmp/base.apk" "$tmp/resources.zip"
 mapfile -t sources < <(find "$root/android/src" "$tmp/gen" -name '*.java')
 if [[ -n ${ECJ_JAR:-} ]]; then

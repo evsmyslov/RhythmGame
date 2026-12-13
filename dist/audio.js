@@ -206,6 +206,20 @@ async function readBytes(response, limit, tooLarge) {
     return bytes;
   }
 
+  // Reserve only address space until bytes arrive. Older engines, streams
+  // without BYOB and devices unable to reserve the limit use the chunk path.
+  if (typeof ArrayBuffer.prototype.transferToFixedLength === "function" &&
+      typeof ArrayBuffer.prototype.resize === "function") {
+    let bytes, reader;
+    try {
+      bytes = new ArrayBuffer(0, { maxByteLength: limit });
+      reader = response.body.getReader({ mode: "byob" });
+    } catch (error) {
+      if (!(error instanceof TypeError || error instanceof RangeError)) throw error;
+    }
+    if (reader) return readIntoBuffer(reader, bytes, tooLarge);
+  }
+
   const reader = response.body.getReader();
   const chunks = [];
   let total = 0;
@@ -221,6 +235,26 @@ async function readBytes(response, limit, tooLarge) {
     await reader.cancel().catch(() => {});
   }
   return new Blob(chunks).arrayBuffer();
+}
+
+// Each read transfers the scratch buffer. Use the returned buffer for the
+// next read, even after short packets. Never trust Content-Length for sizing.
+async function readIntoBuffer(reader, bytes, tooLarge) {
+  try {
+    const output = new Uint8Array(bytes);
+    let scratch = new ArrayBuffer(64 * 1024);
+    while (true) {
+      const { value, done } = await reader.read(new Uint8Array(scratch));
+      if (done) return bytes.transferToFixedLength();
+      const offset = bytes.byteLength;
+      if (value.byteLength > bytes.maxByteLength - offset) throw new Error(tooLarge);
+      bytes.resize(offset + value.byteLength);
+      output.set(value, offset);
+      scratch = value.buffer;
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
 }
 
 function monoSamples(buffer) {

@@ -1,0 +1,751 @@
+{
+  "before-length": {
+    "chromium": "156.0.8078.79",
+    "mode": "length",
+    "original": {
+      "key": "audio:82f83a28a40e947040fdc5aa3d9f36660e57dd2eac7d24cb2331114b2ff652e5",
+      "sha256": "22ba30d7c838e982a9127b824a6866c9b602b77c021bf8a9abfd288b93cc9ad2"
+    },
+    "beforeDecode": [
+      {
+        "pssKiB": 473785,
+        "backingStorageSize": 115538812
+      },
+      {
+        "pssKiB": 575325,
+        "backingStorageSize": 115552104
+      },
+      {
+        "pssKiB": 669201,
+        "backingStorageSize": 115552173
+      },
+      {
+        "pssKiB": 437290,
+        "backingStorageSize": 865376
+      }
+    ],
+    "compressedBytes": 57600078,
+    "samples": 179,
+    "readings": [
+      {
+        "stage": "baseline",
+        "pssKiB": 313361,
+        "sampledPeakKiB": 313361,
+        "decoded": 0,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "ready-1",
+        "pssKiB": 597773,
+        "sampledPeakKiB": 698312,
+        "decoded": 1,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "playing-1",
+        "pssKiB": 621527,
+        "sampledPeakKiB": 623695,
+        "decoded": 1,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "closed-1",
+        "pssKiB": 511109,
+        "sampledPeakKiB": 626896,
+        "decoded": 1,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "ready-2",
+        "pssKiB": 684021,
+        "sampledPeakKiB": 824056,
+        "decoded": 2,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "playing-2",
+        "pssKiB": 620705,
+        "sampledPeakKiB": 684653,
+        "decoded": 2,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "closed-2",
+        "pssKiB": 435669,
+        "sampledPeakKiB": 620957,
+        "decoded": 2,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "ready-3",
+        "pssKiB": 685265,
+        "sampledPeakKiB": 841569,
+        "decoded": 3,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "playing-3",
+        "pssKiB": 624346,
+        "sampledPeakKiB": 685790,
+        "decoded": 3,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "closed-3",
+        "pssKiB": 437530,
+        "sampledPeakKiB": 629550,
+        "decoded": 3,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "partial",
+        "pssKiB": 466267,
+        "sampledPeakKiB": 467023,
+        "decoded": 3,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "cancelled",
+        "pssKiB": 434291,
+        "sampledPeakKiB": 466295,
+        "decoded": 3,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "retry",
+        "pssKiB": 451135,
+        "sampledPeakKiB": 454711,
+        "decoded": 4,
+        "livePcmBytes": 8192000,
+        "objectUrls": 1,
+        "workers": 1
+      },
+      {
+        "stage": "pagehide",
+        "pssKiB": 438962,
+        "sampledPeakKiB": 447658,
+        "decoded": 4,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      }
+    ]
+  },
+  "after-length": {
+    "chromium": "156.0.8078.79",
+    "mode": "length",
+    "original": {
+      "key": "audio:82f83a28a40e947040fdc5aa3d9f36660e57dd2eac7d24cb2331114b2ff652e5",
+      "sha256": "22ba30d7c838e982a9127b824a6866c9b602b77c021bf8a9abfd288b93cc9ad2"
+    },
+    "beforeDecode": [
+      {
+        "pssKiB": 463917,
+        "backingStorageSize": 58005663
+      },
+      {
+        "pssKiB": 591111,
+        "backingStorageSize": 58019009
+      },
+      {
+        "pssKiB": 562459,
+        "backingStorageSize": 58019015
+      },
+      {
+        "pssKiB": 427812,
+        "backingStorageSize": 866796
+      }
+    ],
+    "compressedBytes": 57600078,
+    "samples": 174,
+    "readings": [
+      {
+        "stage": "baseline",
+        "pssKiB": 314578,
+        "sampledPeakKiB": 314578,
+        "decoded": 0,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "ready-1",
+        "pssKiB": 597409,
+        "sampledPeakKiB": 728006,
+        "decoded": 1,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "playing-1",
+        "pssKiB": 616199,
+        "sampledPeakKiB": 618183,
+        "decoded": 1,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "closed-1",
+        "pssKiB": 432195,
+        "sampledPeakKiB": 622182,
+        "decoded": 1,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "ready-2",
+        "pssKiB": 678673,
+        "sampledPeakKiB": 788606,
+        "decoded": 2,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "playing-2",
+        "pssKiB": 615224,
+        "sampledPeakKiB": 679343,
+        "decoded": 2,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "closed-2",
+        "pssKiB": 581207,
+        "sampledPeakKiB": 620572,
+        "decoded": 2,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "ready-3",
+        "pssKiB": 677847,
+        "sampledPeakKiB": 802650,
+        "decoded": 3,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "playing-3",
+        "pssKiB": 612313,
+        "sampledPeakKiB": 678396,
+        "decoded": 3,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "closed-3",
+        "pssKiB": 425670,
+        "sampledPeakKiB": 678396,
+        "decoded": 3,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "partial",
+        "pssKiB": 455289,
+        "sampledPeakKiB": 457178,
+        "decoded": 3,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "cancelled",
+        "pssKiB": 425073,
+        "sampledPeakKiB": 455297,
+        "decoded": 3,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "retry",
+        "pssKiB": 442324,
+        "sampledPeakKiB": 445532,
+        "decoded": 4,
+        "livePcmBytes": 8192000,
+        "objectUrls": 1,
+        "workers": 1
+      },
+      {
+        "stage": "pagehide",
+        "pssKiB": 429114,
+        "sampledPeakKiB": 438242,
+        "decoded": 4,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      }
+    ]
+  },
+  "before-chunked": {
+    "chromium": "156.0.8078.79",
+    "mode": "chunked",
+    "original": {
+      "key": "audio:82f83a28a40e947040fdc5aa3d9f36660e57dd2eac7d24cb2331114b2ff652e5",
+      "sha256": "22ba30d7c838e982a9127b824a6866c9b602b77c021bf8a9abfd288b93cc9ad2"
+    },
+    "beforeDecode": [
+      {
+        "pssKiB": 456285,
+        "backingStorageSize": 115538812
+      },
+      {
+        "pssKiB": 667658,
+        "backingStorageSize": 115552173
+      },
+      {
+        "pssKiB": 560607,
+        "backingStorageSize": 115552143
+      },
+      {
+        "pssKiB": 433895,
+        "backingStorageSize": 865376
+      }
+    ],
+    "compressedBytes": 57600078,
+    "samples": 186,
+    "readings": [
+      {
+        "stage": "baseline",
+        "pssKiB": 314346,
+        "sampledPeakKiB": 314346,
+        "decoded": 0,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "ready-1",
+        "pssKiB": 599984,
+        "sampledPeakKiB": 719214,
+        "decoded": 1,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "playing-1",
+        "pssKiB": 618921,
+        "sampledPeakKiB": 620549,
+        "decoded": 1,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "closed-1",
+        "pssKiB": 434210,
+        "sampledPeakKiB": 620549,
+        "decoded": 1,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "ready-2",
+        "pssKiB": 679947,
+        "sampledPeakKiB": 838546,
+        "decoded": 2,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "playing-2",
+        "pssKiB": 616623,
+        "sampledPeakKiB": 680651,
+        "decoded": 2,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "closed-2",
+        "pssKiB": 431775,
+        "sampledPeakKiB": 621855,
+        "decoded": 2,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "ready-3",
+        "pssKiB": 680952,
+        "sampledPeakKiB": 838511,
+        "decoded": 3,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "playing-3",
+        "pssKiB": 619708,
+        "sampledPeakKiB": 681464,
+        "decoded": 3,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "closed-3",
+        "pssKiB": 434700,
+        "sampledPeakKiB": 619976,
+        "decoded": 3,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "partial",
+        "pssKiB": 463272,
+        "sampledPeakKiB": 464608,
+        "decoded": 3,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "cancelled",
+        "pssKiB": 431444,
+        "sampledPeakKiB": 461632,
+        "decoded": 3,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "retry",
+        "pssKiB": 448051,
+        "sampledPeakKiB": 451991,
+        "decoded": 4,
+        "livePcmBytes": 8192000,
+        "objectUrls": 1,
+        "workers": 1
+      },
+      {
+        "stage": "pagehide",
+        "pssKiB": 436114,
+        "sampledPeakKiB": 444842,
+        "decoded": 4,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      }
+    ]
+  },
+  "after-chunked": {
+    "chromium": "156.0.8078.79",
+    "mode": "chunked",
+    "original": {
+      "key": "audio:82f83a28a40e947040fdc5aa3d9f36660e57dd2eac7d24cb2331114b2ff652e5",
+      "sha256": "22ba30d7c838e982a9127b824a6866c9b602b77c021bf8a9abfd288b93cc9ad2"
+    },
+    "beforeDecode": [
+      {
+        "pssKiB": 443963,
+        "backingStorageSize": 58005717
+      },
+      {
+        "pssKiB": 572480,
+        "backingStorageSize": 58019045
+      },
+      {
+        "pssKiB": 548375,
+        "backingStorageSize": 58019051
+      },
+      {
+        "pssKiB": 427660,
+        "backingStorageSize": 866796
+      }
+    ],
+    "compressedBytes": 57600078,
+    "samples": 182,
+    "readings": [
+      {
+        "stage": "baseline",
+        "pssKiB": 314195,
+        "sampledPeakKiB": 314195,
+        "decoded": 0,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "ready-1",
+        "pssKiB": 596429,
+        "sampledPeakKiB": 720163,
+        "decoded": 1,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "playing-1",
+        "pssKiB": 616619,
+        "sampledPeakKiB": 618427,
+        "decoded": 1,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "closed-1",
+        "pssKiB": 503544,
+        "sampledPeakKiB": 616675,
+        "decoded": 1,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "ready-2",
+        "pssKiB": 674936,
+        "sampledPeakKiB": 803319,
+        "decoded": 2,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "playing-2",
+        "pssKiB": 610415,
+        "sampledPeakKiB": 673796,
+        "decoded": 2,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "closed-2",
+        "pssKiB": 423940,
+        "sampledPeakKiB": 673796,
+        "decoded": 2,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "ready-3",
+        "pssKiB": 671631,
+        "sampledPeakKiB": 805643,
+        "decoded": 3,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "playing-3",
+        "pssKiB": 611808,
+        "sampledPeakKiB": 672292,
+        "decoded": 3,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "closed-3",
+        "pssKiB": 425820,
+        "sampledPeakKiB": 611888,
+        "decoded": 3,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "partial",
+        "pssKiB": 455272,
+        "sampledPeakKiB": 456380,
+        "decoded": 3,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "cancelled",
+        "pssKiB": 425100,
+        "sampledPeakKiB": 455324,
+        "decoded": 3,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "retry",
+        "pssKiB": 442032,
+        "sampledPeakKiB": 445508,
+        "decoded": 4,
+        "livePcmBytes": 8192000,
+        "objectUrls": 1,
+        "workers": 1
+      },
+      {
+        "stage": "pagehide",
+        "pssKiB": 430127,
+        "sampledPeakKiB": 438819,
+        "decoded": 4,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      }
+    ]
+  },
+  "after-import": {
+    "chromium": "156.0.8078.79",
+    "mode": "import",
+    "original": {
+      "key": "audio:82f83a28a40e947040fdc5aa3d9f36660e57dd2eac7d24cb2331114b2ff652e5",
+      "sha256": "22ba30d7c838e982a9127b824a6866c9b602b77c021bf8a9abfd288b93cc9ad2"
+    },
+    "beforeDecode": [
+      {
+        "pssKiB": 475174,
+        "backingStorageSize": 57940493
+      },
+      {
+        "pssKiB": 557443,
+        "backingStorageSize": 57953839
+      },
+      {
+        "pssKiB": 566798,
+        "backingStorageSize": 57953469
+      }
+    ],
+    "compressedBytes": 57600078,
+    "samples": 166,
+    "readings": [
+      {
+        "stage": "baseline",
+        "pssKiB": 313126,
+        "sampledPeakKiB": 313126,
+        "decoded": 0,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "ready-1",
+        "pssKiB": 604658,
+        "sampledPeakKiB": 737085,
+        "decoded": 1,
+        "livePcmBytes": 153600000,
+        "objectUrls": 1,
+        "workers": 1
+      },
+      {
+        "stage": "playing-1",
+        "pssKiB": 610386,
+        "sampledPeakKiB": 617606,
+        "decoded": 1,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "closed-1",
+        "pssKiB": 425295,
+        "sampledPeakKiB": 617606,
+        "decoded": 1,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "ready-2",
+        "pssKiB": 679156,
+        "sampledPeakKiB": 836436,
+        "decoded": 2,
+        "livePcmBytes": 153600000,
+        "objectUrls": 1,
+        "workers": 1
+      },
+      {
+        "stage": "playing-2",
+        "pssKiB": 613468,
+        "sampledPeakKiB": 674549,
+        "decoded": 2,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "closed-2",
+        "pssKiB": 428476,
+        "sampledPeakKiB": 613532,
+        "decoded": 2,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "ready-3",
+        "pssKiB": 684500,
+        "sampledPeakKiB": 793112,
+        "decoded": 3,
+        "livePcmBytes": 153600000,
+        "objectUrls": 1,
+        "workers": 1
+      },
+      {
+        "stage": "playing-3",
+        "pssKiB": 618440,
+        "sampledPeakKiB": 679368,
+        "decoded": 3,
+        "livePcmBytes": 153600000,
+        "objectUrls": 0,
+        "workers": 1
+      },
+      {
+        "stage": "closed-3",
+        "pssKiB": 433164,
+        "sampledPeakKiB": 622208,
+        "decoded": 3,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      },
+      {
+        "stage": "pagehide",
+        "pssKiB": 433020,
+        "sampledPeakKiB": 433236,
+        "decoded": 3,
+        "livePcmBytes": 0,
+        "objectUrls": 0,
+        "workers": 0
+      }
+    ]
+  }
+}

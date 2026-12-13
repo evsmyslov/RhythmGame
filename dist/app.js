@@ -1,10 +1,10 @@
 import { catalog } from "./catalog.js?v=22";
-import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=61";
-import { bindLibrary, loadMap } from "./library.js?v=61";
+import { bindPlayedTracks, readPlayedAudio } from "./played-tracks.js?v=62";
+import { bindLibrary, loadMap } from "./library.js?v=62";
 import { initLanguage, t } from "./i18n.js?v=51";
-import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=61";
+import { difficulties, decodeTrack, chartTrack } from "./audio.js?v=62";
 import { parseTrackLink, streamingReference } from "./track-links.js?v=22";
-import { RhythmGame } from "./game.js?v=61";
+import { RhythmGame } from "./game.js?v=62";
 import { LobbyMusic } from "./sound.js?v=52";
 import { bindCalibration } from "./timing.js?v=51";
 

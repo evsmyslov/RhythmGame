@@ -86,3 +86,57 @@ test("PW-051 rejected media headers cancel the unread stream before the next imp
     assert.equal(cancelled, true, String(status) + " " + type);
   }
 });
+
+test("PW-051 byte streams and the compatibility reader preserve the same original and song key", async t => {
+  const input = Uint8Array.from({ length: 131079 }, (_, i) => (i * 29) % 251);
+  const url = new URL("https://audio.example/song");
+  const previous = globalThis.window;
+  t.after(() => { if (previous) globalThis.window = previous; else delete globalThis.window; });
+  globalThis.window = { OfflineAudioContext: class {
+    decodeAudioData(bytes) {
+      assert.equal(bytes.resizable, false);
+      assert.deepEqual(new Uint8Array(bytes.transfer()), input);
+      return { duration: 10 };
+    }
+  } };
+  let response;
+  t.mock.method(globalThis, "fetch", async () => response);
+  let key;
+  for (const [type, size] of [[undefined], ["bytes", "17"], ["bytes"]]) {
+    let offset = 0, supplied = 0;
+    const headers = { "Content-Type": "audio/wav" };
+    // An inaccurate length must not pad or truncate the decoded audio.
+    if (size) headers["Content-Length"] = size;
+    const body = new ReadableStream({ type, pull(controller) {
+      const request = controller.byobRequest;
+      const count = Math.min(input.length - offset, 31703, request?.view.byteLength ?? Infinity);
+      const part = input.subarray(offset, offset + count);
+      offset += count;
+      if (request) {
+        supplied++;
+        request.view.set(part);
+        request.respond(count);
+      } else controller.enqueue(part.slice());
+      if (offset === input.length) controller.close();
+    } });
+    response = new Response(body, { headers });
+    const track = await decodeTrack({ url, keepAudio: true }, new AbortController().signal, () => {});
+    assert.deepEqual(new Uint8Array(await track.originalAudio.arrayBuffer()), input);
+    key ??= track.songId;
+    assert.equal(track.songId, key);
+    if (type) assert.ok(supplied > 1, "reuse a caller-supplied view for byte streams");
+  }
+});
+
+test("PW-051 a misleading length cannot bypass the streaming size limit", async t => {
+  let cancelled = false;
+  const body = new ReadableStream({ type: "bytes", pull(controller) {
+    controller.enqueue(new Uint8Array(65536));
+  }, cancel() { cancelled = true; } });
+  t.mock.method(globalThis, "fetch", async () => new Response(body, {
+    headers: { "Content-Type": "audio/wav", "Content-Length": "1" }
+  }));
+  const url = new URL("https://audio.example/too-large");
+  await assert.rejects(decodeTrack({ url }, new AbortController().signal, () => {}), /60/);
+  assert.equal(cancelled, true);
+});

@@ -4,16 +4,19 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFile, stat } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
+import { directAudio } from "../tests/fixtures/direct-audio.js";
 import { chromium } from "@playwright/test";
 
 const file = process.argv[2];
 const mode = process.argv[4] || "import";
-assert(["import", "mp3", "library"].includes(mode), "Expected import, mp3 or library");
+const remote = mode === "length" || mode === "chunked";
+assert(remote || ["import", "mp3", "library"].includes(mode), "Expected import, length, chunked, mp3 or library");
 const base = new URL(process.argv[3] || "http://127.0.0.1:4173/");
-assert(file && ["127.0.0.1", "localhost"].includes(base.hostname), "Use the synthetic FLAC and a local game server");
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-
+assert(file && ["127.0.0.1", "localhost"].includes(base.hostname), "Use synthetic audio and a local game server");
+const server = remote && await directAudio(await readFile(file), base.origin, mode === "length");
+let browser;
 try {
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: server ? server.args : [] });
   const cdp = await browser.newBrowserCDPSession();
   const page = await browser.newPage({ viewport: { width: 812, height: 375 }, serviceWorkers: "block" });
   const renderer = await page.context().newCDPSession(page);
@@ -29,6 +32,7 @@ try {
     OfflineAudioContext.prototype.decodeAudioData = async function (...args) {
       maxPending = Math.max(maxPending, ++pending);
       try {
+        if (window.beforeAudioDecode) await window.beforeAudioDecode();
         const audio = await decode.apply(this, args);
         refs.push(new WeakRef(audio));
         return audio;
@@ -89,7 +93,8 @@ try {
   }
   async function measureImport() {
     for (let n = 1; n <= 3; n++) {
-      await page.locator("#track-file").setInputFiles(file);
+      if (server) await page.locator("#track-url").fill(server.origin + "/track.wav");
+      else await page.locator("#track-file").setInputFiles(file);
       await click("#generate-button");
       await page.locator("#start-button").waitFor();
       await snapshot("ready-" + n);
@@ -103,27 +108,81 @@ try {
       await snapshot("playing-" + n);
       await click("#back-button");
       await click("#confirm-exit");
+      if (server) await page.locator("#track-url").fill("");
+      else await click("#remove-file");
+      const closed = await snapshot("closed-" + n);
+      assert.equal(closed.livePcmBytes, 0);
+      assert.equal(closed.objectUrls, 0);
+      assert.equal(closed.workers, 0);
+    }
+    if (server) {
+      await page.locator("#track-url").fill(server.origin + "/stall.wav");
+      await click("#generate-button");
+      await within(server.half, "half transfer");
+      const partial = await snapshot("partial");
+      assert.equal(partial.decoded, 3);
+      await click("#cancel-generation");
+      await within(server.closed, "socket close");
+      const cancelled = await snapshot("cancelled");
+      assert.equal(cancelled.decoded, 3);
+      assert.equal(cancelled.livePcmBytes, 0);
+      await page.locator("#track-file").setInputFiles("dist/assets/neon-pulse.mp3");
+      await click("#generate-button");
+      await page.locator("#start-button").waitFor();
+      assert.equal(await page.locator("#ready-title").textContent(), "neon-pulse.mp3");
+      assert.equal((await snapshot("retry")).decoded, 4);
+      await click("#back-button");
       await click("#remove-file");
-      await snapshot("closed-" + n);
     }
     await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
-    await snapshot("pagehide");
+    const final = await snapshot("pagehide");
+    assert.equal(final.livePcmBytes + final.objectUrls + final.workers, 0);
+  }
+  // Record the compressed input before the native decoder allocates PCM.
+  // Do not trigger GC or delay the response while bytes are arriving.
+  const beforeDecode = [];
+  if (mode === "import" || server) {
+    await page.exposeFunction("beforeAudioDecode", async () => {
+      const { backingStorageSize } = await renderer.send("Runtime.getHeapUsage");
+      beforeDecode.push({ pssKiB: await pss(), backingStorageSize });
+    });
   }
   await snapshot("baseline");
   const sampler = sample().catch(e => { error = e; });
   let mp3;
   try {
-    if (mode === "import") await measureImport();
+    if (mode === "import" || server) await measureImport();
     else mp3 = await measureExport(page, snapshot, library);
   } finally {
     sampling = false;
     await sampler;
   }
   if (error) throw error;
-  console.log(JSON.stringify({ chromium: browser.version(), compressedBytes: (await stat(file)).size, samples, readings, mp3 }, null, 2));
+  // Reading and hashing the original allocates another copy. Do so only
+  // after stopping the sampler, outside the import and cancellation peaks.
+  let original;
+  if (!mp3) {
+    const { entry, digest } = await savedAudio(page);
+    const sha256 = createHash("sha256").update(await readFile(file)).digest("hex");
+    assert.equal(Buffer.from(digest).toString("hex"), sha256);
+    original = { key: entry.key, sha256 };
+  }
+  console.log(JSON.stringify({ chromium: browser.version(), mode, original, beforeDecode, compressedBytes: (await stat(file)).size, samples, readings, mp3 }, null, 2));
   assert.deepEqual(await page.pageErrors(), []);
 } finally {
-  await browser.close();
+  if (server) server.close();
+  await browser?.close();
+}
+
+async function within(promise, stage) {
+  const timeout = new AbortController();
+  try {
+    await Promise.race([promise, delay(10000, null, { signal: timeout.signal }).then(() => {
+      throw Error("Timed out waiting for " + stage);
+    })]);
+  } finally {
+    timeout.abort();
+  }
 }
 
 // Start a real play so the game writes the original to IndexedDB. Reload to
