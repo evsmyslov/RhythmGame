@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { localLeaderboard } from "../fixtures/local-leaderboard.js";
 import { waveFile } from "../fixtures/click-track.js";
 
 async function finishGlassFerry(page) {
@@ -59,6 +60,44 @@ test("a deterministic keyboard replay gives the beta score and best", async ({ p
   }
   const best = await page.evaluate(() => JSON.parse(localStorage.getItem("ritm-best-v1:glass-ferry-v2:1")));
   expect(best).toEqual({ score: 42550 });
+});
+
+test("PW-052 submits the Glass Ferry best twice to a local Worker and keeps one row", async ({ page }) => {
+  const board = localLeaderboard();
+  try {
+    // Keep every external request in-process, including the generated test player key.
+    await page.route(/^https:/, async route => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (path !== "/v1/maps/glass-ferry-v2/scores") return route.abort();
+      const response = await board.fetch(path, {
+        method: request.method(), headers: await request.allHeaders(), body: request.postData()
+      });
+      await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() });
+    });
+    await finishGlassFerry(page);
+    await page.locator("#result-board").click();
+    await expect(page.locator("#board-status")).toHaveText("No scores yet");
+    await page.locator("#player-name").fill("Ferry");
+    await page.locator("#send-score").click();
+    await expect(page.locator("#board-detail")).toHaveText("Best score published · 42,550");
+    const names = page.locator("#board-rows li span");
+    const points = page.locator("#board-rows li strong");
+    await expect(names).toHaveText(["Ferry"]);
+    await expect(points).toHaveText(["42,550"]);
+    await page.locator("#player-name").fill("Ferry 2");
+    await page.locator("#send-score").click();
+    await expect(names).toHaveText(["Ferry 2"]);
+    await expect(points).toHaveText(["42,550"]);
+    await page.reload();
+    await page.locator('#title-pane [data-tab="scores"]').click();
+    await expect(names).toHaveText(["Ferry 2"]);
+    await expect(points).toHaveText(["42,550"]);
+    await expect(page.locator("#board-best")).toHaveText("42,550");
+    expect(await page.pageErrors()).toEqual([]);
+  } finally {
+    board.db.close();
+  }
 });
 
 test.describe("Russian touch layout", () => {

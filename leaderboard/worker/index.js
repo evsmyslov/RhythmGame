@@ -1,8 +1,19 @@
 import { resolveMediaRequest } from "./media.js";
 
-// Player credentials are generated on the device. Only their hashes are stored.
-const charts = new Set(["glass-ferry", "copper-wire", "night-market", "red-shift", "ion-storm"]);
-for (const id of [...charts]) charts.add(id + "-v2");
+// Freeze the all-perfect ceiling for each published chart. The unsuffixed
+// boards are Pulsewake 1.1. A new revision must opt in with its own key.
+const scoreLimits = new Map([
+  ["glass-ferry", 46990],
+  ["copper-wire", 119970],
+  ["night-market", 202470],
+  ["red-shift", 328030],
+  ["ion-storm", 567840],
+  ["glass-ferry-v2", 44260],
+  ["copper-wire-v2", 114510],
+  ["night-market-v2", 192020],
+  ["red-shift-v2", 305790],
+  ["ion-storm-v2", 460800]
+]);
 const headers = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -16,9 +27,9 @@ export default {
     const path = new URL(request.url).pathname;
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     if (path === "/v1/media") return resolveMediaRequest(request);
-    if (path === "/") return json({ name: "Pulsewake Scores", maps: Array.from(charts) });
+    if (path === "/") return json({ name: "Pulsewake Scores", maps: Array.from(scoreLimits.keys()) });
     const match = /^\/v1\/maps\/([a-z0-9-]+)\/scores$/.exec(path);
-    if (!match || !charts.has(match[1])) return json({ error: "unknown_map" }, 404);
+    if (!match || !scoreLimits.has(match[1])) return json({ error: "unknown_map" }, 404);
     const map = match[1];
     if (request.method === "POST") {
       const token = /^Bearer ([0-9a-f]{64})$/.exec(request.headers.get("Authorization") || "")?.[1];
@@ -40,7 +51,8 @@ export default {
       try { entry = JSON.parse(new TextDecoder().decode(data.subarray(0, length))); } catch { return json({ error: "invalid_json" }, 400); }
       const name = typeof entry?.name === "string" ? entry.name.trim() : "";
       if (!/^[\p{L}\p{N} _.-]{1,22}$/u.test(name) || !Number.isSafeInteger(entry.score) ||
-          entry.score < 1 || entry.score > 1500000) return json({ error: "invalid_score" }, 400);
+          entry.score < 1 || entry.score > scoreLimits.get(map)) return json({ error: "invalid_score" }, 400);
+      // Player credentials are generated on the device. Only their hashes are stored.
       const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
       const player = Array.from(new Uint8Array(hash), x => x.toString(16).padStart(2, "0")).join("");
       await env.DB.prepare(`INSERT INTO scores (map, player, name, score) VALUES (?, ?, ?, ?)
