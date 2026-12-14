@@ -1,0 +1,55 @@
+<main id="lab">
+  <header><strong>Pulsewake<span> / LAB</span></strong><small>Только на этом устройстве</small></header>
+  <section class="lab-intro">
+    <h1>Память фраз</h1>
+    <p>Когда мотив возвращается, какой рисунок легче подхватить? Сыграй один отрывок дважды. Обе карты используют одни и те же моменты удара.</p>
+    <canvas id="wave" width="1440" height="132" aria-hidden="true"></canvas>
+  </section>
+  <form id="prepare">
+    <fieldset id="inputs">
+      <div class="source">
+        <label for="recording">Аудиозапись</label>
+        <input id="recording" type="file" accept="audio/*">
+        <button type="button" id="demo">Демо · три фразы</button>
+      </div>
+      <div class="params">
+        <label>Сложность<select id="level">
+          <option value="1">1★ Легко</option><option value="2" selected>2★ Средне</option>
+          <option value="3">3★ Сложно</option><option value="4">4★ Эксперт</option><option value="5">5★ Мастер</option>
+        </select></label>
+        <label>Начало, с<input type="number" min="0" max="599" step="0.1" value="0" required id="from"></label>
+        <label>Длина, с<input type="number" min="4" max="60" step="1" value="24" required id="length"></label>
+        <button class="mint" type="submit">Собрать пару</button>
+      </div>
+    </fieldset>
+  </form>
+  <p id="message" role="status">Попробуй демо или выбери свой файл. Участок анализируется отдельно, до 60 секунд.</p>
+  <section id="pair" hidden>
+    <div class="takes"><button id="takeA">Сыграть A</button><button id="takeB">Сыграть B</button></div>
+    <form id="verdict">
+      <fieldset id="vote" disabled>
+        <legend>Где лучше чувствуется повтор?</legend>
+        <div class="answers">
+          <label><input type="radio" name="pick" value="A" required> A</label>
+          <label><input type="radio" name="pick" value="B"> B</label>
+          <label><input type="radio" name="pick" value="tie"> Без разницы</label>
+        </div>
+        <label>Метка для журнала<input id="label" maxlength="64" placeholder="Например, вступление № 2"></label>
+        <label>Наблюдения<textarea id="comment" maxlength="500" rows="2" placeholder="В каком месте рисунок помог или сбил с ритма?"></textarea></label>
+        <button type="submit" class="mint">Записать и раскрыть</button>
+      </fieldset>
+    </form>
+  </section>
+  <section id="inspection" hidden>
+    <h2 id="key"></h2>
+    <p id="summary"></p>
+    <ol id="matches"></ol>
+    <details><summary>Инспектор · секции и ноты</summary>
+      <label>Участок записи<select id="section"></select></label>
+      <p id="markers"></p>
+      <div id="notes"></div>
+    </details>
+  </section>
+  <details id="journal"><summary>Мои сравнения <span id="count"></span></summary><ol id="entries"></ol></details>
+  <footer>Без рекордов и рейтинга. В браузере остаются только оценки, параметры сравнения и твои заметки.</footer>
+</main>

@@ -1,0 +1,117 @@
+import { spaceGestures } from "../../dist/chart-spacing.js";
+
+// The lab compares up to 60 s. Sample log-spaced bands at existing heads, not every PCM frame.
+// A short Hann window and unit length make the comparison insensitive to absolute gain.
+function spectrum(samples, rate, time) {
+  const n = Math.round(.064 * rate);
+  const start = Math.round((time - .008) * rate);
+  const window = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    window[i] = (samples[start + i] || 0) * (.5 - .5 * Math.cos(2 * Math.PI * i / n));
+  }
+  const bands = new Float32Array(32);
+  for (let k = 0; k < bands.length; k++) {
+    const frequency = 82.41 * 2 ** (k / 6);
+    const factor = 2 * Math.cos(2 * Math.PI * frequency / rate);
+    let a = 0, b = 0;
+    for (let i = 0; i < n; i++) {
+      const next = window[i] + factor * a - b;
+      b = a;
+      a = next;
+    }
+    bands[k] = Math.sqrt(Math.max(0, a * a + b * b - factor * a * b));
+  }
+  const norm = Math.hypot(...bands);
+  if (norm < 1e-5) return null;
+  for (let i = 0; i < bands.length; i++) bands[i] /= norm;
+  return bands;
+}
+
+function similarity(a, b) {
+  if (!a || !b) return 0;
+  let sum = 0;
+  for (let k = 0; k < a.length; k++) sum += a[k] * b[k];
+  return Math.min(1, sum);
+}
+
+// A dominant bass ostinato can conceal a changed upper part in the full-band score.
+// Ignore very weak upper bins rather than amplifying them into a false veto.
+function upperConflict(a, b) {
+  let aa = 0, bb = 0, ab = 0;
+  for (let k = 14; k < a.length; k++) { // ~415 Hz and up
+    aa += a[k] ** 2;
+    bb += b[k] ** 2;
+    ab += a[k] * b[k];
+  }
+  return Math.max(aa, bb) >= .15 ** 2 && ab < .75 * Math.sqrt(aa * bb);
+}
+
+const width = 4;
+function match(events, i, j, rhythmOnly) {
+  let worst = 1, contrast = false;
+  for (let k = 0; k < width; k++) {
+    const a = events[i + k], b = events[j + k];
+    if (k && (a.time - events[i + k - 1].time > .9 || b.time - events[j + k - 1].time > .9)) return 0;
+    if (Math.abs((a.time - events[i].time) - (b.time - events[j].time)) > .045) return 0;
+    if (!rhythmOnly) {
+      worst = Math.min(worst, similarity(a.bands, b.bands));
+      if (worst < .9 || upperConflict(a.bands, b.bands)) return 0;
+      if (similarity(a.bands, events[i].bands) < .78) contrast = true;
+    }
+  }
+  return rhythmOnly || contrast ? worst : 0;
+}
+
+// Reject the entire proposed figure if the production spacer would have to
+// drop a head, move a lane or reflect a path. Never edit taps under slides.
+function fits(notes, level) {
+  const spaced = spaceGestures(notes, level);
+  return spaced.length === notes.length && spaced.every((note, i) =>
+    note.lane === notes[i].lane && (!note.path || note.path.every((p, k) => p.lane === notes[i].path[k].lane)));
+}
+
+export function rememberPhrases(base, samples, rate, level, { rhythmOnly = false } = {}) {
+  const events = [];
+  let tail = -Infinity;
+  for (let i = 0; i < base.length;) {
+    const first = i, time = base[i].time;
+    do {
+      tail = Math.max(tail, base[i].path?.at(-1).time ?? -Infinity);
+      i++;
+    } while (base[i]?.time === time);
+    events.push({ time, first, tap: i === first + 1 && time > tail,
+      bands: rhythmOnly ? null : spectrum(samples, rate, time) });
+  }
+
+  const phrases = [];
+  let notes = base, changed = 0;
+  for (let j = width; j + width <= events.length; j++) {
+    let best = 0, source;
+    for (let i = 0; i <= j - width; i++) {
+      const score = match(events, i, j, rhythmOnly);
+      if (score > best + 1e-6) { best = score; source = i; }
+    }
+    if (!best) continue;
+    const proposed = notes.slice();
+    let eligible = 0, count = 0;
+    for (let k = 0; k < width; k++) {
+      const from = events[source + k], to = events[j + k];
+      if (!from.tap || !to.tap) continue;
+      eligible++;
+      const lane = notes[from.first].lane;
+      if (lane !== notes[to.first].lane) {
+        proposed[to.first] = { ...notes[to.first], lane };
+        count++;
+      }
+    }
+    const safe = eligible >= 2 && count > 0 && fits(proposed, level);
+    phrases.push({ source: events[source].time, start: events[j].time, end: events[j + width - 1].time,
+      similarity: best, changed: safe ? count : 0, blocked: count > 0 && !safe });
+    if (safe) {
+      notes = proposed;
+      changed += count;
+    }
+    j += width - 1;
+  }
+  return { notes, changed, phrases };
+}
