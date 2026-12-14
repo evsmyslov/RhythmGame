@@ -124,13 +124,14 @@ el("prepare").onsubmit = async event => {
     const base = await chartTrack(input, level, signal, status);
     const samples = inspectPCM(input.buffer);
     waveform(samples);
-    const memory = rememberPhrases(base.notes, samples, 16000, level);
+    const inspection = inspectSignal(samples);
+    const memory = rememberPhrases(base.notes, samples, 16000, level, { peaks: inspection.peaks });
     if (inspectChart(memory.notes).contacts.length || measureFingerDemand(memory.notes, {}).peakIncludingTails > 2) {
       throw Error("На участке найден конфликт жестов. Выбери другой отрывок или сложность.");
     }
     const experimental = memory.changed ? (crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? "A" : "B") : null;
     const firstChange = memory.notes.find((n, i) => n.lane !== base.notes[i].lane)?.time;
-    pair = { base, memory, from, level, experimental, firstChange, played: new Set(), signal: inspectSignal(samples),
+    pair = { base, memory, from, level, experimental, firstChange, played: new Set(), signal: inspection,
       span: range(from, from + input.duration), source: file ? "Файл" : "Демо" };
     el("pair").hidden = false;
     el("takeA").textContent = experimental ? "Сыграть A" : "Сыграть исходную карту";

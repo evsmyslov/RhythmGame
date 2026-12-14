@@ -1,18 +1,17 @@
 import { spaceGestures } from "../../dist/chart-spacing.js";
 
-// The lab compares up to 60 s. Sample log-spaced bands at existing heads, not every PCM frame.
-// A short Hann window and unit length make the comparison insensitive to absolute gain.
+// 32 ms of 16 kHz PCM. Contiguous DFT bins avoid gaps between upper pitches.
+// Centre the Hann window 24 ms after the attack, then normalise for gain.
 function spectrum(samples, rate, time) {
-  const n = Math.round(.064 * rate);
-  const start = Math.round((time - .008) * rate);
+  const n = Math.round(.032 * rate);
+  const start = Math.round((time + .008) * rate);
   const window = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     window[i] = (samples[start + i] || 0) * (.5 - .5 * Math.cos(2 * Math.PI * i / n));
   }
-  const bands = new Float32Array(32);
+  const bands = new Float32Array(64);
   for (let k = 0; k < bands.length; k++) {
-    const frequency = 82.41 * 2 ** (k / 6);
-    const factor = 2 * Math.cos(2 * Math.PI * frequency / rate);
+    const factor = 2 * Math.cos(2 * Math.PI * (k + 1) / n);
     let a = 0, b = 0;
     for (let i = 0; i < n; i++) {
       const next = window[i] + factor * a - b;
@@ -38,12 +37,12 @@ function similarity(a, b) {
 // Ignore very weak upper bins rather than amplifying them into a false veto.
 function upperConflict(a, b) {
   let aa = 0, bb = 0, ab = 0;
-  for (let k = 14; k < a.length; k++) { // ~415 Hz and up
+  for (let k = 12; k < a.length; k++) { // 406.25 Hz and up
     aa += a[k] ** 2;
     bb += b[k] ** 2;
     ab += a[k] * b[k];
   }
-  return Math.max(aa, bb) >= .15 ** 2 && ab < .75 * Math.sqrt(aa * bb);
+  return Math.max(aa, bb) >= .08 ** 2 && ab < .75 * Math.sqrt(aa * bb);
 }
 
 const width = 4;
@@ -70,17 +69,23 @@ function fits(notes, level) {
     note.lane === notes[i].lane && (!note.path || note.path.every((p, k) => p.lane === notes[i].path[k].lane)));
 }
 
-export function rememberPhrases(base, samples, rate, level, { rhythmOnly = false } = {}) {
+export function rememberPhrases(base, samples, rate, level, { rhythmOnly = false, peaks = [] } = {}) {
   const events = [];
-  let tail = -Infinity;
+  let tail = -Infinity, cursor = 0;
   for (let i = 0; i < base.length;) {
     const first = i, time = base[i].time;
     do {
       tail = Math.max(tail, base[i].path?.at(-1).time ?? -Infinity);
       i++;
     } while (base[i]?.time === time);
+    // alignBeat can move a head by 34 ms. Only move the analysis window back
+    // when the inspector found exactly one possible onset in that interval.
+    const limit = (time + .035) * rate;
+    while (cursor < peaks.length && peaks[cursor] < (time - .035) * rate) cursor++;
+    const isolated = peaks[cursor] <= limit && !(peaks[cursor + 1] <= limit);
+    const attack = isolated ? peaks[cursor] / rate : time;
     events.push({ time, first, tap: i === first + 1 && time > tail,
-      bands: rhythmOnly ? null : spectrum(samples, rate, time) });
+      bands: rhythmOnly ? null : spectrum(samples, rate, attack) });
   }
 
   const phrases = [];
