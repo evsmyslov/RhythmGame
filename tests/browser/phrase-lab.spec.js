@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { startLab } from "../../scripts/phrase-lab/server.js";
 import { encodeWave, waveFile } from "../fixtures/click-track.js";
 import { phraseScore } from "../fixtures/phrase-score.js";
+import { playTouches, startPointerClock } from "../fixtures/pointer-attempt.js";
 
 let server, url;
 test.beforeAll(async () => {
@@ -134,11 +135,67 @@ test("PW-023 bass demo changes only the returning melody, even on a narrow scree
   expect(await page.pageErrors()).toEqual([]);
 });
 
+test("PW-023 Copper Wire needs all three distinct runs through the disputed passage", async ({ page }) => {
+  await page.goto(url);
+  await page.locator("#copper").click();
+  await expect(page.locator("#takeC")).toBeVisible();
+  await expect(page.locator("#previous")).toBeChecked();
+  await page.evaluate(async () => {
+    const { RhythmGame } = await import("/game.js");
+    const open = RhythmGame.prototype.open;
+    RhythmGame.prototype.open = function (track) {
+      window.attempt = this;
+      this.countBeforePlay = async () => {};
+      return open.call(this, track);
+    };
+  });
+  // Before 46.03 s both memory versions still agree. A comparison with
+  // the released chart alone would already have allowed this attempt.
+  await page.locator("#takeB").click();
+  await page.evaluate(() => window.attempt.endRun(true, 46));
+  await page.locator("#defeat-home").click();
+  const layouts = [];
+  for (const letter of ["C", "A", "B"]) {
+    await expect(page.locator("#verdict button")).toBeDisabled();
+    await expect(page.locator("#inspection")).toBeHidden();
+    await page.locator("#take" + letter).click();
+    layouts.push(await page.evaluate(() => window.attempt.track.notes));
+    await startPointerClock(page);
+    const report = await page.evaluate(playTouches);
+    expect(report).toMatchObject({ phase: "finished", peak: 2, perfect: 107, score: 145790, misses: 0, extraTaps: 0 });
+    await page.locator("#result-back").click();
+  }
+  expect(new Set(layouts.map(notes => JSON.stringify(notes.map(n => n.lane)))).size).toBe(3);
+  const gestures = notes => notes.map(n => [n.time, n.path]);
+  expect(gestures(layouts[1])).toEqual(gestures(layouts[0]));
+  expect(gestures(layouts[2])).toEqual(gestures(layouts[0]));
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
+  await page.locator('[name=pick][value=C]').check();
+  await page.locator("#verdict button").click();
+  await expect(page.locator("#key")).toContainText("Исходная");
+  await expect(page.locator("#key")).toContainText("по первой атаке");
+  await expect(page.locator("#entries")).toContainText("выбор — C");
+  await page.locator("#inspection summary").click();
+  await page.locator("#section").selectOption("11");
+  await expect(page.locator("#summary")).toContainText("— 4.");
+  await page.locator("#version").selectOption("1");
+  await expect(page.locator("#summary")).toContainText("— 6.");
+  await expect(page.locator("#section")).toHaveValue("11");
+  await expect(page.locator("#notes")).toContainText("46.03 с · 3 · повтор фразы");
+  expect(await page.evaluate(() => indexedDB.databases())).toEqual([]);
+  expect(await page.pageErrors()).toEqual([]);
+});
+
 test("PW-024 changing inputs invalidates a pair and a uniform click track stays playable without a fake vote", async ({page, request}) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto(url);
   await page.locator("#demo").click();
   await expect(page.locator("#takeB")).toBeVisible();
+  await page.locator("#previous").check();
+  await page.locator("#prepare button[type=submit]").click();
+  await expect(page.locator("#takeB")).toBeVisible();
+  await expect(page.locator("#takeC")).toBeHidden();
+  await expect(page.locator("#pickC")).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   await page.locator("#level").selectOption("3");
   await expect(page.locator("#pair")).toBeHidden();

@@ -3,7 +3,7 @@ import { beginLog, checkLog } from "../fixtures/attempt-log.js";
 import { matchesCompletion } from "../../leaderboard/offline/replay.js";
 import { catalog } from "../../dist/catalog.js";
 import { measureFingerDemand } from "../fixtures/finger-demand.js";
-import { openAttempt } from "../fixtures/pointer-attempt.js";
+import { openAttempt, playTouches } from "../fixtures/pointer-attempt.js";
 
 // Captured from the full touch sequence, including every successful hold tick.
 // Glass Ferry's keyboard baseline separately leaves one miss and one Good.
@@ -14,51 +14,6 @@ const perfectRuns = {
   "red-shift": { score: 305790, maxCombo: 266 },
   "ion-storm": { score: 460800, maxCombo: 383 }
 };
-
-// Runs inside the page. Release a selected slide like a short tap to compare
-// attempts with identical pointerdown times, lanes and frame schedules.
-function playTouches(earlyRelease = -1) {
-  const { track } = window.attempt;
-  const driver = window.driver;
-  const events = [];
-  for (const [note, head] of track.notes.entries()) {
-    events.push({ type: "pointerdown", time: head.time, lane: head.lane, note });
-    if (note === earlyRelease) {
-      events.push({ type: "pointerup", time: head.time + .020, lane: head.lane, note });
-      continue;
-    }
-    let previous = head;
-    for (const point of head.path?.slice(1) ?? []) {
-      const steps = Math.ceil((point.time - previous.time) / .025);
-      for (let i = 1; i < steps; i++) {
-        const fraction = i / steps;
-        events.push({ type: "pointermove", note, time: previous.time + (point.time - previous.time) * fraction,
-          lane: previous.lane + (point.lane - previous.lane) * fraction });
-      }
-      events.push({ type: "pointermove", time: point.time, lane: point.lane, note });
-      previous = point;
-    }
-    // Keep both members of a tap chord down for a nonzero interval.
-    events.push({ type: "pointerup", time: previous.time + (head.path ? 0 : .020), lane: previous.lane, note });
-  }
-  const order = { pointermove: 0, pointerup: 1, pointerdown: 2 };
-  events.sort((a, b) => a.time - b.time || order[a.type] - order[b.type]);
-  const fingers = [{ id: 1, lane: 0, note: null }, { id: 2, lane: 3, note: null }];
-  let peak = 0;
-  for (const { time, type, lane, note } of events) {
-    driver.advance(time * 1000);
-    const finger = type === "pointerdown"
-      ? fingers.filter(f => f.note === null).sort((a, b) => Math.abs(a.lane - lane) - Math.abs(b.lane - lane))[0]
-      : fingers.find(f => f.note === note);
-    if (!finger) throw Error(`No available pointer for ${type}, note ${note}, at ${time}s`);
-    driver.send(driver.pointer(type, lane, finger.id));
-    finger.lane = lane;
-    finger.note = type === "pointerup" ? null : note;
-    peak = Math.max(peak, window.attempt.pointers.size);
-  }
-  driver.advance((track.duration + .1) * 1000);
-  return { id: track.id, peak, extraTaps: window.attempt.run.extraTaps, ...driver.state() };
-}
 
 for (const map of catalog) {
   test(`PW-022 plays ${map.title} with at most two touch pointers`, async ({ page }) => {

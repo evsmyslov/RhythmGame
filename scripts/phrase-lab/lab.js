@@ -11,7 +11,8 @@ const status = text => { el("message").textContent = text; };
 const journalKey = "pulsewake-lab-phrases-v1";
 const demos = {
   demo: () => phraseScore({ rate: 32000 }),
-  duet: () => layeredScore(.30, { rate: 32000, delay: .064, order: [0, 1, 0] })
+  duet: () => layeredScore(.30, { rate: 32000, delay: .064, order: [0, 1, 0] }),
+  copper: () => ({ url: new URL("/assets/tracks/copper-wire.mp3", location.href) })
 };
 const seconds = t => t.toFixed(2) + " с";
 const range = (a, b) => seconds(a) + " – " + seconds(b);
@@ -45,7 +46,7 @@ class LabGame extends RhythmGame {
   showRecord() { el("result-record").hidden = true; }
   endRun(failed, time) {
     super.endRun(failed, time);
-    if (!failed || time - this.timingOffset >= pair.firstChange) pair.played.add(active);
+    if (!failed || time - this.timingOffset >= pair.requiredTime) pair.played.add(active);
   }
 }
 const game = new LabGame();
@@ -55,7 +56,7 @@ el("pause-button").before(flag);
 // Use the same local audio clock and calibration as gameplay input.
 // Keep only deliberate marks, never the player's tap history.
 function mark() {
-  if (!pair?.experimental || pair.revealed) return;
+  if (!pair?.blind || pair.revealed) return;
   const time = game.inputChartTime();
   if (time === null || time < 0 || time >= pair.base.duration) return;
   pair.marks.push({ letter: active, time: pair.from + time });
@@ -92,14 +93,14 @@ el("back-button").setAttribute("aria-label", "К сравнению");
 
 function play(letter) {
   active = letter;
-  flag.hidden = !pair.experimental || Boolean(pair.revealed);
+  flag.hidden = !pair.blind || Boolean(pair.revealed);
   updateFlag();
   el("lab").hidden = true;
   document.body.classList.add("playing-view");
   el("game").classList.toggle("mobile-play", matchMedia("(pointer: coarse)").matches);
   el("game").hidden = false;
-  const notes = pair.experimental === letter ? pair.memory.notes : pair.base.notes;
-  game.open({ ...pair.base, notes, songId: null, title: pair.experimental ? "Вариант " + letter : "Исходная карта" });
+  const notes = pair.takes[letter].notes;
+  game.open({ ...pair.base, notes, songId: null, title: pair.blind ? "Вариант " + letter : "Исходная карта" });
 }
 
 function back() {
@@ -107,17 +108,17 @@ function back() {
   document.body.classList.remove("playing-view");
   el("game").hidden = true;
   el("lab").hidden = false;
-  if (pair.experimental && !pair.revealed) {
+  if (pair.blind && !pair.revealed) {
     showMarks();
-    const next = ["A", "B"].find(letter => !pair.played.has(letter));
+    const next = pair.letters.find(letter => !pair.played.has(letter));
     el("vote").disabled = Boolean(next);
-    status(next ? "Сыграй " + next + " до итога, пройдя хотя бы первое отличие карт." : "Оба варианта сыграны. Выбери свой или повтори отрывок.");
+    status(next ? "Сыграй " + next + " до итога, дойдя до различий между всеми картами." : "Все варианты сыграны. Выбери свой или повтори отрывок.");
     if (next) el("take" + next).focus();
     else el("vote").querySelector("input").focus();
   } else el("take" + active).focus();
 }
 for (const id of ["back-button", "pause-exit", "result-back", "defeat-home"]) el(id).onclick = back;
-for (const letter of ["A", "B"]) el("take" + letter).onclick = () => play(letter);
+for (const letter of "ABC") el("take" + letter).onclick = () => play(letter);
 
 function reset() {
   pair = null;
@@ -125,8 +126,8 @@ function reset() {
   el("vote").disabled = true;
   el("verdict").reset();
   el("marks").replaceChildren();
-  waveform(el("recording").files.length ? [] : demo.samples);
-  status("Собери новую пару для выбранного участка.");
+  waveform(el("recording").files.length || demo.url ? [] : demo.samples);
+  status("Сравни карты для выбранного участка.");
 }
 el("inputs").oninput = reset;
 for (const id of Object.keys(demos)) {
@@ -134,12 +135,17 @@ for (const id of Object.keys(demos)) {
     if (demoId !== id) demo = demos[id]();
     demoId = id;
     el("prepare").reset();
+    if (id === "copper") {
+      el("level").value = "3";
+      el("length").value = "60";
+      el("previous").checked = true;
+    }
     el("prepare").requestSubmit();
   };
 }
 
 async function excerpt(file, from, length, signal) {
-  const decoded = file ? await decodeTrack({ file }, signal, status) : null;
+  const decoded = file || demo.url ? await decodeTrack({ file, url: demo.url }, signal, status) : null;
   const source = decoded?.buffer;
   const sampleRate = source?.sampleRate ?? demo.rate;
   const offset = Math.round(from * sampleRate);
@@ -162,6 +168,33 @@ function inspectPCM(buffer) {
   return pcm;
 }
 
+// All versions keep the same ordered heads and paths. Give identical lane
+// sequences one button, retaining every algorithm name for the reveal.
+function blindTakes(base, versions) {
+  const distinct = [];
+  let requiredTime = 0;
+  for (const version of [{ name: "Исходная", notes: base.notes }, ...versions]) {
+    const same = distinct.find(t => t.notes.every((n, i) => n.lane === version.notes[i].lane));
+    if (same) {
+      same.names.push(version.name);
+      continue;
+    }
+    for (const other of distinct) {
+      const first = other.notes.find((n, i) => n.lane !== version.notes[i].lane);
+      requiredTime = Math.max(requiredTime, first.time);
+    }
+    distinct.push({ notes: version.notes, names: [version.name] });
+  }
+  for (let i = distinct.length - 1; i > 0; i--) {
+    const j = Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 * (i + 1));
+    [distinct[i], distinct[j]] = [distinct[j], distinct[i]];
+  }
+  const letters = distinct.map((_, i) => "ABC"[i]);
+  const takes = Object.fromEntries(letters.map((letter, i) => [letter, distinct[i]]));
+  const key = letters.map(letter => takes[letter].names.join(" / ") + " — " + letter).join(" · ");
+  return { takes, letters, requiredTime, key, blind: letters.length > 1 };
+}
+
 el("prepare").onsubmit = async event => {
   event.preventDefault();
   reset();
@@ -175,21 +208,25 @@ el("prepare").onsubmit = async event => {
     const samples = inspectPCM(input.buffer);
     waveform(samples);
     const inspection = inspectSignal(samples);
-    const memory = rememberPhrases(base.notes, samples, 16000, level, { peaks: inspection.peaks });
-    if (inspectChart(memory.notes).contacts.length || measureFingerDemand(memory.notes, {}).peakIncludingTails > 2) {
+    const versions = (el("previous").checked ? [true, false] : [true]).map(follow => ({
+      name: follow ? "Память фраз со второй атакой" : "Память фраз по первой атаке",
+      ...rememberPhrases(base.notes, samples, 16000, level, { peaks: inspection.peaks, follow })
+    }));
+    const comparison = blindTakes(base, versions);
+    if (Object.values(comparison.takes).some(({ notes }) =>
+      inspectChart(notes).contacts.length || measureFingerDemand(notes, {}).peakIncludingTails > 2)) {
       throw Error("На участке найден конфликт жестов. Выбери другой отрывок или сложность.");
     }
-    const experimental = memory.changed ? (crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? "A" : "B") : null;
-    const firstChange = memory.notes.find((n, i) => n.lane !== base.notes[i].lane)?.time;
-    pair = { base, memory, from, level, experimental, firstChange, played: new Set(), marks: [], signal: inspection,
-      span: range(from, from + input.duration), source: file ? "Файл" : el(demoId).textContent };
+    pair = { ...comparison, base, versions, from, level, played: new Set(), marks: [], signal: inspection,
+      span: range(from, from + input.duration), source: file ? "Файл" : el(demoId).textContent.split(" · ")[0] };
     el("pair").hidden = false;
-    el("takeA").textContent = experimental ? "Сыграть A" : "Сыграть исходную карту";
-    el("takeB").hidden = el("verdict").hidden = el("observations").hidden = !experimental;
-    status(pair.source + " · " + pair.span + " · " + level + "★. " + (experimental
-      ? "Пройди A и B в любом порядке. Для повтора выбери ту же букву."
+    el("takeA").textContent = pair.blind ? "Сыграть A" : "Сыграть исходную карту";
+    el("takeB").hidden = el("verdict").hidden = el("observations").hidden = !pair.blind;
+    el("takeC").hidden = el("pickC").hidden = !pair.takes.C;
+    status(pair.source + " · " + pair.span + " · " + level + "★. " + (pair.blind
+      ? "Пройди " + (pair.takes.C ? "A, B и C" : "A и B") + " в любом порядке. Для повтора выбери ту же букву."
       : "Различий нет. Попробуй более длинный участок с повтором или другую сложность."));
-    if (!experimental) inspect();
+    if (!pair.blind) inspect();
     el("takeA").focus();
   } catch (error) {
     status(error.message);
@@ -199,9 +236,21 @@ el("prepare").onsubmit = async event => {
 };
 
 function inspect() {
-  const { experimental, memory, from, signal } = pair;
+  const { from, signal } = pair;
   el("inspection").hidden = false;
-  el("key").textContent = experimental ? "Память фраз — " + experimental + " · Исходная — " + (experimental === "A" ? "B" : "A") : "Исходная карта";
+  el("key").textContent = pair.blind ? pair.key : "Исходная карта";
+  el("inspect-version").hidden = pair.versions.length < 2;
+  el("version").replaceChildren(...pair.versions.map((v, i) => new Option(v.name, i)));
+  el("section").replaceChildren();
+  for (const [i, s] of signal.sections.entries()) {
+    el("section").add(new Option(range(from + s.start, from + s.end) + (s.bpm ? " · ≈" + Math.round(s.bpm) + " BPM" : ""), i));
+  }
+  showVersion();
+}
+
+function showVersion() {
+  const { from } = pair;
+  const memory = pair.versions[el("version").selectedIndex];
   el("summary").textContent = "Перенесено нот между дорожками — " + memory.changed + ". Время ударов и жесты сохранены.";
   el("matches").replaceChildren();
   for (const p of memory.phrases) {
@@ -210,15 +259,13 @@ function inspect() {
     addRow("matches", seconds(from + p.source) + " → " + range(from + p.start, from + p.end) +
       " · сходство спектра от " + Math.round(p.similarity * 100) + "% · " + why);
   }
-  el("section").replaceChildren();
-  for (const [i, s] of signal.sections.entries()) {
-    el("section").add(new Option(range(from + s.start, from + s.end) + (s.bpm ? " · ≈" + Math.round(s.bpm) + " BPM" : ""), i));
-  }
   showSection();
 }
+el("version").onchange = showVersion;
 
 function showSection() {
-  const { base, memory, from, signal } = pair;
+  const { base, from, signal } = pair;
+  const memory = pair.versions[el("version").selectedIndex];
   const { start, end } = signal.sections[el("section").selectedIndex];
   const within = t => start <= t && t < end;
   const accents = base.accents.filter(a => within(a.time)).map(a => seconds(from + a.time));
@@ -248,11 +295,12 @@ function journal() {
 }
 el("verdict").onsubmit = event => {
   event.preventDefault();
-  if (!pair?.experimental || pair.played.size < 2 || pair.revealed) return;
+  if (!pair?.blind || pair.played.size !== pair.letters.length || pair.revealed) return;
   const pick = new FormData(event.target).get("pick");
-  const choice = pick === "tie" ? "без разницы" : pick === pair.experimental ? "память фраз" : "исходная";
+  if (pick !== "tie" && !pair.letters.includes(pick)) return;
+  const choice = pick === "tie" ? "без разницы" : pick;
   const entry = [new Date().toLocaleString("ru"), pair.source, el("label").value.trim(), pair.span,
-    pair.level + "★", "память с проверкой второй атаки — " + pair.experimental, "выбор — " + choice,
+    pair.level + "★", pair.key, "выбор — " + choice,
     pair.marks.length ? "неуместные повторы — " + pair.marks.map(formatMark).join(", ") : "", el("comment").value.trim()].filter(Boolean).join(" · ");
   try {
     localStorage.setItem(journalKey, JSON.stringify([entry, ...journal()]));

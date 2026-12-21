@@ -41,7 +41,7 @@ export async function startLab(port = 0) {
       return;
     }
     const asset = path.replace(/^dist\//, "");
-    const type = types[extname(asset)];
+    const type = asset === "assets/tracks/copper-wire.mp3" ? "audio/mpeg" : types[extname(asset)];
     const client = /^(?:(?:assets|core|vendor)\/)?[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.[a-z0-9.]+$/.test(asset)
       && !["app.js", "sw.js"].includes(asset.toLowerCase());
     try {

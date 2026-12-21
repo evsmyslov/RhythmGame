@@ -2,7 +2,7 @@
   <header><strong>Pulsewake<span> / LAB</span></strong><small>Только на этом устройстве</small></header>
   <section class="lab-intro">
     <h1>Память фраз</h1>
-    <p>Когда мотив возвращается, какой рисунок легче подхватить? Сыграй один отрывок дважды. Обе карты используют одни и те же моменты удара.</p>
+    <p>Когда мотив возвращается, какой рисунок легче подхватить? Сравни карты одного отрывка. Моменты ударов в них одинаковые.</p>
     <canvas id="wave" width="1440" height="132" aria-hidden="true"></canvas>
   </section>
   <form id="prepare">
@@ -10,8 +10,11 @@
       <div class="source">
         <label for="recording">Аудиозапись</label>
         <input id="recording" type="file" accept="audio/*">
+      </div>
+      <div class="presets">
         <button type="button" id="demo">Три фразы</button>
         <button type="button" id="duet">Бас и мелодия</button>
+        <button type="button" id="copper">Copper Wire · 3★</button>
       </div>
       <div class="params">
         <label>Сложность<select id="level">
@@ -20,13 +23,14 @@
         </select></label>
         <label>Начало, с<input type="number" min="0" max="599" step="0.1" value="0" required id="from"></label>
         <label>Длина, с<input type="number" min="4" max="60" step="1" value="24" required id="length"></label>
-        <button class="mint" type="submit">Собрать пару</button>
+        <button class="mint" type="submit">Сравнить</button>
       </div>
+      <label class="previous"><input type="checkbox" id="previous"> Добавить прежнюю версию памяти фраз</label>
     </fieldset>
   </form>
   <p id="message" role="status">Попробуй демо или выбери свой файл. Участок анализируется отдельно, до 60 секунд.</p>
   <section id="pair" hidden>
-    <div class="takes"><button id="takeA">Сыграть A</button><button id="takeB">Сыграть B</button></div>
+    <div class="takes"><button id="takeA">Сыграть A</button><button id="takeB">Сыграть B</button><button id="takeC">Сыграть C</button></div>
     <div id="observations">
       <p id="mark-help">Если повтор сбил с ритма, нажми флажок или клавишу M во время игры. Здесь можно убрать случайные отметки.</p>
       <div id="marks"></div>
@@ -37,6 +41,7 @@
         <div class="answers">
           <label><input type="radio" name="pick" value="A" required> A</label>
           <label><input type="radio" name="pick" value="B"> B</label>
+          <label id="pickC"><input type="radio" name="pick" value="C"> C</label>
           <label><input type="radio" name="pick" value="tie"> Без разницы</label>
         </div>
         <label>Метка для журнала<input id="label" maxlength="64" placeholder="Например, вступление № 2"></label>
@@ -47,6 +52,7 @@
   </section>
   <section id="inspection" hidden>
     <h2 id="key"></h2>
+    <label id="inspect-version">Сравнить с исходной картой<select id="version"></select></label>
     <p id="summary"></p>
     <ol id="matches"></ol>
     <details><summary>Инспектор · секции и ноты</summary>
