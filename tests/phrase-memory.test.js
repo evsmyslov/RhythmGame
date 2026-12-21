@@ -9,6 +9,44 @@ import { inspectSignal } from "./fixtures/inspect-signal.js";
 import { rememberPhrases } from "./experiments/phrase-memory.js";
 
 const generate = await chartHandler();
+
+test("PW-023 two competing later peaks cannot veto a real return", () => {
+  const options = { backing: [82, 123, 165, 123], line: [784, 1047, 988, 1175], beat: .43, order: [0, 0] };
+  const { samples, rate } = layeredScore(.26, { ...options, delay: .083 });
+  const second = layeredScore(.26, { ...options, delay: .091 });
+  samples.set(second.samples.subarray(2 * rate), 2 * rate);
+  const { notes } = generate(samples, rate, 2);
+  const { peaks } = inspectSignal(samples);
+  const near = peaks.filter(p => p / rate > 2.74 && p / rate < 2.82);
+  assert.equal(near.length, 2);
+  assert.equal(rememberPhrases(notes, samples, rate, 2, { peaks }).changed, 4);
+});
+
+test("PW-023 a late melody over the same bass can veto a transfer without adding heads", () => {
+  for (const delay of [0, .064]) {
+    for (const change of [0, 1]) {
+      const { samples, rate, attacks } = layeredScore(.30, { delay, order: [0, change] });
+      const { notes } = generate(samples, rate, 2);
+      const { peaks } = inspectSignal(samples);
+      assert.equal(peaks.length, delay ? 16 : 8);
+      assert.equal(notes.length, 8);
+      for (const [i, time] of attacks.flat().entries()) assert.ok(Math.abs(notes[i].time - time) <= .05);
+      const mapped = rememberPhrases(notes, samples, rate, 2, { peaks });
+      if (delay && change) {
+        assert.equal(rememberPhrases(notes, samples, rate, 2, { peaks, follow: false }).changed, 4);
+        // A peak missing from either side is insufficient evidence for a veto.
+        for (const side of [0, 1]) {
+          const partial = peaks.filter((_, i) => i % 2 === 0 || Math.floor(i / 8) === side);
+          assert.equal(rememberPhrases(notes, samples, rate, 2, { peaks: partial }).changed, 4);
+        }
+      }
+      assert.equal(mapped.changed, change ? 0 : 4, JSON.stringify({ delay, change }));
+      assert.deepEqual(mapped.notes.map(n => n.time), notes.map(n => n.time));
+      if (change) assert.deepEqual(mapped.notes, notes);
+    }
+  }
+});
+
 for (const volume of [.08, .15]) test("PW-023 compare the upper line over repeating bass at " + volume, () => {
   for (const order of [[0, 1], [0, 0]]) {
     const { samples, rate } = layeredScore(volume, { order });
@@ -63,8 +101,9 @@ test("PW-023 identical rhythm alone produces a false repeat", () => {
 });
 
 test("PW-022/023 timing, chords, paths and contact budget survive all five levels", () => {
-  for (const score of [{}, heldOut, { beat: .24, order: [0, 1, 0, 0, 1, 0] }]) {
-    const { samples, rate } = phraseScore(score);
+  const scores = [phraseScore(), phraseScore(heldOut), phraseScore({ beat: .24, order: [0, 1, 0, 0, 1, 0] }),
+    layeredScore(.30, { delay: .064, order: [0, 1, 0] })];
+  for (const { samples, rate } of scores) {
     for (let level = 1; level <= 5; level++) {
       const base = generate(samples, rate, level).notes;
       const { notes } = rememberPhrases(base, samples, rate, level, { peaks: inspectSignal(samples).peaks });

@@ -10,7 +10,8 @@
       <div class="source">
         <label for="recording">Аудиозапись</label>
         <input id="recording" type="file" accept="audio/*">
-        <button type="button" id="demo">Демо · три фразы</button>
+        <button type="button" id="demo">Три фразы</button>
+        <button type="button" id="duet">Бас и мелодия</button>
       </div>
       <div class="params">
         <label>Сложность<select id="level">
@@ -26,6 +27,10 @@
   <p id="message" role="status">Попробуй демо или выбери свой файл. Участок анализируется отдельно, до 60 секунд.</p>
   <section id="pair" hidden>
     <div class="takes"><button id="takeA">Сыграть A</button><button id="takeB">Сыграть B</button></div>
+    <div id="observations">
+      <p id="mark-help">Если повтор сбил с ритма, нажми флажок или клавишу M во время игры. Здесь можно убрать случайные отметки.</p>
+      <div id="marks"></div>
+    </div>
     <form id="verdict">
       <fieldset id="vote" disabled>
         <legend>Где лучше чувствуется повтор?</legend>
@@ -53,3 +58,9 @@
   <details id="journal"><summary>Мои сравнения <span id="count"></span></summary><ol id="entries"></ol></details>
   <footer>Без рекордов и рейтинга. В браузере остаются только оценки, параметры сравнения и твои заметки.</footer>
 </main>
+<button type="button" id="flag" class="quiet-button" aria-label="Отметить неуместный повтор" aria-keyshortcuts="M" title="Отметить неуместный повтор (M)" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+    <path d="M5 22V4c5-5 9 4 15-1v11c-6 5-10-4-15 1"/>
+  </svg>
+  <span aria-live="polite"></span>
+</button>

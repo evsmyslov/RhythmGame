@@ -25,6 +25,12 @@ body[data-menu="lab"]:not(.playing-view) { overflow-y:auto; height:auto; backgro
 #lab #message { margin-top:16px; font-size:14px }
 #lab .takes button { flex:1; padding:17px 8px; color:var(--signal); font-size:clamp(16px,3.6vw,22px); background:#1c2b50 }
 #lab .takes button+button { color:#d4c9ff }
+#lab #mark-help { font-size:14px; margin-bottom:8px }
+#lab #marks { display:flex; gap:8px; flex-wrap:wrap }
+#lab #marks button { font:600 14px var(--display); color:#ffd3df; padding:8px 12px }
+#flag { position:relative; color:var(--signal) }
+#flag:has(+ #pause-button:disabled), #game:has(#countdown:not([hidden])) #flag { visibility:hidden }
+#flag span:not(:empty) { position:absolute; right:-2px; bottom:0; padding:1px 5px; border-radius:10px; background:var(--signal); color:#10162c; font-size:12px }
 #lab section:not(.lab-intro),#lab details { border-top:1px solid #374468; padding-top:18px; margin-top:20px }
 #lab summary { cursor:pointer; padding-bottom:12px; font-weight:750 }
 #lab legend { padding:20px 0 10px }
@@ -41,6 +47,7 @@ body[data-menu="lab"] :is(#pause-settings,#defeat-level-button,#fullscreen-butto
 @media(max-width:580px) {
   #lab .params button, #lab .params label:first-child { flex-basis:100% }
   #lab .source label { flex-basis:100% }
-  #lab .source button { width:100% }
+  #lab .source button { flex:1 1 124px; padding:8px 4px; font-size:13px }
+  #lab .source input { flex-basis:100% }
   #lab #wave { height:40px }
 }

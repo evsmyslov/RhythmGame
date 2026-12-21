@@ -1,6 +1,6 @@
 import { RhythmGame } from "/game.js";
 import { decodeTrack, chartTrack } from "/audio.js";
-import { phraseScore } from "/tests/fixtures/phrase-score.js";
+import { phraseScore, layeredScore } from "/tests/fixtures/phrase-score.js";
 import { inspectSignal } from "/tests/fixtures/inspect-signal.js";
 import { inspectChart } from "/tests/fixtures/chart-contacts.js";
 import { measureFingerDemand } from "/tests/fixtures/finger-demand.js";
@@ -9,10 +9,13 @@ import { rememberPhrases } from "/tests/experiments/phrase-memory.js";
 const el = id => document.getElementById(id);
 const status = text => { el("message").textContent = text; };
 const journalKey = "pulsewake-lab-phrases-v1";
-const demo = phraseScore({ rate: 32000 });
+const demos = {
+  demo: () => phraseScore({ rate: 32000 }),
+  duet: () => layeredScore(.30, { rate: 32000, delay: .064, order: [0, 1, 0] })
+};
 const seconds = t => t.toFixed(2) + " с";
 const range = (a, b) => seconds(a) + " – " + seconds(b);
-let pair, active;
+let pair, active, demoId = "demo", demo = demos.demo();
 
 function addRow(parent, text, tag = "li") {
   const row = document.createElement(tag);
@@ -46,6 +49,42 @@ class LabGame extends RhythmGame {
   }
 }
 const game = new LabGame();
+const flag = el("flag");
+el("pause-button").before(flag);
+
+// Use the same local audio clock and calibration as gameplay input.
+// Keep only deliberate marks, never the player's tap history.
+function mark() {
+  if (!pair?.experimental || pair.revealed) return;
+  const time = game.inputChartTime();
+  if (time === null || time < 0 || time >= pair.base.duration) return;
+  pair.marks.push({ letter: active, time: pair.from + time });
+  updateFlag();
+}
+const formatMark = m => m.letter + " · " + seconds(m.time);
+function updateFlag() {
+  const count = pair.marks.filter(m => m.letter === active).length;
+  flag.querySelector("span").textContent = count || "";
+}
+flag.onclick = mark;
+document.addEventListener("keydown", event => {
+  if (event.code === "KeyM" && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) mark();
+});
+
+function showMarks() {
+  el("marks").replaceChildren();
+  pair.marks.forEach((mark, i) => {
+    const label = formatMark(mark);
+    const button = document.createElement("button");
+    button.textContent = label + " ×";
+    button.setAttribute("aria-label", "Убрать отметку " + label);
+    button.onclick = () => {
+      pair.marks.splice(i, 1);
+      showMarks();
+    };
+    el("marks").append(button);
+  });
+}
 el("ready-level").disabled = true;
 el("ready-level").removeAttribute("aria-haspopup");
 el("back-button").title = el("result-back").textContent = el("defeat-home").textContent = "К сравнению";
@@ -53,6 +92,8 @@ el("back-button").setAttribute("aria-label", "К сравнению");
 
 function play(letter) {
   active = letter;
+  flag.hidden = !pair.experimental || Boolean(pair.revealed);
+  updateFlag();
   el("lab").hidden = true;
   document.body.classList.add("playing-view");
   el("game").classList.toggle("mobile-play", matchMedia("(pointer: coarse)").matches);
@@ -67,6 +108,7 @@ function back() {
   el("game").hidden = true;
   el("lab").hidden = false;
   if (pair.experimental && !pair.revealed) {
+    showMarks();
     const next = ["A", "B"].find(letter => !pair.played.has(letter));
     el("vote").disabled = Boolean(next);
     status(next ? "Сыграй " + next + " до итога, пройдя хотя бы первое отличие карт." : "Оба варианта сыграны. Выбери свой или повтори отрывок.");
@@ -82,11 +124,19 @@ function reset() {
   el("pair").hidden = el("inspection").hidden = true;
   el("vote").disabled = true;
   el("verdict").reset();
+  el("marks").replaceChildren();
   waveform(el("recording").files.length ? [] : demo.samples);
   status("Собери новую пару для выбранного участка.");
 }
 el("inputs").oninput = reset;
-el("demo").onclick = () => { el("prepare").reset(); reset(); el("prepare").requestSubmit(); };
+for (const id of Object.keys(demos)) {
+  el(id).onclick = () => {
+    if (demoId !== id) demo = demos[id]();
+    demoId = id;
+    el("prepare").reset();
+    el("prepare").requestSubmit();
+  };
+}
 
 async function excerpt(file, from, length, signal) {
   const decoded = file ? await decodeTrack({ file }, signal, status) : null;
@@ -131,11 +181,11 @@ el("prepare").onsubmit = async event => {
     }
     const experimental = memory.changed ? (crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? "A" : "B") : null;
     const firstChange = memory.notes.find((n, i) => n.lane !== base.notes[i].lane)?.time;
-    pair = { base, memory, from, level, experimental, firstChange, played: new Set(), signal: inspection,
-      span: range(from, from + input.duration), source: file ? "Файл" : "Демо" };
+    pair = { base, memory, from, level, experimental, firstChange, played: new Set(), marks: [], signal: inspection,
+      span: range(from, from + input.duration), source: file ? "Файл" : el(demoId).textContent };
     el("pair").hidden = false;
     el("takeA").textContent = experimental ? "Сыграть A" : "Сыграть исходную карту";
-    el("takeB").hidden = el("verdict").hidden = !experimental;
+    el("takeB").hidden = el("verdict").hidden = el("observations").hidden = !experimental;
     status(pair.source + " · " + pair.span + " · " + level + "★. " + (experimental
       ? "Пройди A и B в любом порядке. Для повтора выбери ту же букву."
       : "Различий нет. Попробуй более длинный участок с повтором или другую сложность."));
@@ -201,14 +251,16 @@ el("verdict").onsubmit = event => {
   if (!pair?.experimental || pair.played.size < 2 || pair.revealed) return;
   const pick = new FormData(event.target).get("pick");
   const choice = pick === "tie" ? "без разницы" : pick === pair.experimental ? "память фраз" : "исходная";
-  const entry = [new Date().toLocaleString("ru"), el("label").value.trim() || pair.source, pair.span,
-    pair.level + "★", "память — " + pair.experimental, "выбор — " + choice, el("comment").value.trim()].filter(Boolean).join(" · ");
+  const entry = [new Date().toLocaleString("ru"), pair.source, el("label").value.trim(), pair.span,
+    pair.level + "★", "память с проверкой второй атаки — " + pair.experimental, "выбор — " + choice,
+    pair.marks.length ? "неуместные повторы — " + pair.marks.map(formatMark).join(", ") : "", el("comment").value.trim()].filter(Boolean).join(" · ");
   try {
     localStorage.setItem(journalKey, JSON.stringify([entry, ...journal()]));
     journal();
     status("Оценка сохранена в этом браузере.");
   } catch { status("Не удалось сохранить. Скопируй результат до выхода — " + entry); }
   pair.revealed = true;
+  el("observations").hidden = true;
   el("vote").disabled = true;
   inspect();
   el("inspection").scrollIntoView({ block: "nearest" });

@@ -45,20 +45,44 @@ function upperConflict(a, b) {
   return Math.max(aa, bb) >= .08 ** 2 && ab < .75 * Math.sqrt(aa * bb);
 }
 
+// A selected bass head can be followed by an unselected melody attack.
+// Only compare such peaks in pairs, and only after the four heads matched.
+function laterAttack(samples, rate, attack, peaks, index, nextHead) {
+  const time = peaks[index] / rate;
+  const delay = time - attack;
+  // A second candidate in the first half of this interval makes the pairing ambiguous.
+  const end = attack + Math.min(.9, nextHead - attack) / 2;
+  if (!Number.isFinite(time) || delay < .040 || time >= end || peaks[index + 1] < end * rate) return null;
+  let bands;
+  return { delay, read() {
+    if (bands === undefined) bands = spectrum(samples, rate, time);
+    return bands;
+  } };
+}
+
 const width = 4;
+const tolerance = .045;
 function match(events, i, j, rhythmOnly) {
   let worst = 1, contrast = false;
   for (let k = 0; k < width; k++) {
     const a = events[i + k], b = events[j + k];
     if (k && (a.time - events[i + k - 1].time > .9 || b.time - events[j + k - 1].time > .9)) return 0;
-    if (Math.abs((a.time - events[i].time) - (b.time - events[j].time)) > .045) return 0;
+    if (Math.abs((a.time - events[i].time) - (b.time - events[j].time)) > tolerance) return 0;
     if (!rhythmOnly) {
       worst = Math.min(worst, similarity(a.bands, b.bands));
       if (worst < .9 || upperConflict(a.bands, b.bands)) return 0;
       if (similarity(a.bands, events[i].bands) < .78) contrast = true;
     }
   }
-  return rhythmOnly || contrast ? worst : 0;
+  if (rhythmOnly) return worst;
+  if (!contrast) return 0;
+  for (let k = 0; k < width; k++) {
+    const a = events[i + k].later, b = events[j + k].later;
+    if (!a || !b || Math.abs(a.delay - b.delay) > tolerance) continue;
+    const x = a.read(), y = b.read();
+    if (x && y && (similarity(x, y) < .9 || upperConflict(x, y))) return 0;
+  }
+  return worst;
 }
 
 // Reject the entire proposed figure if the production spacer would have to
@@ -69,7 +93,7 @@ function fits(notes, level) {
     note.lane === notes[i].lane && (!note.path || note.path.every((p, k) => p.lane === notes[i].path[k].lane)));
 }
 
-export function rememberPhrases(base, samples, rate, level, { rhythmOnly = false, peaks = [] } = {}) {
+export function rememberPhrases(base, samples, rate, level, { rhythmOnly = false, peaks = [], follow = true } = {}) {
   const events = [];
   let tail = -Infinity, cursor = 0;
   for (let i = 0; i < base.length;) {
@@ -85,6 +109,8 @@ export function rememberPhrases(base, samples, rate, level, { rhythmOnly = false
     const isolated = peaks[cursor] <= limit && !(peaks[cursor + 1] <= limit);
     const attack = isolated ? peaks[cursor] / rate : time;
     events.push({ time, first, tap: i === first + 1 && time > tail,
+      later: follow && isolated && !rhythmOnly
+        ? laterAttack(samples, rate, attack, peaks, cursor + 1, base[i]?.time ?? samples.length / rate) : null,
       bands: rhythmOnly ? null : spectrum(samples, rate, attack) });
   }
 

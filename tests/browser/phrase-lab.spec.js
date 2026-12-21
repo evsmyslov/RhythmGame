@@ -15,6 +15,7 @@ test("PW-023 blind pair plays a local excerpt without writing a best or adding a
   page.on("request", request => {
     if (request.method() !== "GET" || new URL(request.url()).origin !== url) outside.push(request.url());
   });
+  await page.addInitScript(() => localStorage.setItem("ritm-timing-offset", "50"));
   await page.goto(url);
   await page.evaluate(() => localStorage.setItem("ritm-best-v1:glass-ferry-v2:1", '{"score":1234}'));
   const { samples } = phraseScore();
@@ -40,19 +41,30 @@ test("PW-023 blind pair plays a local excerpt without writing a best or adding a
     await expect(page.locator("#inspection")).toBeHidden();
     await expect(page.locator("#verdict button")).toBeDisabled();
     await page.locator("#take" + letter).click();
+    await expect(page.locator("#flag")).toBeHidden();
+    await page.keyboard.press("m");
     await page.evaluate(() => { window.clock = 0; });
     await page.locator("#start-button").click();
     await expect(page.locator("#countdown")).toBeVisible();
+    await expect(page.locator("#flag")).toBeHidden();
+    await page.keyboard.press("m");
     await expect(page.locator("#countdown")).toBeHidden({ timeout: 10000 });
     await page.waitForFunction(() => window.current?.phase === "playing");
+    await page.evaluate(() => { window.clock = .35; });
+    await page.locator("#flag").click();
+    await page.evaluate(() => { window.clock = .45; });
+    await page.keyboard.down("m");
+    await page.keyboard.down("m"); // auto-repeat
+    await page.keyboard.up("m");
+    await expect(page.locator("#flag span")).toHaveText("2");
     patterns.push(await page.evaluate(() => {
       const { track } = current;
       for (const note of track.notes) {
-        window.clock = note.time;
+        window.clock = note.time + current.timingOffset;
         const code = ["KeyD", "KeyF", "KeyJ", "KeyK"][note.lane];
         for (const type of ["keydown", "keyup"]) document.dispatchEvent(new KeyboardEvent(type, { code }));
       }
-      window.clock = track.duration;
+      window.clock = track.duration + current.timingOffset;
       return track.notes;
     }));
     await expect(page.locator("#result-back")).toBeVisible();
@@ -60,10 +72,15 @@ test("PW-023 blind pair plays a local excerpt without writing a best or adding a
     await expect(page.locator("#result-record")).toBeHidden();
     await expect(page.locator("#result-board")).toBeHidden();
     await page.locator("#result-back").click();
+    await expect(page.locator("#marks")).toContainText(letter + " · 1.30 с");
+    await page.getByRole("button", { name: "Убрать отметку " + letter + " · 1.30 с" }).click();
+    await expect(page.locator("#marks")).toContainText(letter + " · 1.40 с");
   }
   expect(patterns[0].map(n => n.time)).toEqual(patterns[1].map(n => n.time));
   expect(patterns[0]).not.toEqual(patterns[1]);
-  expect(await page.evaluate(() => ({...localStorage}))).toEqual({ "ritm-best-v1:glass-ferry-v2:1": '{"score":1234}' });
+  expect(await page.evaluate(() => ({...localStorage}))).toEqual({
+    "ritm-best-v1:glass-ferry-v2:1": '{"score":1234}', "ritm-timing-offset": "50"
+  });
   await page.locator('[name=pick][value=A]').check();
   await page.locator("#label").fill("проверка 2");
   await page.locator("#comment").fill("узнаю повтор <b>тут</b>");
@@ -77,10 +94,43 @@ test("PW-023 blind pair plays a local excerpt without writing a best or adding a
   await page.locator("#journal summary").click();
   await expect(page.locator("#entries")).toContainText("узнаю повтор <b>тут</b>");
   await expect(page.locator("#entries")).toContainText("проверка 2");
+  await expect(page.locator("#entries")).toContainText("неуместные повторы — B · 1.40 с, A · 1.40 с");
+  await expect(page.locator("#entries")).not.toContainText("1.30 с");
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("private.wav");
   expect(await page.evaluate(() => indexedDB.databases())).toEqual([]);
   expect(await page.evaluate(() => navigator.serviceWorker.getRegistrations().then(list => list.length))).toBe(0);
   expect(outside).toEqual([]);
+  expect(await page.pageErrors()).toEqual([]);
+});
+
+test("PW-023 bass demo changes only the returning melody, even on a narrow screen", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(url);
+  await page.locator("#duet").click();
+  await expect(page.locator("#message")).toContainText("Бас и мелодия");
+  await expect(page.locator("#takeB")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await page.evaluate(async () => {
+    const { RhythmGame } = await import("/game.js");
+    const open = RhythmGame.prototype.open;
+    window.patterns = [];
+    RhythmGame.prototype.open = function (track) {
+      window.patterns.push(track.notes);
+      return open.call(this, track);
+    };
+  });
+  for (const letter of ["A", "B"]) {
+    await page.locator("#take" + letter).click();
+    await page.locator("#back-button").click();
+    await expect(page.locator("#inspection")).toBeHidden();
+    await expect(page.locator("#verdict button")).toBeDisabled();
+  }
+  const [a, b] = await page.evaluate(() => window.patterns);
+  expect(a).toHaveLength(12);
+  expect(a.map(n => n.time)).toEqual(b.map(n => n.time));
+  expect(a.slice(0, 8)).toEqual(b.slice(0, 8));
+  expect(a.filter((n, i) => n.lane !== b[i].lane)).toHaveLength(3);
+  expect([a, b].filter(notes => notes.slice(0, 4).every((n, i) => n.lane === notes[i + 8].lane))).toHaveLength(1);
   expect(await page.pageErrors()).toEqual([]);
 });
 

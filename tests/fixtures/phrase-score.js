@@ -26,9 +26,10 @@ export function phraseScore({ rate = 16000, beat = .5, notes = [147, 220, 330, 1
 }
 
 export function layeredScore(volume, { backing = [110, 246, 110, 246], line = [440, 554, 659, 392],
-  order = [0, 1], beat = .5 } = {}) {
-  const mix = phraseScore({ notes: backing, order: [0, 0], beat });
-  const lead = phraseScore({ notes: line, order, beat });
-  mix.samples = mix.samples.map((v, i) => .70 * v + volume * lead.samples[i]);
+  order = [0, 1], beat = .5, delay = 0, rate = 16000 } = {}) {
+  const mix = phraseScore({ notes: backing, order: order.map(() => 0), beat, rate });
+  const lead = phraseScore({ notes: line, order, beat, rate });
+  const offset = Math.round(delay * rate);
+  mix.samples = mix.samples.map((v, i) => .70 * v + volume * (i < offset ? 0 : lead.samples[i - offset]));
   return mix;
 }
