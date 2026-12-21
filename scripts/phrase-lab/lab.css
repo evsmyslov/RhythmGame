@@ -17,8 +17,9 @@ body[data-menu="lab"]:not(.playing-view) { overflow-y:auto; height:auto; backgro
 #lab .source input { flex:1 1 220px; padding:7px; color:#cad6ed }
 #lab .presets { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
 #lab .presets button { flex:1 1 140px }
-#lab .previous { display:flex; align-items:center; gap:8px; padding:12px 0 4px; cursor:pointer }
-#lab .previous input { margin:0; width:20px; height:20px; flex:none; accent-color:var(--signal) }
+#lab .variants { display:flex; flex-wrap:wrap; gap:0 18px; margin-top:8px }
+#lab .variants label { display:flex; align-items:center; gap:8px; padding:8px 0; cursor:pointer }
+#lab .variants input { margin:0; width:20px; height:20px; flex:none; accent-color:var(--signal) }
 #lab input::file-selector-button { color:#0c1835; background:#bdcafd; border:0; border-radius:7px; padding:7px 12px; margin-right:10px; cursor:pointer }
 #lab .params { align-items:end; margin-top:14px }
 #lab .params label { flex:1 1 80px; min-width:0 }

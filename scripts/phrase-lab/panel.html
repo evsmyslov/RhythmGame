@@ -25,7 +25,11 @@
         <label>Длина, с<input type="number" min="4" max="60" step="1" value="24" required id="length"></label>
         <button class="mint" type="submit">Сравнить</button>
       </div>
-      <label class="previous"><input type="checkbox" id="previous"> Добавить прежнюю версию памяти фраз</label>
+      <div class="variants" role="radiogroup" aria-label="Варианты для сравнения">
+        <label><input type="radio" name="variant" checked> Исходная и память фраз</label>
+        <label><input type="radio" name="variant" id="previous"> Добавить прежнюю версию памяти фраз</label>
+        <label><input type="radio" name="variant" id="upper"> Добавить проверку верхней полосы</label>
+      </div>
     </fieldset>
   </form>
   <p id="message" role="status">Попробуй демо или выбери свой файл. Участок анализируется отдельно, до 60 секунд.</p>

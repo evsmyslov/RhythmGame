@@ -19,3 +19,13 @@ export function inspectSignal(samples) {
   }
   return { peaks, sections, gridFrames };
 }
+
+// Follow audio.js monoSamples so the inspector and the released worker see the same 16 kHz PCM.
+export function inspectPCM(buffer) {
+  const left = buffer.getChannelData(0), right = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : left;
+  const pcm = new Float32Array(Math.floor(buffer.length / 2));
+  for (let i = 0, f = 0; i < pcm.length; i++, f += 2) {
+    pcm[i] = (left[f] + left[f + 1]) * .35 + (right[f] + right[f + 1]) * .15;
+  }
+  return pcm;
+}

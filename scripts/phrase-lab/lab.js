@@ -1,7 +1,7 @@
 import { RhythmGame } from "/game.js";
 import { decodeTrack, chartTrack } from "/audio.js";
 import { phraseScore, layeredScore } from "/tests/fixtures/phrase-score.js";
-import { inspectSignal } from "/tests/fixtures/inspect-signal.js";
+import { inspectSignal, inspectPCM } from "/tests/fixtures/inspect-signal.js";
 import { inspectChart } from "/tests/fixtures/chart-contacts.js";
 import { measureFingerDemand } from "/tests/fixtures/finger-demand.js";
 import { rememberPhrases } from "/tests/experiments/phrase-memory.js";
@@ -134,11 +134,13 @@ for (const id of Object.keys(demos)) {
   el(id).onclick = () => {
     if (demoId !== id) demo = demos[id]();
     demoId = id;
+    const upper = el("upper").checked;
     el("prepare").reset();
+    if (upper) el("upper").checked = true;
     if (id === "copper") {
       el("level").value = "3";
       el("length").value = "60";
-      el("previous").checked = true;
+      if (!upper) el("previous").checked = true;
     }
     el("prepare").requestSubmit();
   };
@@ -156,16 +158,6 @@ async function excerpt(file, from, length, signal) {
     buffer.copyToChannel((source?.getChannelData(i) ?? demo.samples).subarray(offset, offset + size), i);
   }
   return { buffer, duration: buffer.duration, paletteId: decoded?.paletteId ?? "lab-demo" };
-}
-
-// Follow audio.js monoSamples so the inspector and the released worker see the same 16 kHz PCM.
-function inspectPCM(buffer) {
-  const left = buffer.getChannelData(0), right = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : left;
-  const pcm = new Float32Array(Math.floor(buffer.length / 2));
-  for (let i = 0, f = 0; i < pcm.length; i++, f += 2) {
-    pcm[i] = (left[f] + left[f + 1]) * .35 + (right[f] + right[f + 1]) * .15;
-  }
-  return pcm;
 }
 
 // All versions keep the same ordered heads and paths. Give identical lane
@@ -208,10 +200,11 @@ el("prepare").onsubmit = async event => {
     const samples = inspectPCM(input.buffer);
     waveform(samples);
     const inspection = inspectSignal(samples);
-    const versions = (el("previous").checked ? [true, false] : [true]).map(follow => ({
-      name: follow ? "Память фраз со второй атакой" : "Память фраз по первой атаке",
-      ...rememberPhrases(base.notes, samples, 16000, level, { peaks: inspection.peaks, follow })
-    }));
+    const version = (name, options) => ({ name,
+      ...rememberPhrases(base.notes, samples, 16000, level, { peaks: inspection.peaks, ...options }) });
+    const versions = [version("Память фраз со второй атакой")];
+    if (el("previous").checked) versions.push(version("Память фраз по первой атаке", { follow: false }));
+    if (el("upper").checked) versions.push(version("Память фраз с проверкой верхней полосы", { wideUpper: "tail" }));
     const comparison = blindTakes(base, versions);
     if (Object.values(comparison.takes).some(({ notes }) =>
       inspectChart(notes).contacts.length || measureFingerDemand(notes, {}).peakIncludingTails > 2)) {

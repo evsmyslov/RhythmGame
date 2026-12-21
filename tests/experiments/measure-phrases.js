@@ -123,7 +123,8 @@ function benchmark({ samples, rate }, modes) {
     for (const mode of i % 2 ? modes : modes.toReversed()) {
       const start = performance.now();
       const { notes } = generate(samples, rate, level);
-      if (mode !== "baseline") rememberPhrases(notes, samples, rate, level, { peaks, follow: mode !== "firstOnly" });
+      if (mode !== "baseline") rememberPhrases(notes, samples, rate, level,
+        { peaks, follow: mode !== "firstOnly", wideUpper: mode === "upper" ? "tail" : undefined });
       if (i >= 0) runs[mode].push(performance.now() - start);
     }
   }
@@ -137,3 +138,4 @@ function benchmark({ samples, rate }, modes) {
 const order = Array.from({length: 23}, (_, i) => i % 2);
 benchmark(phraseScore({ order }), ["baseline", "withMemory"]);
 benchmark(layeredScore(.30, { order, delay: .064 }), ["firstOnly", "withMemory"]);
+benchmark(layeredScore(.30, { order, delay: .064 }), ["withMemory", "upper"]);

@@ -10,6 +10,25 @@ import { rememberPhrases } from "./experiments/phrase-memory.js";
 
 const generate = await chartHandler();
 
+test("PW-023 a delayed upper line needs two disagreements before it can veto a repeat", () => {
+  const line = [659, 440, 587, 554];
+  const options = { backing: [98, 123, 147, 165], beat: .51, order: [0, 0] };
+  for (const [returning, veto] of [[line, false], [[880, 440, 587, 554], false], [[880, 784, 587, 554], true]]) {
+    const { samples, rate, attacks } = layeredScore(.26, { ...options, line, delay: .064 });
+    const second = layeredScore(.26, { ...options, line: returning, delay: .139 });
+    const split = Math.round(rate * (attacks[1][0] - .1));
+    samples.set(second.samples.subarray(split), split);
+    const { notes } = generate(samples, rate, 2);
+    assert.equal(notes.length, 8);
+    const { peaks } = inspectSignal(samples);
+    const current = rememberPhrases(notes, samples, rate, 2, { peaks });
+    assert.ok(current.changed > 0);
+    const upper = rememberPhrases(notes, samples, rate, 2, { peaks, wideUpper: "tail" });
+    assert.deepEqual(upper.notes, veto ? notes : current.notes);
+    assert.deepEqual(rememberPhrases(notes, samples, rate, 2, { peaks, wideUpper: "tail" }), upper);
+  }
+});
+
 test("PW-023 two competing later peaks cannot veto a real return", () => {
   const options = { backing: [82, 123, 165, 123], line: [784, 1047, 988, 1175], beat: .43, order: [0, 0] };
   const { samples, rate } = layeredScore(.26, { ...options, delay: .083 });

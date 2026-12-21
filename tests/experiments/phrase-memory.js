@@ -54,7 +54,7 @@ function laterAttack(samples, rate, attack, peaks, index, nextHead) {
   const end = attack + Math.min(.9, nextHead - attack) / 2;
   if (!Number.isFinite(time) || delay < .040 || time >= end || peaks[index + 1] < end * rate) return null;
   let bands;
-  return { delay, read() {
+  return { time, delay, read() {
     if (bands === undefined) bands = spectrum(samples, rate, time);
     return bands;
   } };
@@ -62,7 +62,38 @@ function laterAttack(samples, rate, attack, peaks, index, nextHead) {
 
 const width = 4;
 const tolerance = .045;
-function match(events, i, j, rhythmOnly) {
+// Look past the initial transient without relying on an extra detected onset.
+// Cache at most five 32 ms windows per event. Stop before the next chart head.
+function upperTail(samples, rate, attack, nextHead) {
+  let result;
+  return () => {
+    if (result !== undefined) return result;
+    const sum = new Float32Array(64);
+    let count = 0;
+    for (let i = 0; i < 5; i++) {
+      const time = attack + .160 + i * .032;
+      if (time + .064 >= nextHead) break;
+      const frame = spectrum(samples, rate, time);
+      if (!frame) continue;
+      for (let k = 0; k < sum.length; k++) sum[k] += frame[k];
+      count++;
+    }
+    const norm = Math.hypot(...sum);
+    result = count < 2 ? null : sum.map(v => v / norm);
+    return result;
+  };
+}
+
+function changedLine(events, i, j) {
+  let conflicts = 0;
+  for (let k = 0; k < width; k++) {
+    const a = events[i + k].upper(), b = events[j + k].upper();
+    if (a && b && upperConflict(a, b) && ++conflicts === 2) return true;
+  }
+  return false;
+}
+
+function match(events, i, j, { rhythmOnly, wideUpper, onWidePair }) {
   let worst = 1, contrast = false;
   for (let k = 0; k < width; k++) {
     const a = events[i + k], b = events[j + k];
@@ -78,10 +109,22 @@ function match(events, i, j, rhythmOnly) {
   if (!contrast) return 0;
   for (let k = 0; k < width; k++) {
     const a = events[i + k].later, b = events[j + k].later;
-    if (!a || !b || Math.abs(a.delay - b.delay) > tolerance) continue;
+    if (!a || !b) continue;
+    if (Math.abs(a.delay - b.delay) > tolerance) {
+      // Benchmark control only. Compare isolated peaks even at different delays.
+      if (wideUpper === "raw") {
+        const x = a.read(), y = b.read();
+        if (!x || !y) continue;
+        const conflict = upperConflict(x, y);
+        onWidePair?.(a.time, b.time, conflict);
+        if (conflict) return 0;
+      }
+      continue;
+    }
     const x = a.read(), y = b.read();
     if (x && y && (similarity(x, y) < .9 || upperConflict(x, y))) return 0;
   }
+  if (wideUpper === "tail" && changedLine(events, i, j)) return 0;
   return worst;
 }
 
@@ -93,7 +136,8 @@ function fits(notes, level) {
     note.lane === notes[i].lane && (!note.path || note.path.every((p, k) => p.lane === notes[i].path[k].lane)));
 }
 
-export function rememberPhrases(base, samples, rate, level, { rhythmOnly = false, peaks = [], follow = true } = {}) {
+export function rememberPhrases(base, samples, rate, level, options = {}) {
+  const { rhythmOnly = false, peaks = [], follow = true, wideUpper } = options;
   const events = [];
   let tail = -Infinity, cursor = 0;
   for (let i = 0; i < base.length;) {
@@ -108,9 +152,11 @@ export function rememberPhrases(base, samples, rate, level, { rhythmOnly = false
     while (cursor < peaks.length && peaks[cursor] < (time - .035) * rate) cursor++;
     const isolated = peaks[cursor] <= limit && !(peaks[cursor + 1] <= limit);
     const attack = isolated ? peaks[cursor] / rate : time;
+    const end = base[i]?.time ?? samples.length / rate;
     events.push({ time, first, tap: i === first + 1 && time > tail,
       later: follow && isolated && !rhythmOnly
-        ? laterAttack(samples, rate, attack, peaks, cursor + 1, base[i]?.time ?? samples.length / rate) : null,
+        ? laterAttack(samples, rate, attack, peaks, cursor + 1, end) : null,
+      upper: wideUpper === "tail" && !rhythmOnly ? upperTail(samples, rate, attack, end) : null,
       bands: rhythmOnly ? null : spectrum(samples, rate, attack) });
   }
 
@@ -119,7 +165,7 @@ export function rememberPhrases(base, samples, rate, level, { rhythmOnly = false
   for (let j = width; j + width <= events.length; j++) {
     let best = 0, source;
     for (let i = 0; i <= j - width; i++) {
-      const score = match(events, i, j, rhythmOnly);
+      const score = match(events, i, j, options);
       if (score > best + 1e-6) { best = score; source = i; }
     }
     if (!best) continue;
