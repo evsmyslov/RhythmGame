@@ -1,5 +1,9 @@
 import { spaceGestures } from "../../dist/chart-spacing.js";
 
+function magnitude(a, b, factor) {
+  return Math.sqrt(Math.max(0, a * a + b * b - factor * a * b));
+}
+
 // 32 ms of 16 kHz PCM. Contiguous DFT bins avoid gaps between upper pitches.
 // Centre the Hann window 24 ms after the attack, then normalise for gain.
 function spectrum(samples, rate, time) {
@@ -10,15 +14,26 @@ function spectrum(samples, rate, time) {
     window[i] = (samples[start + i] || 0) * (.5 - .5 * Math.cos(2 * Math.PI * i / n));
   }
   const bands = new Float32Array(64);
-  for (let k = 0; k < bands.length; k++) {
-    const factor = 2 * Math.cos(2 * Math.PI * (k + 1) / n);
-    let a = 0, b = 0;
+  // Four independent Goertzel recurrences keep the same bins and arithmetic
+  // while letting the CPU overlap the dependent steps within each bin.
+  for (let k = 0; k < bands.length; k += 4) {
+    const f0 = 2 * Math.cos(2 * Math.PI * (k + 1) / n);
+    const f1 = 2 * Math.cos(2 * Math.PI * (k + 2) / n);
+    const f2 = 2 * Math.cos(2 * Math.PI * (k + 3) / n);
+    const f3 = 2 * Math.cos(2 * Math.PI * (k + 4) / n);
+    let a0 = 0, a1 = 0, a2 = 0, a3 = 0;
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0;
     for (let i = 0; i < n; i++) {
-      const next = window[i] + factor * a - b;
-      b = a;
-      a = next;
+      const x = window[i];
+      const c0 = x + f0 * a0 - b0, c1 = x + f1 * a1 - b1;
+      const c2 = x + f2 * a2 - b2, c3 = x + f3 * a3 - b3;
+      b0 = a0; b1 = a1; b2 = a2; b3 = a3;
+      a0 = c0; a1 = c1; a2 = c2; a3 = c3;
     }
-    bands[k] = Math.sqrt(Math.max(0, a * a + b * b - factor * a * b));
+    bands[k] = magnitude(a0, b0, f0);
+    bands[k + 1] = magnitude(a1, b1, f1);
+    bands[k + 2] = magnitude(a2, b2, f2);
+    bands[k + 3] = magnitude(a3, b3, f3);
   }
   const norm = Math.hypot(...bands);
   if (norm < 1e-5) return null;
@@ -62,15 +77,12 @@ function laterAttack(samples, rate, attack, peaks, index, nextHead) {
 
 const width = 4;
 const tolerance = .045;
-// Look past the initial transient without relying on an extra detected onset.
-// Cache at most five 32 ms windows per event. Stop before the next chart head.
-function upperTail(samples, rate, attack, nextHead) {
-  let result;
-  return () => {
-    if (result !== undefined) return result;
-    const sum = new Float32Array(64);
-    let count = 0;
-    for (let i = 0; i < 5; i++) {
+// Look past the initial transient. Read five windows first, then at most
+// four more only to recheck a disputed phrase. Never cross a chart head.
+function upperTail(samples, rate, attack, nextHead, allowLong) {
+  let short, long, count = 0, sum;
+  function accumulate(from, end) {
+    for (let i = from; i < end; i++) {
       const time = attack + .160 + i * .032;
       if (time + .064 >= nextHead) break;
       const frame = spectrum(samples, rate, time);
@@ -78,17 +90,46 @@ function upperTail(samples, rate, attack, nextHead) {
       for (let k = 0; k < sum.length; k++) sum[k] += frame[k];
       count++;
     }
-    const norm = Math.hypot(...sum);
-    result = count < 2 ? null : sum.map(v => v / norm);
-    return result;
+  }
+  return (extend = false) => {
+    if (short === undefined) {
+      sum = new Float32Array(64);
+      accumulate(0, 5);
+      const norm = Math.hypot(...sum);
+      short = count < 2 ? null : sum.map(v => v / norm);
+      if (!allowLong || !short) sum = null;
+    }
+    if (!extend || !short) return short;
+    if (long === undefined) {
+      const previous = count;
+      accumulate(5, 9);
+      const upper = sum.subarray(12);
+      const energy = Math.hypot(...upper);
+      long = energy >= .08 * Math.hypot(...sum)
+        ? { bands: upper.map(v => v / energy), extended: count > previous } : null;
+      sum = null;
+    }
+    return long;
   };
 }
 
-function changedLine(events, i, j) {
+// A shifted entrance can put different parts of the same line in short windows.
+// Require fresh evidence and a strong upper-band match at every position.
+function sameSustain(events, i, j) {
+  for (let k = 0; k < width; k++) {
+    const a = events[i + k].upper(true), b = events[j + k].upper(true);
+    if (!a || !b || !(a.extended || b.extended) || similarity(a.bands, b.bands) < .85) return false;
+  }
+  return true;
+}
+
+function changedLine(events, i, j, allowLong) {
   let conflicts = 0;
   for (let k = 0; k < width; k++) {
     const a = events[i + k].upper(), b = events[j + k].upper();
-    if (a && b && upperConflict(a, b) && ++conflicts === 2) return true;
+    if (a && b && upperConflict(a, b) && ++conflicts === 2) {
+      return !allowLong || !sameSustain(events, i, j);
+    }
   }
   return false;
 }
@@ -124,7 +165,7 @@ function match(events, i, j, { rhythmOnly, wideUpper, onWidePair }) {
     const x = a.read(), y = b.read();
     if (x && y && (similarity(x, y) < .9 || upperConflict(x, y))) return 0;
   }
-  if (wideUpper === "tail" && changedLine(events, i, j)) return 0;
+  if (events[i].upper && changedLine(events, i, j, wideUpper === "sustain")) return 0;
   return worst;
 }
 
@@ -138,6 +179,7 @@ function fits(notes, level) {
 
 export function rememberPhrases(base, samples, rate, level, options = {}) {
   const { rhythmOnly = false, peaks = [], follow = true, wideUpper } = options;
+  const useUpper = !rhythmOnly && (wideUpper === "tail" || wideUpper === "sustain");
   const events = [];
   let tail = -Infinity, cursor = 0;
   for (let i = 0; i < base.length;) {
@@ -156,7 +198,7 @@ export function rememberPhrases(base, samples, rate, level, options = {}) {
     events.push({ time, first, tap: i === first + 1 && time > tail,
       later: follow && isolated && !rhythmOnly
         ? laterAttack(samples, rate, attack, peaks, cursor + 1, end) : null,
-      upper: wideUpper === "tail" && !rhythmOnly ? upperTail(samples, rate, attack, end) : null,
+      upper: useUpper ? upperTail(samples, rate, attack, end, wideUpper === "sustain") : null,
       bands: rhythmOnly ? null : spectrum(samples, rate, attack) });
   }
 

@@ -1,5 +1,5 @@
 // Controlled edits, not intact performances. Repeat the same four Groove hits.
-// On the return, keep or rotate four MusicNet excerpts, changing only their delay.
+// Keep or rotate four MusicNet excerpts, with identical timing and gain in both arms.
 import assert from "node:assert/strict";
 import { annotatedRecordings } from "../fixtures/rhythm-inspection.js";
 import { chartHandler } from "../fixtures/chart-harness.js";
@@ -9,8 +9,13 @@ import { rememberPhrases } from "./phrase-memory.js";
 const [drums, music, set = "main"] = process.argv.slice(2);
 assert.ok(drums && music, "Pass prepared Groove and MusicNet directories");
 const generate = await chartHandler();
-const reverse = set === "reverse";
-assert.ok(reverse || set === "main");
+const series = {
+  main: { period: .5, first: .064, delays: [.119, .139, .159, .179], durations: [.16], gains: [.12, .26] },
+  reverse: { period: .48, first: .201, delays: [.052, .079, .117, .144], durations: [.12, .20, .27], gains: [.12, .26] },
+  middle: { period: .53, first: .222, delays: [.067, .091, .121, .155], durations: [.19, .25, .29], gains: [.16, .23] }
+};
+assert.ok(Object.hasOwn(series, set), "Expected main, reverse or middle");
+const { period, first, delays, durations, gains } = series[set];
 const rate = 16000, level = 2;
 
 async function cuts(directory, corpus, duration) {
@@ -19,7 +24,7 @@ async function cuts(directory, corpus, duration) {
     assert.equal(track.corpus, corpus);
     const frames = track.accents ?? track.truth;
     const line = [];
-    let last = -rate;
+    let last = set === "middle" ? track.samples.length / 2 : -rate;
     for (const frame of frames) {
       if (frame - last < .4 * rate || frame + Math.round(duration * rate) > track.samples.length) continue;
       const clip = track.samples.slice(frame, frame + Math.round(duration * rate));
@@ -40,30 +45,28 @@ async function cuts(directory, corpus, duration) {
 }
 
 function mix(beat, line, gain, change, delay) {
-  const samples = new Float32Array(5.5 * rate);
+  const samples = new Float32Array((set === "middle" ? 6 : 5.5) * rate);
   const times = [];
-  const period = reverse ? .48 : .5;
   for (let i = 0; i < 8; i++) {
     const second = i >= 4;
     const time = .55 + i * period + (second ? period : 0);
     times.push(time);
     const start = Math.round(time * rate);
-    const offset = Math.round((second ? delay : (reverse ? .201 : .064)) * rate);
+    const offset = Math.round((second ? delay : first) * rate);
     const low = beat[i % 4], high = line[(i + (second && change ? 1 : 0)) % 4];
     for (let j = 0; j < low.length; j++) {
       samples[start + j] += .70 * low[j];
-      samples[start + offset + j] += gain * high[j] * (reverse && second ? .72 : 1);
+      samples[start + offset + j] += gain * high[j] * (set !== "main" && second ? .72 : 1);
     }
   }
   return { samples, times };
 }
 
-const delays = reverse ? [.052, .079, .117, .144] : [.119, .139, .159, .179];
-for (const duration of reverse ? [.12, .20, .27] : [.16]) {
+for (const duration of durations) {
   const beats = await cuts(drums, "groove", duration);
   const lines = await cuts(music, "musicnet", duration);
-  for (const gain of [.12, .26]) {
-    const stats = () => ({ total: 0, complete: 0, control: 0, raw: 0, tail: 0 });
+  for (const gain of gains) {
+    const stats = () => ({ total: 0, complete: 0, control: 0, raw: 0, tail: 0, sustain: 0, restored: 0, lost: 0 });
     const report = { duration, gain, same: stats(), rotated: stats() };
     for (const [i, line] of lines.entries()) {
       for (const [j, delay] of delays.entries()) {
@@ -76,9 +79,13 @@ for (const duration of reverse ? [.12, .20, .27] : [.16]) {
           if (notes.length !== 8 || notes.some((n, k) => Math.abs(n.time - times[k]) > .05)) continue;
           arm.complete++;
           const { peaks } = inspectSignal(samples);
-          for (const mode of ["control", "raw", "tail"]) {
+          let previous;
+          for (const mode of ["control", "raw", "tail", "sustain"]) {
             const wideUpper = mode === "control" ? false : mode;
-            if (rememberPhrases(notes, samples, rate, level, { peaks, wideUpper }).changed) arm[mode]++;
+            const moved = rememberPhrases(notes, samples, rate, level, { peaks, wideUpper }).changed > 0;
+            if (moved) arm[mode]++;
+            if (mode === "tail") previous = moved;
+            if (mode === "sustain" && moved !== previous) arm[moved ? "restored" : "lost"]++;
           }
         }
       }

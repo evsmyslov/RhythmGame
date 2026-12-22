@@ -33,3 +33,23 @@ export function layeredScore(volume, { backing = [110, 246, 110, 246], line = [4
   mix.samples = mix.samples.map((v, i) => .70 * v + volume * (i < offset ? 0 : lead.samples[i - offset]));
   return mix;
 }
+
+// A two-tone figure over each bass hit. The middle phrase rotates the line.
+// The last phrase restores it, still 122 ms earlier and quieter than the first.
+export function shiftedLine(rate = 16000) {
+  const mix = phraseScore({ rate, order: [0, 0, 0], beat: .52, notes: [98, 123, 147, 165] });
+  const line = [659, 880, 523, 740];
+  for (const [phrase, times] of mix.attacks.entries()) {
+    const gain = .13 * (phrase ? .72 : 1);
+    for (const [slot, time] of times.entries()) {
+      const start = Math.round(rate * (time + (phrase ? .079 : .201)));
+      for (let j = 0; j < rate * .27; j++) {
+        const t = j / rate;
+        const index = (slot + Number(phrase === 1) + Number(t >= .12)) % line.length;
+        const fade = Math.min(1, t * 200, Math.abs(t - .12) * 200, (.27 - t) * 200);
+        mix.samples[start + j] += gain * fade * Math.sin(2 * Math.PI * line[index] * t);
+      }
+    }
+  }
+  return mix;
+}

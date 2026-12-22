@@ -84,12 +84,22 @@ function compare(pcm, { id, truth, corpus }, start, mode, report) {
     const { notes } = generate(pcm, rate, level);
     const current = rememberPhrases(notes, pcm, rate, level, { peaks });
     check(notes, current.notes, pcm.length / rate, level);
-    for (const wideUpper of ["raw", "tail"]) {
+    let short;
+    for (const wideUpper of ["raw", "tail", "sustain"]) {
       const totals = report[wideUpper];
       const pairs = new Map();
       const wide = rememberPhrases(notes, pcm, rate, level, { peaks, wideUpper,
         onWidePair(a, b, conflict) { pairs.set(a + "/" + b, { a, b, conflict }); } });
       check(notes, wide.notes, pcm.length / rate, level);
+      if (wideUpper === "tail") short = wide.notes;
+      if (wideUpper === "sustain") {
+        const changed = short.filter((n, i) => n.lane !== wide.notes[i].lane);
+        if (changed.length) {
+          totals.changedFromTail++;
+          totals.headsFromTail += changed.length;
+          console.log(JSON.stringify({ mode, id, start: start / rate, level, fromTail: changed.map(n => n.time) }));
+        }
+      }
       const differences = notes.flatMap((n, i) =>
         current.notes[i].lane === wide.notes[i].lane ? [] : [n.time]);
       totals.charts++;
@@ -115,7 +125,11 @@ function compare(pcm, { id, truth, corpus }, start, mode, report) {
 }
 
 for (const directory of directories) {
-  const report = () => ({ raw: { ...stats(), widePairs: 0, vetoes: 0, supported: 0 }, tail: stats() });
+  const report = () => ({
+    raw: { ...stats(), widePairs: 0, vetoes: 0, supported: 0 },
+    tail: stats(),
+    sustain: { ...stats(), changedFromTail: 0, headsFromTail: 0 }
+  });
   const full = report(), lab = report();
   let tracks = 0;
   for await (const track of recordings(directory)) {

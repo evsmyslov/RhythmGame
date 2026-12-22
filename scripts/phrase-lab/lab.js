@@ -1,6 +1,6 @@
 import { RhythmGame } from "/game.js";
 import { decodeTrack, chartTrack } from "/audio.js";
-import { phraseScore, layeredScore } from "/tests/fixtures/phrase-score.js";
+import { phraseScore, layeredScore, shiftedLine } from "/tests/fixtures/phrase-score.js";
 import { inspectSignal, inspectPCM } from "/tests/fixtures/inspect-signal.js";
 import { inspectChart } from "/tests/fixtures/chart-contacts.js";
 import { measureFingerDemand } from "/tests/fixtures/finger-demand.js";
@@ -12,6 +12,7 @@ const journalKey = "pulsewake-lab-phrases-v1";
 const demos = {
   demo: () => phraseScore({ rate: 32000 }),
   duet: () => layeredScore(.30, { rate: 32000, delay: .064, order: [0, 1, 0] }),
+  shift: () => shiftedLine(32000),
   copper: () => ({ url: new URL("/assets/tracks/copper-wire.mp3", location.href) })
 };
 const seconds = t => t.toFixed(2) + " с";
@@ -134,13 +135,14 @@ for (const id of Object.keys(demos)) {
   el(id).onclick = () => {
     if (demoId !== id) demo = demos[id]();
     demoId = id;
-    const upper = el("upper").checked;
+    const selected = el("inputs").querySelector("input[name=variant]:checked");
     el("prepare").reset();
-    if (upper) el("upper").checked = true;
+    selected.checked = true;
+    if (id === "shift") el("sustain").checked = true;
     if (id === "copper") {
       el("level").value = "3";
       el("length").value = "60";
-      if (!upper) el("previous").checked = true;
+      if (!selected.id) el("previous").checked = true;
     }
     el("prepare").requestSubmit();
   };
@@ -202,9 +204,12 @@ el("prepare").onsubmit = async event => {
     const inspection = inspectSignal(samples);
     const version = (name, options) => ({ name,
       ...rememberPhrases(base.notes, samples, 16000, level, { peaks: inspection.peaks, ...options }) });
-    const versions = [version("Память фраз со второй атакой")];
+    const versions = [el("sustain").checked
+      ? version("Верхняя полоса · короткое окно", { wideUpper: "tail" })
+      : version("Память фраз со второй атакой")];
     if (el("previous").checked) versions.push(version("Память фраз по первой атаке", { follow: false }));
     if (el("upper").checked) versions.push(version("Память фраз с проверкой верхней полосы", { wideUpper: "tail" }));
+    if (el("sustain").checked) versions.push(version("Верхняя полоса · продлённое окно", { wideUpper: "sustain" }));
     const comparison = blindTakes(base, versions);
     if (Object.values(comparison.takes).some(({ notes }) =>
       inspectChart(notes).contacts.length || measureFingerDemand(notes, {}).peakIncludingTails > 2)) {
