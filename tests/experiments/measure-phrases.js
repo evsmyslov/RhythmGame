@@ -118,13 +118,14 @@ console.log("changed endings", JSON.stringify(compareDelayed(endings)));
 
 function benchmark({ samples, rate }, modes) {
   const { peaks } = inspectSignal(samples); // Already available in the lab. Excluded in both arms.
+  const upperModes = { upper: "tail", sustain: "sustain", order: "order" };
   const runs = Object.fromEntries(modes.map(mode => [mode, []]));
   for (let i = -6; i < 30; i++) {
     for (const mode of i % 2 ? modes : modes.toReversed()) {
       const start = performance.now();
       const { notes } = generate(samples, rate, level);
       if (mode !== "baseline") rememberPhrases(notes, samples, rate, level,
-        { peaks, follow: mode !== "firstOnly", wideUpper: mode === "upper" ? "tail" : mode === "sustain" ? "sustain" : undefined });
+        { peaks, follow: mode !== "firstOnly", wideUpper: upperModes[mode] });
       if (i >= 0) runs[mode].push(performance.now() - start);
     }
   }
@@ -140,3 +141,4 @@ benchmark(phraseScore({ order }), ["baseline", "withMemory"]);
 benchmark(layeredScore(.30, { order, delay: .064 }), ["firstOnly", "withMemory"]);
 benchmark(layeredScore(.30, { order, delay: .064 }), ["withMemory", "upper"]);
 benchmark(layeredScore(.30, { order, delay: .064 }), ["upper", "sustain"]);
+benchmark(layeredScore(.30, { order, delay: .064 }), ["sustain", "order"]);

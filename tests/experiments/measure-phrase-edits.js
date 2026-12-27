@@ -12,11 +12,13 @@ const generate = await chartHandler();
 const series = {
   main: { period: .5, first: .064, delays: [.119, .139, .159, .179], durations: [.16], gains: [.12, .26] },
   reverse: { period: .48, first: .201, delays: [.052, .079, .117, .144], durations: [.12, .20, .27], gains: [.12, .26] },
-  middle: { period: .53, first: .222, delays: [.067, .091, .121, .155], durations: [.19, .25, .29], gains: [.16, .23] }
+  middle: { period: .53, first: .222, delays: [.067, .091, .121, .155], durations: [.19, .25, .29], gains: [.16, .23] },
+  ending: { period: .54, first: .213, delays: [.060, .083, .117, .149], durations: [.18, .24, .30], gains: [.15, .25] }
 };
-assert.ok(Object.hasOwn(series, set), "Expected main, reverse or middle");
+assert.ok(Object.hasOwn(series, set), "Expected main, reverse, middle or ending");
 const { period, first, delays, durations, gains } = series[set];
 const rate = 16000, level = 2;
+const variation = set === "ending" ? [0, 1, 3, 2] : [1, 2, 3, 0];
 
 async function cuts(directory, corpus, duration) {
   const lines = [];
@@ -24,7 +26,7 @@ async function cuts(directory, corpus, duration) {
     assert.equal(track.corpus, corpus);
     const frames = track.accents ?? track.truth;
     const line = [];
-    let last = set === "middle" ? track.samples.length / 2 : -rate;
+    let last = set === "middle" ? track.samples.length / 2 : set === "ending" ? track.samples.length / 4 : -rate;
     for (const frame of frames) {
       if (frame - last < .4 * rate || frame + Math.round(duration * rate) > track.samples.length) continue;
       const clip = track.samples.slice(frame, frame + Math.round(duration * rate));
@@ -45,7 +47,7 @@ async function cuts(directory, corpus, duration) {
 }
 
 function mix(beat, line, gain, change, delay) {
-  const samples = new Float32Array((set === "middle" ? 6 : 5.5) * rate);
+  const samples = new Float32Array((set === "middle" || set === "ending" ? 6 : 5.5) * rate);
   const times = [];
   for (let i = 0; i < 8; i++) {
     const second = i >= 4;
@@ -53,7 +55,8 @@ function mix(beat, line, gain, change, delay) {
     times.push(time);
     const start = Math.round(time * rate);
     const offset = Math.round((second ? delay : first) * rate);
-    const low = beat[i % 4], high = line[(i + (second && change ? 1 : 0)) % 4];
+    const slot = i % 4;
+    const low = beat[slot], high = line[second && change ? variation[slot] : slot];
     for (let j = 0; j < low.length; j++) {
       samples[start + j] += .70 * low[j];
       samples[start + offset + j] += gain * high[j] * (set !== "main" && second ? .72 : 1);
@@ -66,8 +69,9 @@ for (const duration of durations) {
   const beats = await cuts(drums, "groove", duration);
   const lines = await cuts(music, "musicnet", duration);
   for (const gain of gains) {
-    const stats = () => ({ total: 0, complete: 0, control: 0, raw: 0, tail: 0, sustain: 0, restored: 0, lost: 0 });
-    const report = { duration, gain, same: stats(), rotated: stats() };
+    const stats = () => ({ total: 0, complete: 0, control: 0, raw: 0, tail: 0, sustain: 0, order: 0,
+      restored: 0, lost: 0, addedByOrder: 0, removedByOrder: 0 });
+    const report = { set, duration, gain, same: stats(), rotated: stats() };
     for (const [i, line] of lines.entries()) {
       for (const [j, delay] of delays.entries()) {
         const beat = beats[(i + j * 5) % beats.length];
@@ -80,12 +84,13 @@ for (const duration of durations) {
           arm.complete++;
           const { peaks } = inspectSignal(samples);
           let previous;
-          for (const mode of ["control", "raw", "tail", "sustain"]) {
+          for (const mode of ["control", "raw", "tail", "sustain", "order"]) {
             const wideUpper = mode === "control" ? false : mode;
             const moved = rememberPhrases(notes, samples, rate, level, { peaks, wideUpper }).changed > 0;
             if (moved) arm[mode]++;
-            if (mode === "tail") previous = moved;
             if (mode === "sustain" && moved !== previous) arm[moved ? "restored" : "lost"]++;
+            if (mode === "order" && moved !== previous) arm[moved ? "addedByOrder" : "removedByOrder"]++;
+            previous = moved;
           }
         }
       }

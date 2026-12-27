@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { phraseScore, layeredScore, shiftedLine } from "./fixtures/phrase-score.js";
+import { phraseScore, layeredScore, shiftedLine, swappedEnding } from "./fixtures/phrase-score.js";
 import { chartHandler } from "./fixtures/chart-harness.js";
 import { checkChart } from "./fixtures/chart-invariants.js";
 import { inspectChart } from "./fixtures/chart-contacts.js";
@@ -9,6 +9,25 @@ import { inspectSignal } from "./fixtures/inspect-signal.js";
 import { rememberPhrases } from "./experiments/phrase-memory.js";
 
 const generate = await chartHandler();
+
+for (const [name, create, previous] of [
+  ["rotated ending under a shared tone", swappedEnding, 7],
+  ["early entrance with alternating pitch changes", () => shiftedLine(16000, true), 0]
+]) {
+  test("PW-023 preserve the order of four notes — " + name, () => {
+    const { samples, rate } = create();
+    const { notes } = generate(samples, rate, 2);
+    const { peaks } = inspectSignal(samples);
+    const run = wideUpper => rememberPhrases(notes, samples, rate, 2, { peaks, wideUpper });
+    assert.equal(notes.length, 12);
+    assert.equal(run("sustain").changed, previous);
+    const result = run("order");
+    assert.deepEqual(result.notes.slice(0, 8), notes.slice(0, 8));
+    assert.deepEqual(result.notes.slice(8).map(n => n.lane), notes.slice(0, 4).map(n => n.lane));
+    assert.equal(result.changed, 3);
+    assert.deepEqual(run("order"), result);
+  });
+}
 
 test("PW-023 recover a shifted return without copying its rotated neighbour", () => {
   const { samples, rate } = shiftedLine();
@@ -136,13 +155,13 @@ test("PW-023 identical rhythm alone produces a false repeat", () => {
 });
 
 test("PW-022/023 timing, chords, paths and contact budget survive all five levels", () => {
-  const scores = [shiftedLine(), phraseScore(), phraseScore(heldOut), phraseScore({ beat: .24, order: [0, 1, 0, 0, 1, 0] }),
+  const scores = [swappedEnding(), shiftedLine(), phraseScore(), phraseScore(heldOut), phraseScore({ beat: .24, order: [0, 1, 0, 0, 1, 0] }),
     layeredScore(.30, { delay: .064, order: [0, 1, 0] })];
   for (const { samples, rate } of scores) {
     for (let level = 1; level <= 5; level++) {
       const base = generate(samples, rate, level).notes;
       const { peaks } = inspectSignal(samples);
-      for (const wideUpper of [undefined, "tail", "sustain"]) {
+      for (const wideUpper of [undefined, "tail", "sustain", "order"]) {
         const { notes } = rememberPhrases(base, samples, rate, level, { peaks, wideUpper });
         checkChart(notes, samples.length / rate);
         assert.deepEqual(notes.map(n => n.time), base.map(n => n.time));

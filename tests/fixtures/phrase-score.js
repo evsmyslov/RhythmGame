@@ -36,7 +36,7 @@ export function layeredScore(volume, { backing = [110, 246, 110, 246], line = [4
 
 // A two-tone figure over each bass hit. The middle phrase rotates the line.
 // The last phrase restores it, still 122 ms earlier and quieter than the first.
-export function shiftedLine(rate = 16000) {
+export function shiftedLine(rate = 16000, alternating = false) {
   const mix = phraseScore({ rate, order: [0, 0, 0], beat: .52, notes: [98, 123, 147, 165] });
   const line = [659, 880, 523, 740];
   for (const [phrase, times] of mix.attacks.entries()) {
@@ -45,9 +45,30 @@ export function shiftedLine(rate = 16000) {
       const start = Math.round(rate * (time + (phrase ? .079 : .201)));
       for (let j = 0; j < rate * .27; j++) {
         const t = j / rate;
-        const index = (slot + Number(phrase === 1) + Number(t >= .12)) % line.length;
-        const fade = Math.min(1, t * 200, Math.abs(t - .12) * 200, (.27 - t) * 200);
+        const turn = alternating ? .16 : .12;
+        const changes = !alternating || slot % 2 === 1;
+        const index = (slot + Number(phrase === 1) + Number(changes && t >= turn)) % line.length;
+        const fade = Math.min(1, t * 200, Math.abs(t - turn) * 200, (.27 - t) * 200);
         mix.samples[start + j] += gain * fade * Math.sin(2 * Math.PI * line[index] * t);
+      }
+    }
+  }
+  return mix;
+}
+
+// The same sustained tone masks a swap of the two final pitches.
+export function swappedEnding(rate = 16000) {
+  const mix = phraseScore({ rate, beat: .52, notes: [98, 123, 147, 165], order: [0, 0, 0] });
+  const line = [659, 880, 523, 740];
+  for (const [phrase, times] of mix.attacks.entries()) {
+    for (const [slot, time] of times.entries()) {
+      const start = Math.round(rate * (time + .085));
+      const pitch = line[phrase === 1 && slot >= 2 ? 5 - slot : slot];
+      for (let j = 0; j < rate * .31; j++) {
+        const t = j / rate;
+        const fade = Math.min(1, t * 200, (.31 - t) * 100);
+        const phase = 2 * Math.PI * t;
+        mix.samples[start + j] += .12 * fade * (Math.sin(phase * 466) + .48 * Math.sin(phase * pitch));
       }
     }
   }

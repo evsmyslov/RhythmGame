@@ -113,25 +113,83 @@ function upperTail(samples, rate, attack, nextHead, allowLong) {
   };
 }
 
-// A shifted entrance can put different parts of the same line in short windows.
-// Require fresh evidence and a strong upper-band match at every position.
-function sameSustain(events, i, j) {
-  for (let k = 0; k < width; k++) {
-    const a = events[i + k].upper(true), b = events[j + k].upper(true);
-    if (!a || !b || !(a.extended || b.extended) || similarity(a.bands, b.bands) < .85) return false;
+// Compare the diagonal against the other 23 assignments. Equal pitches
+// can tie, so a weak match must win by a margin, not just come first.
+function distinctOrder(left, right, total) {
+  const scores = left.map(x => right.map(y => similarity(x, y)));
+  function competes(row, used, score, changed) {
+    if (row === width) return changed && score + .10 >= total;
+    for (let col = 0; col < width; col++) {
+      const bit = 1 << col;
+      if (!(used & bit) && competes(row + 1, used | bit, score + scores[row][col], changed || row !== col)) {
+        return true;
+      }
+    }
+    return false;
   }
-  return true;
+  return !competes(0, 0, 0, false);
 }
 
-function changedLine(events, i, j, allowLong) {
+// A shifted entrance can put different parts of the same line in short windows.
+// Require fresh evidence at every position, even when comparing permutations.
+function sameSustain(events, i, j, order) {
+  const left = [], right = [];
+  let worst = 1, total = 0;
+  for (let k = 0; k < width; k++) {
+    const a = events[i + k].upper(true), b = events[j + k].upper(true);
+    if (!a || !b || !(a.extended || b.extended)) return false;
+    const score = similarity(a.bands, b.bands);
+    if (score < (order ? .70 : .85)) return false;
+    worst = Math.min(worst, score);
+    total += score;
+    left.push(a.bands);
+    right.push(b.bands);
+  }
+  return worst >= .85 || (total >= width * .85 && distinctOrder(left, right, total));
+}
+
+function upperPart(event) {
+  if (event.high !== undefined) return event.high;
+  const high = event.upper()?.subarray(12);
+  const norm = high ? Math.hypot(...high) : 0;
+  event.high = norm >= .08 ? high.map(v => v / norm) : null;
+  return event.high;
+}
+
+// A common tone may hide an exchange of two pitches. Require a better
+// match in both directions, then confirm it with the longer windows.
+function swappedPair(events, i, j) {
+  const left = [], right = [];
+  for (let k = 0; k < width; k++) {
+    const a = upperPart(events[i + k]), b = upperPart(events[j + k]);
+    left.push(a);
+    right.push(b);
+    if (!a || !b) continue;
+    for (let l = 0; l < k; l++) {
+      if (!left[l] || !right[l]) continue;
+      const p = similarity(a, right[l]), q = similarity(left[l], b);
+      if (Math.min(p, q) < .85 || p <= similarity(a, b) + .10 ||
+        q <= similarity(left[l], right[l]) + .10) continue;
+      const x = events[i + k].upper(true), y = events[j + k].upper(true);
+      const u = events[i + l].upper(true), v = events[j + l].upper(true);
+      if (!x || !y || !u || !v || !(x.extended || y.extended) || !(u.extended || v.extended)) continue;
+      const crossed = similarity(x.bands, v.bands) + similarity(u.bands, y.bands);
+      const direct = similarity(x.bands, y.bands) + similarity(u.bands, v.bands);
+      if (crossed > direct + .10) return true;
+    }
+  }
+  return false;
+}
+
+function changedLine(events, i, j, mode) {
   let conflicts = 0;
   for (let k = 0; k < width; k++) {
     const a = events[i + k].upper(), b = events[j + k].upper();
     if (a && b && upperConflict(a, b) && ++conflicts === 2) {
-      return !allowLong || !sameSustain(events, i, j);
+      return mode === "tail" || !sameSustain(events, i, j, mode === "order");
     }
   }
-  return false;
+  return mode === "order" && swappedPair(events, i, j);
 }
 
 function match(events, i, j, { rhythmOnly, wideUpper, onWidePair }) {
@@ -165,7 +223,7 @@ function match(events, i, j, { rhythmOnly, wideUpper, onWidePair }) {
     const x = a.read(), y = b.read();
     if (x && y && (similarity(x, y) < .9 || upperConflict(x, y))) return 0;
   }
-  if (events[i].upper && changedLine(events, i, j, wideUpper === "sustain")) return 0;
+  if (events[i].upper && changedLine(events, i, j, wideUpper)) return 0;
   return worst;
 }
 
@@ -179,7 +237,8 @@ function fits(notes, level) {
 
 export function rememberPhrases(base, samples, rate, level, options = {}) {
   const { rhythmOnly = false, peaks = [], follow = true, wideUpper } = options;
-  const useUpper = !rhythmOnly && (wideUpper === "tail" || wideUpper === "sustain");
+  const allowLong = wideUpper === "sustain" || wideUpper === "order";
+  const useUpper = !rhythmOnly && (wideUpper === "tail" || allowLong);
   const events = [];
   let tail = -Infinity, cursor = 0;
   for (let i = 0; i < base.length;) {
@@ -198,7 +257,7 @@ export function rememberPhrases(base, samples, rate, level, options = {}) {
     events.push({ time, first, tap: i === first + 1 && time > tail,
       later: follow && isolated && !rhythmOnly
         ? laterAttack(samples, rate, attack, peaks, cursor + 1, end) : null,
-      upper: useUpper ? upperTail(samples, rate, attack, end, wideUpper === "sustain") : null,
+      upper: useUpper ? upperTail(samples, rate, attack, end, allowLong) : null,
       bands: rhythmOnly ? null : spectrum(samples, rate, attack) });
   }
 

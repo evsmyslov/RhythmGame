@@ -84,8 +84,8 @@ function compare(pcm, { id, truth, corpus }, start, mode, report) {
     const { notes } = generate(pcm, rate, level);
     const current = rememberPhrases(notes, pcm, rate, level, { peaks });
     check(notes, current.notes, pcm.length / rate, level);
-    let short;
-    for (const wideUpper of ["raw", "tail", "sustain"]) {
+    let short, sustained;
+    for (const wideUpper of ["raw", "tail", "sustain", "order"]) {
       const totals = report[wideUpper];
       const pairs = new Map();
       const wide = rememberPhrases(notes, pcm, rate, level, { peaks, wideUpper,
@@ -93,11 +93,20 @@ function compare(pcm, { id, truth, corpus }, start, mode, report) {
       check(notes, wide.notes, pcm.length / rate, level);
       if (wideUpper === "tail") short = wide.notes;
       if (wideUpper === "sustain") {
+        sustained = wide.notes;
         const changed = short.filter((n, i) => n.lane !== wide.notes[i].lane);
         if (changed.length) {
           totals.changedFromTail++;
           totals.headsFromTail += changed.length;
           console.log(JSON.stringify({ mode, id, start: start / rate, level, fromTail: changed.map(n => n.time) }));
+        }
+      }
+      if (wideUpper === "order") {
+        const changed = sustained.filter((n, i) => n.lane !== wide.notes[i].lane);
+        if (changed.length) {
+          totals.changedFromSustain++;
+          totals.headsFromSustain += changed.length;
+          console.log(JSON.stringify({ mode, id, start: start / rate, level, fromSustain: changed.map(n => n.time) }));
         }
       }
       const differences = notes.flatMap((n, i) =>
@@ -128,7 +137,8 @@ for (const directory of directories) {
   const report = () => ({
     raw: { ...stats(), widePairs: 0, vetoes: 0, supported: 0 },
     tail: stats(),
-    sustain: { ...stats(), changedFromTail: 0, headsFromTail: 0 }
+    sustain: { ...stats(), changedFromTail: 0, headsFromTail: 0 },
+    order: { ...stats(), changedFromSustain: 0, headsFromSustain: 0 }
   });
   const full = report(), lab = report();
   let tracks = 0;

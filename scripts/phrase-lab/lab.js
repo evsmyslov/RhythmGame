@@ -1,6 +1,6 @@
 import { RhythmGame } from "/game.js";
 import { decodeTrack, chartTrack } from "/audio.js";
-import { phraseScore, layeredScore, shiftedLine } from "/tests/fixtures/phrase-score.js";
+import { phraseScore, layeredScore, shiftedLine, swappedEnding } from "/tests/fixtures/phrase-score.js";
 import { inspectSignal, inspectPCM } from "/tests/fixtures/inspect-signal.js";
 import { inspectChart } from "/tests/fixtures/chart-contacts.js";
 import { measureFingerDemand } from "/tests/fixtures/finger-demand.js";
@@ -13,6 +13,7 @@ const demos = {
   demo: () => phraseScore({ rate: 32000 }),
   duet: () => layeredScore(.30, { rate: 32000, delay: .064, order: [0, 1, 0] }),
   shift: () => shiftedLine(32000),
+  ending: () => swappedEnding(32000),
   copper: () => ({ url: new URL("/assets/tracks/copper-wire.mp3", location.href) })
 };
 const seconds = t => t.toFixed(2) + " с";
@@ -130,19 +131,39 @@ function reset() {
   waveform(el("recording").files.length || demo.url ? [] : demo.samples);
   status("Сравни карты для выбранного участка.");
 }
+// Always include the released chart in blindTakes. Keep the two experimental
+// arms explicit so that names, the inspector and saved votes agree.
+const comparisons = {
+  standard: ["follow"],
+  previous: ["follow", "first"],
+  upper: ["follow", "upper"],
+  sustain: ["short", "long"],
+  order: ["long", "order"]
+};
+const experiments = {
+  follow: ["Память фраз со второй атакой", {}],
+  first: ["Память фраз по первой атаке", { follow: false }],
+  upper: ["Память фраз с проверкой верхней полосы", { wideUpper: "tail" }],
+  short: ["Верхняя полоса · короткое окно", { wideUpper: "tail" }],
+  long: ["Верхняя полоса · продлённое окно", { wideUpper: "sustain" }],
+  order: ["Память фраз с проверкой порядка нот", { wideUpper: "order" }]
+};
+const selectedComparison = () => el("inputs").querySelector("input[name=variant]:checked");
+
 el("inputs").oninput = reset;
 for (const id of Object.keys(demos)) {
   el(id).onclick = () => {
     if (demoId !== id) demo = demos[id]();
     demoId = id;
-    const selected = el("inputs").querySelector("input[name=variant]:checked");
+    const selected = selectedComparison();
     el("prepare").reset();
     selected.checked = true;
     if (id === "shift") el("sustain").checked = true;
+    if (id === "ending") el("order").checked = true;
     if (id === "copper") {
       el("level").value = "3";
       el("length").value = "60";
-      if (!selected.id) el("previous").checked = true;
+      if (selected.id === "standard") el("previous").checked = true;
     }
     el("prepare").requestSubmit();
   };
@@ -202,14 +223,10 @@ el("prepare").onsubmit = async event => {
     const samples = inspectPCM(input.buffer);
     waveform(samples);
     const inspection = inspectSignal(samples);
-    const version = (name, options) => ({ name,
-      ...rememberPhrases(base.notes, samples, 16000, level, { peaks: inspection.peaks, ...options }) });
-    const versions = [el("sustain").checked
-      ? version("Верхняя полоса · короткое окно", { wideUpper: "tail" })
-      : version("Память фраз со второй атакой")];
-    if (el("previous").checked) versions.push(version("Память фраз по первой атаке", { follow: false }));
-    if (el("upper").checked) versions.push(version("Память фраз с проверкой верхней полосы", { wideUpper: "tail" }));
-    if (el("sustain").checked) versions.push(version("Верхняя полоса · продлённое окно", { wideUpper: "sustain" }));
+    const versions = comparisons[selectedComparison().id].map(id => {
+      const [name, options] = experiments[id];
+      return { name, ...rememberPhrases(base.notes, samples, 16000, level, { peaks: inspection.peaks, ...options }) };
+    });
     const comparison = blindTakes(base, versions);
     if (Object.values(comparison.takes).some(({ notes }) =>
       inspectChart(notes).contacts.length || measureFingerDemand(notes, {}).peakIncludingTails > 2)) {
