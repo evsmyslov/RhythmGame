@@ -83,22 +83,27 @@ export function sparsePlan(samples, rate, attacks, { checkBody = true } = {}) {
 }
 
 // Keep both ends of figures already recognised on the chart intact.
-function protectedTimes(notes, phrases) {
-  const fixed = new Set();
-  const times = [...new Set(notes.map(n => n.time))];
-  const index = new Map(times.map((time, i) => [time, i]));
-  for (const { source, start } of phrases) {
+function protectedPositions(notes, phrases, clean) {
+  const fixed = new Set(), blockedLanes = new Map();
+  const heads = notes.map((_, h) => h).filter(h => notes[h].time !== notes[h - 1]?.time);
+  const index = new Map(heads.map((h, i) => [notes[h].time, i]));
+  for (const { source, start, blocked } of phrases) {
     for (const k of slots) {
-      fixed.add(times[index.get(source) + k]);
-      fixed.add(times[index.get(start) + k]);
+      const from = heads[index.get(source) + k], to = heads[index.get(start) + k];
+      fixed.add(from);
+      fixed.add(to);
+      // If the spacer vetoed a return, another return may already agree
+      // with it. Protect those lanes even in overlapping four-attack windows.
+      if (!blocked || !clean[from] || !clean[to]) continue;
+      if (!blockedLanes.has(from)) blockedLanes.set(from, new Set());
+      blockedLanes.get(from).add(notes[to].lane);
     }
   }
-  return fixed;
+  return { fixed, blockedLanes };
 }
 
 export function preserveSparse(previous, level, { times, pairs }) {
   if (!pairs.length) return previous;
-  const fixed = protectedTimes(previous.notes, previous.phrases);
   let { notes, changed } = previous;
   const clean = [];
   let tail = -Infinity, cursor = 0;
@@ -106,6 +111,7 @@ export function preserveSparse(previous, level, { times, pairs }) {
     tail = Math.max(tail, note.path?.at(-1).time ?? -Infinity);
     clean[h] = note.time > tail && note.time !== notes[h - 1]?.time && note.time !== notes[h + 1]?.time;
   }
+  const { fixed, blockedLanes } = protectedPositions(notes, previous.phrases, clean);
   // Beat alignment can move a head by up to 34 ms. Keep its original slot,
   // even when the two repetitions lost different attacks.
   const heads = times.map(time => {
@@ -117,7 +123,11 @@ export function preserveSparse(previous, level, { times, pairs }) {
   for (const { i, j, score } of pairs) {
     if (j <= busy || slots.every(k => heads[i + k] >= 0 && heads[j + k] >= 0)) continue;
     const shared = slots.filter(k => clean[heads[i + k]] && clean[heads[j + k]]);
-    if (shared.length < 2 || shared.some(k => fixed.has(notes[heads[j + k]].time))) continue;
+    if (shared.length < 2 || shared.some(k => fixed.has(heads[j + k]))) continue;
+    if (shared.some(k => {
+      const from = heads[i + k], to = notes[heads[j + k]];
+      return notes[from].lane !== to.lane && blockedLanes.get(from)?.has(to.lane);
+    })) continue;
     const proposed = notes.slice();
     let count = 0;
     for (const k of shared) {

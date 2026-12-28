@@ -71,3 +71,21 @@ test("PW-023 a quiet line entering 100 ms after the bass vetoes the wrong return
   assert.ok(Math.abs(result.phrases[0].start - 2.95) < .01);
   assert.deepEqual(result.notes.slice(0, 4), notes.slice(0, 4));
 });
+
+test("PW-023 keep a shared lane when a third return is blocked, including shifted windows", () => {
+  const times = [1, 1.3, 1.6, 1.9, 2.2, 3, 3.3, 3.6, 3.9, 4.2, 5, 5.3, 5.6, 5.9];
+  const heads = [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13];
+  const plan = { times, pairs: [{ i: 0, j: 5, score: .98 }, { i: 1, j: 6, score: .96 }] };
+  const run = lastLane => {
+    const lanes = [0, 1, 2, 3, 0, 0, 2, 3, 0, 0, lastLane, 1, 3];
+    const notes = heads.map((k, h) => ({ time: times[k], lane: lanes[h] }));
+    const phrases = [{ source: 1, start: 5, end: 5.9, blocked: true, changed: 0 }];
+    return preserveSparse({ notes, changed: 0, phrases }, 2, plan);
+  };
+  const kept = run(2);
+  assert.equal(kept.changed, 0);
+  assert.equal(kept.notes[6].lane, kept.notes[10].lane);
+  const allowed = run(3);
+  assert.equal(allowed.changed, 1);
+  assert.equal(allowed.notes[6].lane, allowed.notes[1].lane);
+});
