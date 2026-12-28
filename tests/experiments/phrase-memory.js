@@ -1,5 +1,7 @@
 import { spaceGestures } from "../../dist/chart-spacing.js";
 
+export { spectrum, similarity, upperConflict, upperTail, changedLine, fits };
+
 function magnitude(a, b, factor) {
   return Math.sqrt(Math.max(0, a * a + b * b - factor * a * b));
 }

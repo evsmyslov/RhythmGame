@@ -4,20 +4,22 @@ import assert from "node:assert/strict";
 import { annotatedRecordings } from "../fixtures/rhythm-inspection.js";
 import { chartHandler } from "../fixtures/chart-harness.js";
 import { inspectSignal } from "../fixtures/inspect-signal.js";
+import { sparsePlan, preserveSparse } from "./sparse-phrases.js";
 import { rememberPhrases } from "./phrase-memory.js";
 
 const [drums, music, set = "main"] = process.argv.slice(2);
 assert.ok(drums && music, "Pass prepared Groove and MusicNet directories");
 const generate = await chartHandler();
 const series = {
+  sparse: { period: .24, first: .040, delays: [.040, .052, .064, .076], durations: [.14], gains: [.12, .26] },
   main: { period: .5, first: .064, delays: [.119, .139, .159, .179], durations: [.16], gains: [.12, .26] },
   reverse: { period: .48, first: .201, delays: [.052, .079, .117, .144], durations: [.12, .20, .27], gains: [.12, .26] },
   middle: { period: .53, first: .222, delays: [.067, .091, .121, .155], durations: [.19, .25, .29], gains: [.16, .23] },
   ending: { period: .54, first: .213, delays: [.060, .083, .117, .149], durations: [.18, .24, .30], gains: [.15, .25] }
 };
-assert.ok(Object.hasOwn(series, set), "Expected main, reverse, middle or ending");
+assert.ok(Object.hasOwn(series, set), "Expected main, reverse, middle, ending or sparse");
 const { period, first, delays, durations, gains } = series[set];
-const rate = 16000, level = 2;
+const rate = 16000;
 const variation = set === "ending" ? [0, 1, 3, 2] : [1, 2, 3, 0];
 
 async function cuts(directory, corpus, duration) {
@@ -68,10 +70,11 @@ function mix(beat, line, gain, change, delay) {
 for (const duration of durations) {
   const beats = await cuts(drums, "groove", duration);
   const lines = await cuts(music, "musicnet", duration);
-  for (const gain of gains) {
-    const stats = () => ({ total: 0, complete: 0, control: 0, raw: 0, tail: 0, sustain: 0, order: 0,
-      restored: 0, lost: 0, addedByOrder: 0, removedByOrder: 0 });
+  for (const level of set === "sparse" ? [1, 2] : [2]) for (const gain of gains) {
+    const stats = () => set === "sparse" ? { total: 0, eligible: 0, order: 0, early: 0, extra: 0 } : { total: 0, complete: 0, control: 0, raw: 0, tail: 0, sustain: 0, order: 0,
+      restored: 0, lost: 0, addedByOrder: 0, removedByOrder: 0 };
     const report = { set, duration, gain, same: stats(), rotated: stats() };
+    if (set === "sparse") report.level = level;
     for (const [i, line] of lines.entries()) {
       for (const [j, delay] of delays.entries()) {
         const beat = beats[(i + j * 5) % beats.length];
@@ -80,6 +83,22 @@ for (const duration of durations) {
           arm.total++;
           const { samples, times } = mix(beat, line, gain, change, delay);
           const { notes } = generate(samples, rate, level);
+          if (set === "sparse") {
+            // Only compare thinned charts with at least two shared solo taps.
+            const slots = times.map(t => notes.filter(n => Math.abs(n.time - t) <= .05));
+            if (slots.every(group => group.length)) continue;
+            const tap = slots.map(group => group.length === 1 && !group[0].path);
+            if (tap.slice(0, 4).filter((yes, k) => yes && tap[k + 4]).length < 2) continue;
+            arm.eligible++;
+            const { peaks, attacks } = inspectSignal(samples);
+            const old = rememberPhrases(notes, samples, rate, level, { peaks, wideUpper: "order" });
+            const early = sparsePlan(samples, rate, attacks, { checkBody: false });
+            if (preserveSparse(old, level, early).changed > old.changed) arm.early++;
+            const next = preserveSparse(old, level, sparsePlan(samples, rate, attacks));
+            if (old.changed) arm.order++;
+            if (next.changed > old.changed) arm.extra++;
+            continue;
+          }
           if (notes.length !== 8 || notes.some((n, k) => Math.abs(n.time - times[k]) > .05)) continue;
           arm.complete++;
           const { peaks } = inspectSignal(samples);

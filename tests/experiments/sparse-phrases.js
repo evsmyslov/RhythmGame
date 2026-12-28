@@ -1,0 +1,137 @@
+import { spectrum, similarity, upperConflict, upperTail, changedLine, fits } from "./phrase-memory.js";
+
+const slots = [0, 1, 2, 3];
+
+function average(samples, rate, time, end, offsets, required) {
+  const sum = new Float32Array(64);
+  let count = 0;
+  for (const offset of offsets) {
+    if (time + offset + .040 >= end) break;
+    const frame = spectrum(samples, rate, time + offset);
+    if (!frame) continue;
+    for (let k = 0; k < frame.length; k++) sum[k] += frame[k];
+    count++;
+  }
+  const norm = Math.hypot(...sum);
+  return count >= required && norm ? sum.map(v => v / norm) : null;
+}
+
+// Work in seconds on the recording, before each level applies its spacing budget.
+// Retain a single strong onset per transient, then average the first 104 ms.
+function anchors(samples, rate, attacks) {
+  const peaks = [];
+  for (const peak of attacks) {
+    const previous = peaks.at(-1);
+    if (previous && peak.time - previous.time < .115) {
+      if (previous.priority >= peak.priority) continue;
+      peaks.pop();
+    }
+    peaks.push(peak);
+  }
+  return peaks.map(({ time }, i) => {
+    const end = peaks[i + 1]?.time ?? samples.length / rate;
+    const bands = average(samples, rate, time, end, [0, .032, .064], 1);
+    // A quiet line can start after the drum transient but before the long
+    // sustain window. Never borrow evidence from the next attack.
+    let delayed;
+    function body() {
+      if (delayed === undefined) delayed = average(samples, rate, time, end, [.096, .128, .160], 2);
+      return delayed;
+    }
+    return { time, bands, body, upper: upperTail(samples, rate, time, end, true) };
+  });
+}
+
+function compare(points, i, j, checkBody) {
+  const shift = points[j].time - points[i].time;
+  for (let k = 3; k > 0; k--) {
+    const a = points[i + k], b = points[j + k];
+    if (Math.abs(b.time - a.time - shift) > .055 ||
+      a.time - points[i + k - 1].time > .85 || b.time - points[j + k - 1].time > .85) return 0;
+  }
+  let total = 0, weakest = 1, contrast = false;
+  for (const k of slots) {
+    const a = points[i + k], b = points[j + k];
+    const score = similarity(a.bands, b.bands);
+    if (score < .88 || upperConflict(a.bands, b.bands)) return 0;
+    if (similarity(points[i].bands, a.bands) < .78) contrast = true;
+    weakest = Math.min(weakest, score);
+    total += score;
+  }
+  if (!contrast || total < .93 * slots.length || changedLine(points, i, j, "order")) return 0;
+  if (!checkBody) return weakest;
+  let conflicts = 0;
+  for (const k of slots) {
+    const a = points[i + k].body(), b = points[j + k].body();
+    if (a && b && upperConflict(a, b) && ++conflicts === 2) return 0;
+  }
+  return weakest;
+}
+
+export function sparsePlan(samples, rate, attacks, { checkBody = true } = {}) {
+  const points = anchors(samples, rate, attacks);
+  const pairs = [];
+  for (let j = 4; j + 4 <= points.length; j++) {
+    let best = 0, source;
+    for (let i = j - 4; i >= 0 && points[j].time - points[i].time <= 90; i--) {
+      const score = compare(points, i, j, checkBody);
+      if (score > best) { best = score; source = i; }
+    }
+    if (best) pairs.push({ i: source, j, score: best });
+  }
+  return { times: points.map(p => p.time), pairs };
+}
+
+// Keep both ends of figures already recognised on the chart intact.
+function protectedTimes(notes, phrases) {
+  const fixed = new Set();
+  const times = [...new Set(notes.map(n => n.time))];
+  const index = new Map(times.map((time, i) => [time, i]));
+  for (const { source, start } of phrases) {
+    for (const k of slots) {
+      fixed.add(times[index.get(source) + k]);
+      fixed.add(times[index.get(start) + k]);
+    }
+  }
+  return fixed;
+}
+
+export function preserveSparse(previous, level, { times, pairs }) {
+  if (!pairs.length) return previous;
+  const fixed = protectedTimes(previous.notes, previous.phrases);
+  let { notes, changed } = previous;
+  const clean = [];
+  let tail = -Infinity, cursor = 0;
+  for (const [h, note] of notes.entries()) {
+    tail = Math.max(tail, note.path?.at(-1).time ?? -Infinity);
+    clean[h] = note.time > tail && note.time !== notes[h - 1]?.time && note.time !== notes[h + 1]?.time;
+  }
+  // Beat alignment can move a head by up to 34 ms. Keep its original slot,
+  // even when the two repetitions lost different attacks.
+  const heads = times.map(time => {
+    while (cursor < notes.length && notes[cursor].time < time - .035) cursor++;
+    return notes[cursor]?.time <= time + .035 ? cursor : -1;
+  });
+  const phrases = [...previous.phrases];
+  let busy = -1;
+  for (const { i, j, score } of pairs) {
+    if (j <= busy || slots.every(k => heads[i + k] >= 0 && heads[j + k] >= 0)) continue;
+    const shared = slots.filter(k => clean[heads[i + k]] && clean[heads[j + k]]);
+    if (shared.length < 2 || shared.some(k => fixed.has(notes[heads[j + k]].time))) continue;
+    const proposed = notes.slice();
+    let count = 0;
+    for (const k of shared) {
+      const h = heads[j + k], lane = notes[heads[i + k]].lane;
+      if (lane === notes[h].lane) continue;
+      proposed[h] = { ...notes[h], lane };
+      count++;
+    }
+    if (!count || !fits(proposed, level)) continue;
+    notes = proposed;
+    changed += count;
+    busy = j + 3;
+    phrases.push({ source: times[i], start: times[j], end: times[busy],
+      similarity: score, changed: count, shared: shared.length });
+  }
+  return { notes, changed, phrases: phrases.sort((a, b) => a.start - b.start) };
+}

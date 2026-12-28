@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 
 const root = new URL("../../", import.meta.url);
 const files = new Set(["scripts/phrase-lab/lab.js", "scripts/phrase-lab/lab.css",
-  "tests/experiments/phrase-memory.js", "tests/fixtures/phrase-score.js",
+  "tests/experiments/phrase-memory.js", "tests/experiments/sparse-phrases.js", "tests/fixtures/phrase-score.js",
   "tests/fixtures/inspect-signal.js", "tests/fixtures/click-track.js",
   "tests/fixtures/chart-contacts.js", "tests/fixtures/finger-demand.js"]);
 const types = { ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2",

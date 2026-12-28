@@ -17,7 +17,7 @@ export function inspectSignal(samples) {
       gridFrames.push(Math.round((phase + k * period) * sampleRate));
     }
   }
-  return { peaks, sections, gridFrames };
+  return { peaks, sections, gridFrames, attacks: analysis?.peaks ?? [] };
 }
 
 // Follow audio.js monoSamples so the inspector and the released worker see the same 16 kHz PCM.

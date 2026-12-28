@@ -5,6 +5,7 @@ import { inspectSignal, inspectPCM } from "/tests/fixtures/inspect-signal.js";
 import { inspectChart } from "/tests/fixtures/chart-contacts.js";
 import { measureFingerDemand } from "/tests/fixtures/finger-demand.js";
 import { rememberPhrases } from "/tests/experiments/phrase-memory.js";
+import { sparsePlan, preserveSparse } from "/tests/experiments/sparse-phrases.js";
 
 const el = id => document.getElementById(id);
 const status = text => { el("message").textContent = text; };
@@ -14,6 +15,7 @@ const demos = {
   duet: () => layeredScore(.30, { rate: 32000, delay: .064, order: [0, 1, 0] }),
   shift: () => shiftedLine(32000),
   ending: () => swappedEnding(32000),
+  thin: () => phraseScore({ rate: 32000, beat: .25 }),
   copper: () => ({ url: new URL("/assets/tracks/copper-wire.mp3", location.href) })
 };
 const seconds = t => t.toFixed(2) + " с";
@@ -138,7 +140,8 @@ const comparisons = {
   previous: ["follow", "first"],
   upper: ["follow", "upper"],
   sustain: ["short", "long"],
-  order: ["long", "order"]
+  order: ["long", "order"],
+  sparse: ["order"]
 };
 const experiments = {
   follow: ["Память фраз со второй атакой", {}],
@@ -160,6 +163,7 @@ for (const id of Object.keys(demos)) {
     selected.checked = true;
     if (id === "shift") el("sustain").checked = true;
     if (id === "ending") el("order").checked = true;
+    if (id === "thin") el("sparse").checked = true;
     if (id === "copper") {
       el("level").value = "3";
       el("length").value = "60";
@@ -223,10 +227,15 @@ el("prepare").onsubmit = async event => {
     const samples = inspectPCM(input.buffer);
     waveform(samples);
     const inspection = inspectSignal(samples);
-    const versions = comparisons[selectedComparison().id].map(id => {
+    const mode = selectedComparison().id;
+    const versions = comparisons[mode].map(id => {
       const [name, options] = experiments[id];
       return { name, ...rememberPhrases(base.notes, samples, 16000, level, { peaks: inspection.peaks, ...options }) };
     });
+    if (mode === "sparse") {
+      const plan = sparsePlan(samples, 16000, inspection.attacks);
+      versions.push({ ...preserveSparse(versions[0], level, plan), name: "Память фраз до отбора нот" });
+    }
     const comparison = blindTakes(base, versions);
     if (Object.values(comparison.takes).some(({ notes }) =>
       inspectChart(notes).contacts.length || measureFingerDemand(notes, {}).peakIncludingTails > 2)) {
@@ -272,6 +281,7 @@ function showVersion() {
     const why = p.blocked ? "оставлен исходный рисунок из-за ограничений жестов" :
       p.changed ? "переносов — " + p.changed : "совпадение без переноса";
     addRow("matches", seconds(from + p.source) + " → " + range(from + p.start, from + p.end) +
+      (p.shared ? " · общих ударов — " + p.shared + " из 4" : "") +
       " · сходство спектра от " + Math.round(p.similarity * 100) + "% · " + why);
   }
   showSection();
