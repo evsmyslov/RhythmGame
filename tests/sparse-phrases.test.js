@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { chartHandler } from "./fixtures/chart-harness.js";
 import { inspectSignal } from "./fixtures/inspect-signal.js";
-import { phraseScore, layeredScore, swappedEnding, shiftedLine } from "./fixtures/phrase-score.js";
+import { phraseScore, layeredScore, hiddenLine, swappedEnding, shiftedLine } from "./fixtures/phrase-score.js";
 import { rememberPhrases } from "./experiments/phrase-memory.js";
 import { sparsePlan, preserveSparse } from "./experiments/sparse-phrases.js";
 
@@ -50,6 +50,7 @@ test("PW-023 use common attack indices even when different notes are missing", (
 
 test("PW-023 preserve the upper-line checks and reject a uniform pulse", () => {
   for (const { samples, rate } of [swappedEnding(), shiftedLine(16000, true), phraseScore({ notes: [220] })]) {
+    assert.ok(samples.every(Number.isFinite));
     const { attacks, peaks } = inspectSignal(samples);
     const { notes } = generate(samples, rate, 2);
     const previous = rememberPhrases(notes, samples, rate, 2, { peaks, wideUpper: "order" });
@@ -88,4 +89,33 @@ test("PW-023 keep a shared lane when a third return is blocked, including shifte
   const allowed = run(3);
   assert.equal(allowed.changed, 1);
   assert.equal(allowed.notes[6].lane, allowed.notes[1].lane);
+});
+
+test("PW-023 shared attacks and an overtone do not justify copying a rotated line", () => {
+  const { samples, rate } = hiddenLine();
+  const { attacks, peaks } = inspectSignal(samples);
+  const { notes } = generate(samples, rate, 2);
+  const order = rememberPhrases(notes, samples, rate, 2, { peaks, wideUpper: "order" });
+  const run = checkBacking => preserveSparse(order, 2, sparsePlan(samples, rate, attacks, { checkBacking }));
+  const before = run(false), after = run(true);
+  assert.equal(notes.length, 6);
+  assert.equal(before.changed, 4);
+  assert.equal(after.changed, 2);
+  assert.deepEqual(after.notes.slice(0, 4), notes.slice(0, 4));
+  assert.deepEqual(after.notes.slice(4), before.notes.slice(4));
+  assert.deepEqual(after.notes.slice(4).map(n => n.lane), notes.slice(0, 2).map(n => n.lane));
+  assert.deepEqual(run(true), after);
+});
+
+test("PW-023 jitter in the detected backing does not change which melody returns", () => {
+  const { samples, rate } = hiddenLine();
+  const { attacks } = inspectSignal(samples);
+  for (const offset of [-.009, .009]) {
+    // Perturb only the peak estimates of the middle phrase, never the PCM.
+    const shifted = attacks.map(p => p.time > 1.6 && p.time < 2.9 ? { ...p, time: p.time + offset } : p);
+    const before = sparsePlan(samples, rate, shifted, { checkBacking: false });
+    const after = sparsePlan(samples, rate, shifted);
+    assert.ok(before.pairs.some(p => p.j === 4));
+    assert.deepEqual(after.pairs.map(p => p.j), [8]);
+  }
 });

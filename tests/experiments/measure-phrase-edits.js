@@ -12,15 +12,20 @@ assert.ok(drums && music, "Pass prepared Groove and MusicNet directories");
 const generate = await chartHandler();
 const series = {
   sparse: { period: .24, first: .040, delays: [.040, .052, .064, .076], durations: [.14], gains: [.12, .26] },
+  late: { period: .245, first: .066, delays: [.026, .058, .082, .098], durations: [.17], gains: [.08, .18, .32] },
+  shuffled: { period: .225, first: .050, delays: [.036, .059, .079, .094], durations: [.13], gains: [.10, .19] },
+  soft: { period: .26, first: .050, delays: [.036, .059, .079, .094], durations: [.13], gains: [.10, .19] },
   main: { period: .5, first: .064, delays: [.119, .139, .159, .179], durations: [.16], gains: [.12, .26] },
   reverse: { period: .48, first: .201, delays: [.052, .079, .117, .144], durations: [.12, .20, .27], gains: [.12, .26] },
   middle: { period: .53, first: .222, delays: [.067, .091, .121, .155], durations: [.19, .25, .29], gains: [.16, .23] },
   ending: { period: .54, first: .213, delays: [.060, .083, .117, .149], durations: [.18, .24, .30], gains: [.15, .25] }
 };
-assert.ok(Object.hasOwn(series, set), "Expected main, reverse, middle, ending or sparse");
+assert.ok(Object.hasOwn(series, set), "Expected one of " + Object.keys(series).join(", "));
+const shuffle = set === "shuffled" || set === "soft";
+const thinned = set === "sparse" || set === "late" || shuffle;
 const { period, first, delays, durations, gains } = series[set];
 const rate = 16000;
-const variation = set === "ending" ? [0, 1, 3, 2] : [1, 2, 3, 0];
+const variation = set === "ending" ? [0, 1, 3, 2] : shuffle ? [2, 0, 3, 1] : [1, 2, 3, 0];
 
 async function cuts(directory, corpus, duration) {
   const lines = [];
@@ -29,6 +34,9 @@ async function cuts(directory, corpus, duration) {
     const frames = track.accents ?? track.truth;
     const line = [];
     let last = set === "middle" ? track.samples.length / 2 : set === "ending" ? track.samples.length / 4 : -rate;
+    if (set === "late") last = Math.floor(track.samples.length / 2);
+    if (set === "shuffled") last = Math.floor(track.samples.length / 3);
+    if (set === "soft") last = Math.floor(track.samples.length * .4);
     for (const frame of frames) {
       if (frame - last < .4 * rate || frame + Math.round(duration * rate) > track.samples.length) continue;
       const clip = track.samples.slice(frame, frame + Math.round(duration * rate));
@@ -59,9 +67,11 @@ function mix(beat, line, gain, change, delay) {
     const offset = Math.round((second ? delay : first) * rate);
     const slot = i % 4;
     const low = beat[slot], high = line[second && change ? variation[slot] : slot];
+    // Soften both layers of one attack to exercise thinning even on dense charts.
+    const scale = set === "soft" && slot === 1 ? .075 : 1;
     for (let j = 0; j < low.length; j++) {
-      samples[start + j] += .70 * low[j];
-      samples[start + offset + j] += gain * high[j] * (set !== "main" && second ? .72 : 1);
+      samples[start + j] += scale * .70 * low[j];
+      samples[start + offset + j] += scale * gain * high[j] * (set !== "main" && second ? .72 : 1);
     }
   }
   return { samples, times };
@@ -70,11 +80,14 @@ function mix(beat, line, gain, change, delay) {
 for (const duration of durations) {
   const beats = await cuts(drums, "groove", duration);
   const lines = await cuts(music, "musicnet", duration);
-  for (const level of set === "sparse" ? [1, 2] : [2]) for (const gain of gains) {
-    const stats = () => set === "sparse" ? { total: 0, eligible: 0, order: 0, early: 0, extra: 0 } : { total: 0, complete: 0, control: 0, raw: 0, tail: 0, sustain: 0, order: 0,
+  const levels = shuffle ? [1, 2, 3, 4, 5] : thinned ? [1, 2] : [2];
+  for (const level of levels) for (const gain of gains) {
+    const stats = () => thinned
+      ? { total: 0, eligible: 0, order: 0, early: 0, previous: 0, extra: 0, altered: 0 }
+      : { total: 0, complete: 0, control: 0, raw: 0, tail: 0, sustain: 0, order: 0,
       restored: 0, lost: 0, addedByOrder: 0, removedByOrder: 0 };
     const report = { set, duration, gain, same: stats(), rotated: stats() };
-    if (set === "sparse") report.level = level;
+    if (thinned) report.level = level;
     for (const [i, line] of lines.entries()) {
       for (const [j, delay] of delays.entries()) {
         const beat = beats[(i + j * 5) % beats.length];
@@ -83,7 +96,7 @@ for (const duration of durations) {
           arm.total++;
           const { samples, times } = mix(beat, line, gain, change, delay);
           const { notes } = generate(samples, rate, level);
-          if (set === "sparse") {
+          if (thinned) {
             // Only compare thinned charts with at least two shared solo taps.
             const slots = times.map(t => notes.filter(n => Math.abs(n.time - t) <= .05));
             if (slots.every(group => group.length)) continue;
@@ -94,8 +107,16 @@ for (const duration of durations) {
             const old = rememberPhrases(notes, samples, rate, level, { peaks, wideUpper: "order" });
             const early = sparsePlan(samples, rate, attacks, { checkBody: false });
             if (preserveSparse(old, level, early).changed > old.changed) arm.early++;
+            const prior = sparsePlan(samples, rate, attacks, { checkBacking: false });
+            const previous = preserveSparse(old, level, prior);
             const next = preserveSparse(old, level, sparsePlan(samples, rate, attacks));
             if (old.changed) arm.order++;
+            if (previous.changed > old.changed) arm.previous++;
+            // A new correct prediction must not hide a regression on another mix.
+            if (previous.notes.some((n, k) => n.lane !== next.notes[k].lane)) {
+              arm.altered++;
+              if (!change) assert.fail("Changed a known return " + JSON.stringify({ set, level, i, j, gain }));
+            }
             if (next.changed > old.changed) arm.extra++;
             continue;
           }

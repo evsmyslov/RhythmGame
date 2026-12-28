@@ -1,6 +1,6 @@
 import { RhythmGame } from "/game.js";
 import { decodeTrack, chartTrack } from "/audio.js";
-import { phraseScore, layeredScore, shiftedLine, swappedEnding } from "/tests/fixtures/phrase-score.js";
+import { phraseScore, layeredScore, shiftedLine, swappedEnding, hiddenLine } from "/tests/fixtures/phrase-score.js";
 import { inspectSignal, inspectPCM } from "/tests/fixtures/inspect-signal.js";
 import { inspectChart } from "/tests/fixtures/chart-contacts.js";
 import { measureFingerDemand } from "/tests/fixtures/finger-demand.js";
@@ -15,6 +15,7 @@ const demos = {
   duet: () => layeredScore(.30, { rate: 32000, delay: .064, order: [0, 1, 0] }),
   shift: () => shiftedLine(32000),
   ending: () => swappedEnding(32000),
+  hiddenLine: () => hiddenLine(32000),
   thin: () => phraseScore({ rate: 32000, beat: .25 }),
   copper: () => ({ url: new URL("/assets/tracks/copper-wire.mp3", location.href) })
 };
@@ -141,7 +142,8 @@ const comparisons = {
   upper: ["follow", "upper"],
   sustain: ["short", "long"],
   order: ["long", "order"],
-  sparse: ["order"]
+  sparse: ["order"],
+  backing: ["order"]
 };
 const experiments = {
   follow: ["Память фраз со второй атакой", {}],
@@ -163,6 +165,7 @@ for (const id of Object.keys(demos)) {
     selected.checked = true;
     if (id === "shift") el("sustain").checked = true;
     if (id === "ending") el("order").checked = true;
+    if (id === "hiddenLine") el("backing").checked = true;
     if (id === "thin") el("sparse").checked = true;
     if (id === "copper") {
       el("level").value = "3";
@@ -232,9 +235,19 @@ el("prepare").onsubmit = async event => {
       const [name, options] = experiments[id];
       return { name, ...rememberPhrases(base.notes, samples, 16000, level, { peaks: inspection.peaks, ...options }) };
     });
-    if (mode === "sparse") {
-      const plan = sparsePlan(samples, 16000, inspection.attacks);
-      versions.push({ ...preserveSparse(versions[0], level, plan), name: "Память фраз до отбора нот" });
+    if (mode === "sparse" || mode === "backing") {
+      const order = versions[0];
+      const sparse = (checkBacking, name) => {
+        const plan = sparsePlan(samples, 16000, inspection.attacks, { checkBacking });
+        return { ...preserveSparse(order, level, plan), name };
+      };
+      // Keep the previous comparison available with its original vote labels.
+      const previous = sparse(false, "Память фраз до отбора нот");
+      if (mode === "sparse") versions.push(previous);
+      else {
+        versions[0] = previous;
+        versions.push(sparse(true, "Память фраз с проверкой мелодии на общем фоне"));
+      }
     }
     const comparison = blindTakes(base, versions);
     if (Object.values(comparison.takes).some(({ notes }) =>

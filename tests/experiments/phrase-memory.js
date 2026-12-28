@@ -52,14 +52,14 @@ function similarity(a, b) {
 
 // A dominant bass ostinato can conceal a changed upper part in the full-band score.
 // Ignore very weak upper bins rather than amplifying them into a false veto.
-function upperConflict(a, b) {
+function upperConflict(a, b, threshold = .75) {
   let aa = 0, bb = 0, ab = 0;
   for (let k = 12; k < a.length; k++) { // 406.25 Hz and up
     aa += a[k] ** 2;
     bb += b[k] ** 2;
     ab += a[k] * b[k];
   }
-  return Math.max(aa, bb) >= .08 ** 2 && ab < .75 * Math.sqrt(aa * bb);
+  return Math.max(aa, bb) >= .08 ** 2 && ab < threshold * Math.sqrt(aa * bb);
 }
 
 // A selected bass head can be followed by an unselected melody attack.

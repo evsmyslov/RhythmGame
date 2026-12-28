@@ -11,7 +11,7 @@ export function phraseScore({ rate = 16000, beat = .5, notes = [147, 220, 330, 1
       const time = starts[index] + beat * position;
       const from = Math.round(time * rate);
       phrase.push(time);
-      const pitch = notes[variation ? (slot + 1) % notes.length : slot];
+      const pitch = notes[(slot + Number(Boolean(variation))) % notes.length];
       const volume = (.54 - slot * .035) * (index === order.length - 1 ? gain : 1);
       for (let i = 0; i < rate * .28; i++) {
         const t = i / rate;
@@ -72,5 +72,17 @@ export function swappedEnding(rate = 16000) {
       }
     }
   }
+  return mix;
+}
+
+// A shared overtone makes the rotated line look similar to the first one.
+// The third phrase restores the original order under the same backing.
+export function hiddenLine(rate = 16000) {
+  const beat = .24, delay = .06;
+  const mix = layeredScore(.06, { rate, delay, beat, order: [0, 1, 0],
+    backing: [98, 123, 147, 165], line: [440, 554, 659, 740] });
+  const tone = phraseScore({ rate, beat, notes: [980], order: [0, 0, 0] });
+  const lag = Math.round(delay * rate);
+  for (let i = lag; i < mix.samples.length; i++) mix.samples[i] += .12 * tone.samples[i - lag];
   return mix;
 }

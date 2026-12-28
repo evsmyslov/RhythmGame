@@ -87,16 +87,18 @@ function evaluate(pairs, before, after, stats) {
 }
 
 function stats() {
-  return Array.from({ length: 5 }, () => ({ charts: 0, different: 0, transfers: 0, moved: 0,
+  return Array.from({ length: 5 }, () => ({ charts: 0, changedFromPrevious: 0, different: 0, transfers: 0, moved: 0,
     allEight: 0, comparable: 0, positions: 0, before: 0, after: 0, better: 0, worse: 0 }));
 }
 
 function compare(samples, pairs, report) {
   const { peaks, attacks } = inspectSignal(samples);
+  const prior = sparsePlan(samples, rate, attacks, { checkBacking: false });
   const plan = sparsePlan(samples, rate, attacks);
   for (let level = 1; level <= 5; level++) {
     const base = generate(samples, rate, level).notes;
     const order = rememberPhrases(base, samples, rate, level, { peaks, wideUpper: "order" });
+    const previous = preserveSparse(order, level, prior);
     const result = preserveSparse(order, level, plan);
     const { notes } = result;
     checkChart(notes, samples.length / rate);
@@ -116,6 +118,7 @@ function compare(samples, pairs, report) {
     assert.ok(measureFingerDemand(notes, { level }).peakIncludingTails <= 2);
     const row = report[level - 1];
     row.charts++;
+    if (previous.notes.some((n, h) => n.lane !== notes[h].lane)) row.changedFromPrevious++;
     if (moved) row.different++;
     row.transfers += result.phrases.length - order.phrases.length;
     row.moved += moved;
